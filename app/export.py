@@ -369,3 +369,35 @@ def record_network(record, approved):
             focus[n["id"]] = paper["node_ids"]
     links = [l for l in data["links"] if l["source"] in focus or l["target"] in focus]
     return {"focus": focus, "nodes": [n for n in data["nodes"] if n["id"] in focus], "links": links}
+
+
+def scoped_network(records, *, through=None, design="", evidence="all"):
+    """Apply study and provenance filters before merging, counting roles or screening disagreements."""
+    def year(rec):
+        value = str(rec["paper"].get("year") or "")
+        return int(value) if _re.fullmatch("[1-9][0-9]{3}", value) else None
+
+    def study_type(rec):
+        return (rec.get("study") or {}).get("study_design") or "unknown"
+
+    years = {year(r) for r in records}
+    designs = sorted({study_type(r) for r in records})
+    selected = []
+    for r in records:
+        if through is not None and (year(r) is None or year(r) > through):
+            continue
+        if design and design != study_type(r):
+            continue
+        if evidence != "all":
+            # Preserve the saved diagram and its audit trail. A view is never a record edit.
+            nodes = [n for n in r["dag"]["nodes"] if not n.get("ai_suggested")]
+            ids = {n["id"] for n in nodes}
+            edges = [e for e in r["dag"]["edges"] if e["source"] in ids and e["target"] in ids
+                     and not e.get("ai_suggested") and e.get("origin") != "ai_suggested"]
+            if evidence == "quoted":
+                edges = [e for e in edges if e.get("origin") == "extracted" and (e.get("quote") or "").strip()]
+            r = {**r, "dag": {"nodes": nodes, "edges": edges}}
+        selected.append(r)
+    return {**network(selected), "scope": {"designs": designs, "years": sorted(years - {None}),
+            "undated": None in years, "total": len(records), "evidence": evidence,
+            "design": design, "through": through}}

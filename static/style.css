@@ -484,3 +484,12 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
 #adjustment-check { margin: 1rem 0; }
 #adjustment-check summary { font-weight: 600; cursor: pointer; }
 #adjustment-result { overflow-wrap: anywhere; }
+
+#net-scope { margin: .25rem 0 .85rem; }
+#net-scope summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+#scope-count { padding-left: .35rem; font-weight: 400; }
+.scope-fields { gap: 1rem; align-items: end; padding: .75rem 0 0; }
+.scope-fields label { min-width: 0; font-size: .86rem; }
+.scope-fields select, #net-year { display: block; margin-top: .3rem; max-width: 100%; }
+#net-year { width: 14rem; padding: 0; accent-color: var(--accent); }
+#year-readout { font-weight: 600; }

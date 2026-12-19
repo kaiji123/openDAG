@@ -67,3 +67,24 @@ def test_no_disagreement_from_uncertain_sources_or_duplicate_papers():
     assert not signals(a, b)
     b["dag"]["nodes"][-1].update(snippet="We adjusted for Sleep.")
     assert not signals(a, b)
+
+
+def test_scope_recalculates_before_merging():
+    a, b, c = paper("a"), paper("b", "mediator", True), paper("c", "mediator")
+    a["paper"]["year"] = "2021"
+    b["paper"]["year"] = 2023
+    c["study"]["study_design"] = "RCT"
+    first = export.scoped_network([a, b, c], through=2021)
+    assert first["scope"]["undated"] and first["scope"]["years"] == [2021, 2023]
+    assert first["n_papers"] == 1
+    assert len(first["links"]) == 1 and not first["links"][0]["has_reverse"]
+    assert not any(n["disagreements"] for n in first["nodes"])
+    assert export.scoped_network([a, b, c], design="RCT")["n_papers"] == 1
+    assert export.scoped_network([a, b, c], through=2000)["nodes"] == []
+    b["dag"]["nodes"][-1]["ai_suggested"] = True
+    c["dag"]["edges"][0]["origin"] = "reconstructed"
+    without_ai = export.scoped_network([a, b, c], evidence="no_ai")
+    assert without_ai["links"][0]["paper_ids"] == ["a", "c"]
+    quoted = export.scoped_network([a, b, c], evidence="quoted")
+    assert quoted["links"][0]["paper_ids"] == ["a"]
+    assert len(export.network([a, b, c])["links"]) == 2

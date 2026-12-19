@@ -1593,12 +1593,13 @@ function filterNetwork() {
   $("#net-count").textContent = `${matches.length} of ${net.data.nodes.length} nodes` +
     (highlight && ids.size < nodes.length ? ` · ${nodes.length - ids.size} dimmed` :
      visible.size > ids.size ? ` + ${visible.size - ids.size} neighbors` : "");
+  $("#net-export").disabled = !nodes.length;
   $("#net-empty").hidden = matches.length > 0;
   $("#net-empty").textContent = kind === "contested" && !net.data.nodes.some(NODE_KINDS.contested)
     ? "No pairs with matching study details and conflicting excerpts. Different roles alone are common."
     : net.data.nodes.length
     ? "No matching variables. Try a different search or reset the filters."
-    : "No papers available. Try showing drafts.";
+    : "No papers match these filters. Reset or include drafts.";
   // The renderer mutates endpoints. Keep the full dataset intact for sources and resets.
   const previous = net.graph.graphData().nodes;
   const keepLayout = highlight && wasHighlight && nodes.length === previous.length && nodes.every((n,i) => n.id === previous[i].id);
@@ -1624,7 +1625,12 @@ function clearNetworkFocus() {
 $("#net-search").oninput = () => { clearNetworkFocus(); filterNetwork(); };
 $("#net-role").onchange = filterNetwork;
 $("#net-mode").onchange = filterNetwork;
-$("#net-reset").onclick = () => { clearNetworkFocus(); netFilters.reset(); setNodeKind("all"); };
+$("#net-reset").onclick = () => {
+  clearNetworkFocus();
+  netFilters.reset();
+  setNodeKind("all");
+  reloadScope(true);
+};
 netFilters.onsubmit = e => {
   e.preventDefault();
   const nodes = net.graph?.graphData().nodes.filter(n => !n.contextOnly);
@@ -1633,8 +1639,86 @@ netFilters.onsubmit = e => {
   if (match) selectNetNode(match);
 };
 
-async function loadNetwork(focus = "") {
-  if (focus || net.focusId) {
+// Export the visible directed network, including dimmed context in Highlight.
+// This merged graph can contain cycles. Each link retains its individual sources.
+function visibleGraphML() {
+  const graph = net.graph.graphData();
+  const ids = new Map(graph.nodes.map((n, i) => [n.id, "n" + i]));
+  const endpoint = value => ids.get(value.id ?? value);
+  const xml = text => esc(text).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const field = (key, value) => `<data key="${key}">${xml(value)}</data>`;
+  const properties = {label: "node", roles: "node", context: "node", records: "node", sources: "edge", papers: "edge"};
+  const declarations = Object.entries(properties).map(([key, target]) =>
+    `<key id="${key}" for="${target}" attr.name="${key}" attr.type="string"/>`);
+  const nodes = graph.nodes.map(n =>
+    `<node id="${ids.get(n.id)}">${field("label", n.label)}${field("roles", JSON.stringify(n.role_counts))}${field("context", n.contextOnly)}${field("records", JSON.stringify(n.papers.map(p => p.id)))}</node>`);
+  const edges = graph.links.map(l =>
+    `<edge source="${endpoint(l.source)}" target="${endpoint(l.target)}">${field("papers", JSON.stringify(l.paper_ids))}${field("sources", JSON.stringify(l.sources))}</edge>`);
+  return ['<?xml version="1.0" encoding="UTF-8"?>', '<graphml xmlns="http://graphml.graphdrawing.org/xmlns">',
+    ...declarations, '<graph edgedefault="directed">', ...nodes, ...edges, '</graph>', '</graphml>'].join("\n");
+}
+
+$("#net-export").onclick = () => {
+  const link = document.createElement("a");
+  link.download = "opendag-network.graphml";
+  link.href = URL.createObjectURL(new Blob([visibleGraphML()], {type: "application/graphml+xml"}));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+};
+
+let networkRequest = 0;
+function selectedYear() {
+  return net.years?.[Number($("#net-year").value)] ?? null;
+}
+
+function yearLabel() {
+  const label = selectedYear() ?? "All years";
+  $("#year-readout").textContent = label;
+  $("#net-year").setAttribute("aria-valuetext", String(label));
+}
+
+function renderScope(data) {
+  const {years, designs, through, design, total, evidence, undated} = data.scope;
+  net.years = [...years];
+  if (undated || !years.length) net.years.push(null);
+  const slider = $("#net-year");
+  slider.max = net.years.length - 1;
+  slider.disabled = net.years.length < 2;
+  slider.value = through !== null && net.years.includes(through) ? net.years.indexOf(through) : slider.max;
+  yearLabel();
+  $("#net-design").innerHTML = '<option value="">All designs</option>' +
+    designs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+  $("#net-design").value = design;
+  $("#net-evidence").value = evidence;
+  const filters = [data.n_papers + " of " + total + " papers", through && "through " + through, design,
+    evidence !== "all" && $("#net-evidence").selectedOptions[0].textContent];
+  $("#scope-count").textContent = filters.filter(Boolean).join(" · ");
+}
+
+function reloadScope(reset = false) {
+  const params = new URLSearchParams();
+  if (!reset) {
+    const year = selectedYear();
+    if (year && $("#net-year").value !== $("#net-year").max) params.set("through", year);
+    if ($("#net-design").value) params.set("design", $("#net-design").value);
+    params.set("evidence", $("#net-evidence").value);
+  }
+  return loadNetwork(net.focusId, params).catch(error => {
+    $("#scope-error").textContent = "Could not update the graph. " + error.message;
+    $("#scope-error").hidden = false;
+    if (net.data?.scope) renderScope(net.data);
+  });
+}
+
+$("#net-year").oninput = yearLabel;
+$("#net-year").onchange = () => reloadScope();
+$("#net-design").onchange = () => reloadScope();
+$("#net-evidence").onchange = () => reloadScope();
+
+async function loadNetwork(focus = "", scope = null) {
+  const request = ++networkRequest;
+  $("#scope-error").hidden = true;
+  if (!scope && (focus || net.focusId)) {
     netFilters.reset();
     for (const b of netFilters.querySelectorAll("[data-kind]"))
       b.setAttribute("aria-pressed", String(b.dataset.kind === "all"));
@@ -1642,7 +1726,13 @@ async function loadNetwork(focus = "") {
     if (focus) $("#net-neighbors").checked = true;
   }
   net.focusId = focus;
-  const data = await api(`/api/dataset/network?include_drafts=${$("#n-drafts").checked}`);
+  const params = scope || new URLSearchParams();
+  params.set("include_drafts", $("#n-drafts").checked);
+  const data = await api("/api/dataset/network?" + params).catch(error => {
+    if (request === networkRequest) throw error;
+  });
+  if (request !== networkRequest || $("#view-network").hidden) return;
+  renderScope(data);
   net.data = data;
   net.visible = null;
   const reversed = data.links.filter(l => l.has_reverse);
@@ -1655,6 +1745,7 @@ async function loadNetwork(focus = "") {
   countNodeKinds();
   const el = $("#net3d");
   await loadScript("https://unpkg.com/3d-force-graph@1.80.0/dist/3d-force-graph.min.js");
+  if (request !== networkRequest || $("#view-network").hidden) return;
   if (!net.graph) {
     net.graph = new ForceGraph3D(el, { controlType: "orbit" })
       .backgroundColor("#0f1720")
@@ -1667,7 +1758,7 @@ async function loadNetwork(focus = "") {
       .nodeOpacity(1)
       .nodeLabel((n) => `<div class="net-tip"><b>${esc(n.label)}</b><br>${n.n_papers} of ${net.data.n_papers} papers · ${n.quantum ? "Quantum Node" : esc(n.group)}</div>`)
       .nodeColor(n => {
-        if (n.contextOnly && !net.selected) return net.visible.highlight ? "#344455" : "#697882";
+        if (n.contextOnly && !net.selected) return net.visible?.highlight ? "#344455" : "#697882";
         if (n.quantum) return "#ffffff";
         return net.selected && n !== net.selected && !net.neighbours.has(n.id)
           ? "#2a3642" : NET_COLORS[n.group] || NET_COLORS.other;
@@ -1817,7 +1908,7 @@ function wireSplit(node) {
       const row = await api("/api/variables/split", { method: "POST", headers: {
         "Content-Type": "application/json", "X-Admin-Token": token.value }, body: JSON.stringify({ label: label.value, canonical: name.value }) });
       sessionStorage.setItem("opendag-admin", token.value);
-      await loadNetwork(net.focusId);
+      await reloadScope();
       const moved = net.graph.graphData().nodes.find(n => n.id === row.canonical);
       if (moved) selectNetNode(moved);
       $("#net-detail").insertAdjacentHTML("afterbegin", `<p class="small split-done" role="status">Moved “${esc(row.label)}”
@@ -1855,7 +1946,7 @@ function showNetOverview() {
   }));
 }
 
-$("#n-drafts").onchange = () => loadNetwork(net.focusId).catch((e) => ($("#net-detail").textContent = e.message));
+$("#n-drafts").onchange = () => reloadScope(true);
 
 // ---------- boot ----------
 api("/api/config").then((c) => {

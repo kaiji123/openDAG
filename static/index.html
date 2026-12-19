@@ -293,6 +293,25 @@
       <button type="button" class="secondary" id="net-reset">Reset</button>
       <span class="small muted" id="net-count" role="status"></span>
     </form>
+    <details id="net-scope">
+      <summary>Study filters <span id="scope-count" class="small muted" aria-live="polite"></span></summary>
+      <div class="row scope-fields">
+        <label>Published through <output id="year-readout" for="net-year">All years</output>
+          <input type="range" min="0" max="0" value="0" step="1" id="net-year">
+        </label>
+        <label>Study design <select id="net-design"><option value="">All designs</option></select></label>
+        <label>Diagram evidence
+          <select id="net-evidence">
+            <option value="all">All recorded</option>
+            <option value="no_ai">Exclude AI suggestions</option>
+            <option value="quoted">Quoted arrows only</option>
+          </select>
+        </label>
+        <button id="net-export" type="button" class="mini secondary" disabled>Export visible GraphML</button>
+      </div>
+      <p class="small muted">Year refers to publication. Quoted arrows exclude AI suggestions and retain only arrows with a matching paper excerpt. Original diagrams stay available for comparison.</p>
+    </details>
+    <p class="small" id="scope-error" role="alert" hidden></p>
     <div class="net-grid">
       <div class="net-wrap">
         <div id="net3d"></div>

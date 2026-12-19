@@ -335,3 +335,35 @@ def test_dataset_citations_and_history(server, browser):
     page.click("#revisions summary")
     sync_api.expect(page.locator("#revisions pre")).to_contain_text("edges")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_network_study_filters_and_export(server, browser):
+    import json
+    import networkx as nx
+
+    page = new_page(browser, viewport={"width": 1280, "height": 860})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{server}/#/network")
+    expect = sync_api.expect
+    expect(page.locator("#scope-count")).to_contain_text("6 of 6 papers")
+    page.click("#net-scope summary")
+    page.locator("#net-year").press("Home")
+    first_year = page.locator("#year-readout").inner_text()
+    expect(page.locator("#scope-count")).to_contain_text("through " + first_year)
+    page.wait_for_function("net.data.scope.through !== null")
+    assert page.evaluate("net.data.nodes.every(n => n.papers.every(p => +p.year <= net.data.scope.through))")
+    page.select_option("#net-evidence", "quoted")
+    page.wait_for_function("net.data.scope.evidence === 'quoted'")
+    assert page.evaluate("net.data.links.every(l => l.sources.every(s => s.origin === 'extracted' && s.quote))")
+    page.click("#net-reset")
+    page.wait_for_function("net.data.scope.evidence === 'all' && net.data.n_papers === 6")
+    page.locator("#net-search").fill(VARIABLE)
+    page.check("#net-neighbors")
+    with page.expect_download() as download:
+        page.click("#net-export")
+    graph = nx.read_graphml(download.value.path())
+    assert graph.is_directed() and len(graph) == page.evaluate("net.graph.graphData().nodes.length")
+    assert graph.number_of_edges() == page.evaluate("net.graph.graphData().links.length")
+    assert all(json.loads(data["sources"]) for _, _, data in graph.edges(data=True))
+    assert not errors, errors

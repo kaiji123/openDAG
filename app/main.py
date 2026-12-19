@@ -8,7 +8,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse, Response
@@ -297,8 +297,10 @@ def dataset_insights(include_drafts: bool = False):
 
 
 @app.get("/api/dataset/network")
-def dataset_network(include_drafts: bool = False):
-    return export.network(db.list_records(None if include_drafts else "approved"))
+def dataset_network(include_drafts: bool = False, through: Optional[int] = None, design: str = "",
+                    evidence: Literal["all", "no_ai", "quoted"] = "all"):
+    return export.scoped_network(db.list_records(None if include_drafts else "approved"),
+                                 through=through, design=design, evidence=evidence)
 
 
 @app.post("/api/ask")

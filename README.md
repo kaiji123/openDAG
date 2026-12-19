@@ -453,3 +453,17 @@ The bundled [citation index](data/citation_index.json) uses matched MED identifi
 `python -m scripts.citation_index` after updating the committed dataset. New extractions also
 collect explicit PubMed identifiers from the article's XML reference list. Citations without
 matched identifiers are omitted, so counts can be incomplete. No article full text is saved.
+
+### Study filters and export
+
+Use **Network → Study filters** to move through publication years, restrict study design, or
+exclude AI suggestions. Counts, roles, direct neighbors and disagreement screening are recomputed
+from the selected papers. The last slider position includes undated papers if present. The timeline
+reflects publication dates using the current saved diagrams. **Quoted arrows only** retains
+non-AI-suggested variables, including isolated ones. It draws an arrow only when its origin is
+`extracted` and an excerpt is present. Many legacy records lack arrow excerpts.
+
+**Export visible GraphML** saves the displayed directed network, including context nodes and arrows.
+In Highlight mode this means the full selected network. The `context` attribute identifies
+nonmatching nodes. Roles, paper identifiers and arrow sources are JSON strings in GraphML attributes.
+Combining different papers can produce cycles. Analyze causal paths only within individual DAGs.
