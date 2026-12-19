@@ -139,7 +139,7 @@
           <div class="panel ai">
             <h3>Overall assessment <span class="tag">AI-suggested</span></h3>
             <p id="assessment"></p>
-            <div id="backdoors" class="small"></div>
+
           </div>
         </div>
       </aside>
@@ -171,6 +171,12 @@
 
       <div id="issues" class="panel" hidden></div>
     </div>
+    <details class="panel" id="adjustment-check">
+      <summary>Check adjustment for the total effect</summary>
+      <p class="small muted">Uses only the last saved diagram. Results depend on its assumptions and may change if the diagram omits causes or has incorrect arrows.</p>
+      <label class="check"><input type="checkbox" id="check-ai"> Include AI-suggested variables and arrows</label>
+      <div id="adjustment-result" class="small" aria-live="polite"></div>
+    </details>
     <details class="panel" id="history">
       <summary>Diagram history <span id="revision-count" class="small muted"></span></summary>
       <div id="revisions" class="small" aria-live="polite"></div>

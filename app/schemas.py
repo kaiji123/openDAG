@@ -32,9 +32,16 @@ class Node(BaseModel):
     role: Role = "other"
     adjusted: bool = False
     snippet: str = ""
+    timing: Literal["before_exposure", "at_exposure", "after_exposure", "after_outcome", "unknown"] = "unknown"
+    timing_quote: str = ""
     ai_suggested: bool = False  # True for confounders proposed by the critique step
 
-    @field_validator("snippet", mode="before")
+    @field_validator("timing", mode="before")
+    @classmethod
+    def _timing(cls, v):
+        return v if v in ("before_exposure", "at_exposure", "after_exposure", "after_outcome") else "unknown"
+
+    @field_validator("snippet", "timing_quote", mode="before")
     @classmethod
     def _short(cls, v):
         return short_snippet(v)

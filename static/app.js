@@ -343,6 +343,8 @@ function selectNode(id) {
       Adjusting for a variable does not say what causal role it plays.</p>`;
   else if (n.adjusted && n.role === "confounder" && state.rec.schema_version === "1.0" && !state.rec.role_audit)
     html += '<p class="small">Older diagrams may label adjusted variables as confounders by default. Check the original paper.</p>';
+  if (n.timing && n.timing !== "unknown") html += `<p class="small"><b>Measured ${esc(n.timing.replaceAll("_", " "))}</b>
+    ${n.timing_quote ? `<br><q>${esc(n.timing_quote)}</q>` : ""}</p>`;
   if (n.snippet) html += `<p class="small"><b>Recorded snippet:</b> “${esc(n.snippet)}”</p>`;
   if (s) {
     html += `<p class="small"><b>Rationale:</b> ${esc(s.rationale)}</p>`;
@@ -509,7 +511,7 @@ function renderKeyFacts(r) {
     ${tile("Adjusted for", `${adjusted}`, adjusted === 1 ? "variable" : "variables")}
     ${tile("Missing confounders", `${sugg.length}`, sugg.length ? `AI-suggested · ${acc} accepted · ${rej} rejected` : "AI-suggested", "ai")}
     ${tile("Bias risks", `${risks.length}`, high ? `<span class="sev high">▲ ${high} high</span>` : "none rated high", "ai")}
-    ${tile("Open backdoor paths", `${backdoors}`, backdoors ? "unadjusted common causes" : "none found", backdoors ? "warn" : "")}
+    ${tile("Unadjusted common causes", `${backdoors}`, "in the saved diagram", backdoors ? "warn" : "")}
   </div>`;
 }
 
@@ -525,6 +527,9 @@ function renderRecord({ entrance = false } = {}) {
   $("#r-status").outerHTML = statusBadge(r.status, reviewedBy(r)).replace("<span ", '<span id="r-status" ');
   renderKeyFacts(r);
   $("#history").open = false;
+  $("#adjustment-check").open = false;
+  $("#check-ai").checked = false;
+  $("#adjustment-result").replaceChildren();
   $("#revision-count").textContent = "· Version " + (r.revision || 1);
   $("#revisions").replaceChildren();
   const keyTerms = [s.exposure.name, s.outcome.name];
@@ -544,14 +549,11 @@ function renderRecord({ entrance = false } = {}) {
     `<div class="bias"><b>${esc(b.type)}</b><span class="sev ${esc(b.severity)}">${esc(b.severity)}</span><div class="small">${highlight(b.explanation, keyTerms)}</div></div>`
   ).join("") || `<p class="small muted">None flagged.</p>`;
   $("#assessment").innerHTML = highlight(r.critique.overall_assessment || "", keyTerms);
-  $("#backdoors").innerHTML = r.open_backdoors?.length
-    ? `<b>Open backdoor paths</b> via unadjusted common causes: ${r.open_backdoors.map((b) => `<mark class="term warn">${esc(b)}</mark>`).join(" ")}` : "";
-
   const issues = r.validation_issues || [];
   $("#issues").hidden = !issues.length;
   $("#issues").innerHTML = `<h3>Validation notes</h3><ul class="small">${issues.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
 
-  $("#models").innerHTML = `Extraction: <code>${esc(r.models.extraction)}</code> · Critique: <code>${esc(r.models.critique)}</code> · via ${esc(r.models.provider)} · Evidence: Tavily`;
+  $("#models").innerHTML = `Extraction: <code>${esc(r.models.extraction)}</code>${r.models.extraction_prompt ? ` (prompt ${esc(r.models.extraction_prompt)})` : ""} · Critique: <code>${esc(r.models.critique)}</code> · via ${esc(r.models.provider)} · Evidence: Tavily`;
   $("#dagitty").textContent = r.dagitty;
   $("#dl-dagitty").href = `/api/records/${r.id}/dagitty`;
   $("#dl-dagitty").setAttribute("download", `${r.id}.dagitty`);
@@ -937,7 +939,9 @@ function pairTable({variable, papers, context, differences = [], citations}) {
     ["Research question", p => `${val(p.exposure)} → ${val(p.outcome)}`],
     ["Population", p => val(p.population)],
     ["Design", p => val(p.design)],
-    ["Timing", p => p.follow_up == null ? unknown : `Follow-up: ${esc(p.follow_up)}`],
+    ["Follow-up", p => val(p.follow_up)],
+    ["Measurement timing", p => p.nodes.filter(n => n.timing).map(n =>
+      esc(n.timing.replaceAll("_", " ")) + (n.timing_quote ? `<q class="pair-quote">${esc(n.timing_quote)}</q>` : "")).join("<br>") || unknown],
     [`Role of ${esc(variable)}`, role],
     ["Label in the paper", labels],
     ["Supporting passage", passage],
@@ -1061,6 +1065,32 @@ $("#toggle-adjusted").onclick = () => {
   n.adjusted = !n.adjusted;
   drawGraph(); dirty();
 };
+
+let checkRequest = 0;
+async function checkAdjustment() {
+  const id = ++checkRequest, r = state.rec, target = $("#adjustment-result");
+  if (!$("#adjustment-check").open || !r) return;
+  target.textContent = "Checking paths…";
+  try {
+    const result = await api(`/api/records/${encodeURIComponent(r.id)}/adjustment?include_ai=${$("#check-ai").checked}`);
+    if (id !== checkRequest || state.rec !== r) return;
+    const set = result.minimal_set;
+    target.innerHTML = `
+      ${result.unattributed ? `<p><strong>${result.unattributed} arrows have no recorded origin.</strong> Some older diagrams inferred arrows from adjustment alone.</p>` : ""}
+      ${result.omitted ? `<p>Excluded ${result.omitted} AI-suggested variables.</p>` : ""}
+      ${result.insufficient ? `<p>${esc(result.insufficient)}</p>` :
+        `<p><strong>${result.blocked ? "The adjusted variables block the recorded backdoor paths." : "At least one backdoor path remains open."}</strong></p>
+        <p>${set === null ? "No eligible separator found." : set.length
+           ? "One minimal set in this graph is <b>" + set.map(esc).join(", ") + "</b>."
+           : "The empty set blocks all recorded backdoor paths."}</p>`}
+      ${result.warnings.length ? `<ul>${result.warnings.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+      <p class="muted">This checks d-separation after removing outgoing exposure arrows. The minimal set excludes exposure descendants and variables measured after exposure. Review timing and measurement before use.</p>`;
+  } catch (error) {
+    if (id === checkRequest && state.rec === r) target.textContent = error.message;
+  }
+}
+$("#adjustment-check").ontoggle = checkAdjustment;
+$("#check-ai").onchange = checkAdjustment;
 
 function reviewHeaders() {
   const headers = {"Content-Type": "application/json"};

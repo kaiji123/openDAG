@@ -37,7 +37,7 @@ flowchart LR
 | Critique | **Nemotron Super** (reasoning enabled) proposes up to 5 unadjusted confounders with rationale and edges, up to 5 bias risks with severity, and a plain-English assessment. All marked *AI-suggested*. | `app/critique.py` |
 | Verify | **Nemotron Super** checks each suggested confounder against the paper's own text and must quote the sentence that shows an adjustment; code confirms the quote is in the paper, in a sentence with an adjustment word. Confirmed ones move into the DAG as adjusted (extraction can drop items from long footnote lists), and Nano rewrites the assessment to match. | `app/verify.py` |
 | Evidence | **Tavily** searches `"<confounder> <exposure> <outcome> confounding"` and attaches the top 3 sources. Cached. | `app/evidence.py` |
-| Screen | Flags unadjusted common causes of exposure and outcome (open backdoor paths). | `app/graph.py` |
+| Screen | Lists unadjusted common causes. Checks total-effect adjustment in one saved diagram. | `app/graph.py`, `app/adjustment.py` |
 | Review | Edit nodes/edges, toggle adjustment, accept/reject each suggestion, approve. Approved records are locked. | `static/app.js`, `app/pipeline.py` |
 | Export | DAGitty syntax per DAG; JSONL for the whole dataset. | `app/graph.py`, `app/export.py` |
 | Link | Nemotron Nano maps each approved paper's variable names to shared names (true synonyms only), with MeSH terms verified against NLM. Powers the 3D network of all papers. | `app/canonical.py` |
@@ -414,7 +414,14 @@ Two things to check before reading more into it:
   backup (`scripts/backup.py`, see Deployment).
 - AI-suggested confounders and bias risks can be wrong or generic; that's why approval requires a person to
   accept or reject each one.
-- The backdoor screen is a simple check, not a full adjustment-set analysis. Use DAGitty for that.
+- **Check adjustment for the total effect** tests d-separation after cutting outgoing exposure arrows.
+  It flags adjusted mediators, exposure descendants, collider risks and measurements taken after exposure.
+  AI suggestions are optional and excluded by default. The screen reports one inclusion-minimal set
+  among eligible ancestors when possible. Other sets can exist. It assumes a single observed-variable
+  DAG and does not establish identifiability in the presence of unmeasured confounding, selection or
+  incorrect arrows. Cross-check the diagram and target effect in DAGitty.
+- New extractions store the prompt version under `models.extraction_prompt`. A measurement time is
+  displayed only with a matching `timing_quote`. The excerpt needs review for correct interpretation.
 - Anyone can review and approve drafts unless the operator sets `REVIEW_TOKEN`. Approved records are locked.
 - Europe PMC's search API is occasionally unavailable; DOI lookups fall back to NCBI.
 

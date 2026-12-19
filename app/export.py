@@ -351,6 +351,7 @@ def paper_perspective(variable: str, record: dict, table=None) -> dict:
         "reviewed_by": (record.get("review") or {}).get("by"),
         "nodes": [{"label": label[n["id"]], "role": n.get("role") or "unknown", "adjusted": bool(n.get("adjusted")),
                    "ai_suggested": bool(n.get("ai_suggested")), "snippet": _known(n.get("snippet")),
+                   "timing": _known(n.get("timing")), "timing_quote": _known(n.get("timing_quote")),
                    "source": node_source(record, n)} for n in mine],
         "arrows": arrows,
     }

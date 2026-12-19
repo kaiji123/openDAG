@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
+from . import adjustment, ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -148,6 +148,11 @@ def _record(rec_id: str) -> dict:
 @app.get("/api/records/{rec_id}")
 def get_record(rec_id: str):
     return _record(rec_id)
+
+
+@app.get("/api/records/{rec_id}/adjustment")
+def adjustment_check(rec_id: str, include_ai: bool = False):
+    return adjustment.screen(_record(rec_id)["dag"], include_ai)
 
 
 @app.get("/api/records/{rec_id}/revisions")

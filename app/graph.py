@@ -76,6 +76,10 @@ def ground_extraction(ex: Extraction, paper_text: str) -> List[str]:
     issues = []
     for n in ex.nodes:
         n.ai_suggested = False
+        if n.snippet and n.snippet not in text:
+            n.snippet = ""
+        if n.timing == "unknown" or len(n.timing_quote.split()) < 3 or n.timing_quote not in text:
+            n.timing, n.timing_quote = "unknown", ""
         if n.role == "confounder":
             if not (n.snippet in text and confounder_supported(n.label, n.snippet)):
                 n.role = "unknown"

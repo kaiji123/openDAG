@@ -7,6 +7,8 @@ from . import config
 from .llm import chat_json
 from .schemas import Extraction
 
+PROMPT_VERSION = "1.2"
+
 SYSTEM = """You are an epidemiologist who turns observational and clinical studies into causal DAGs.
 Read the study text and report ONLY what the authors themselves describe. Do not add variables they did not mention.
 Reply with a single JSON object and nothing else."""
@@ -25,6 +27,8 @@ Return JSON with exactly these keys:
     {"id": "short_snake_case_id", "label": "Human readable name",
      "role": "exposure" | "outcome" | "confounder" | "mediator" | "collider" | "effect_modifier" | "unknown" | "other",
      "adjusted": true/false,
+     "timing": "before_exposure" | "at_exposure" | "after_exposure" | "after_outcome" | "unknown",
+     "timing_quote": "short exact phrase stating when the variable was measured",
      "snippet": "a phrase of at most 20 words copied from the text that supports this node"}
   ],
   "edges": [{"source": "node_id", "target": "node_id", "quote": "verbatim passage describing this direction, up to 20 words"}],
@@ -36,6 +40,7 @@ Rules:
 - Every covariate the authors adjusted for, matched on or stratified by is a node with "adjusted": true. Use role "unknown" unless the authors explicitly identify a causal role. For a confounder, quote the variable and its confounder designation in the node snippet.
 - Use the FULLY adjusted model. Covariate lists are often long and sit in table footnotes ("Model 2 adjusted for ...") or a "Covariates" paragraph: include every item in that list, one node each.
 - Only extract arrows explicitly described by the authors. Include a supporting quote for each. An adjustment list alone never supports an arrow. Leave edges empty if needed.
+- Timing refers to measurement relative to the main exposure and outcome. Only include timing and timing_quote for explicit measurement timing. Omit both when uncertain. Never infer timing from a causal role.
 - Mark mediators adjusted only if the paper adjusted for them.
 - Group long lists sensibly (e.g. "Comorbidities (diabetes, hypertension, ...)") if there are more than 15 covariates.
 - reported_effect is the main adjusted estimate for exposure -> outcome, if reported.

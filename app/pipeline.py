@@ -8,7 +8,7 @@ from typing import Callable, List, Optional
 from . import budget, canonical, config, db, fetch, graph, verify
 from .critique import critique
 from .evidence import attach_evidence
-from .extract import extract
+from .extract import PROMPT_VERSION, extract
 from .schemas import Critique, Edge, Node
 
 Progress = Callable[[str], None]
@@ -100,6 +100,7 @@ def run(identifier: str, progress: Progress = lambda step: None) -> dict:
         "validation_issues": issues,
         "models": {
             "extraction": config.MODEL_FAST,
+            "extraction_prompt": PROMPT_VERSION,
             "critique": config.MODEL_REASON,
             "evidence_search": "tavily",
             "provider": "Nebius Token Factory",
@@ -138,6 +139,8 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
         if n.ai_suggested and graph.slug(n.id) in rejected:
             continue
         n.snippet = before.get("snippet", "") if same and before.get("role") == n.role else ""
+        n.timing = before.get("timing", "unknown") if same else "unknown"
+        n.timing_quote = before.get("timing_quote", "") if same else ""
         n_objs.append(n)
     # Clients can add/remove arrows but cannot invent quotations or change origins.
     labels = {graph.slug(n.id): n.label for n in n_objs}
