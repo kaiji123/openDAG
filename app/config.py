@@ -38,4 +38,4 @@ ASK_DAILY_CAP = _int("ASK_DAILY_CAP", 400)     # dataset questions across all us
 ADMIN_TOKEN = _str("ADMIN_TOKEN")
 
 DB_PATH = _str("DB_PATH", "opendag.db")
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 
 Role = Literal[
     "exposure", "outcome", "confounder", "mediator",
-    "collider", "effect_modifier", "other",
+    "collider", "effect_modifier", "unknown", "other",
 ]
 Design = Literal["cohort", "case-control", "cross-sectional", "RCT", "other"]
 Severity = Literal["low", "medium", "high"]
@@ -43,7 +43,7 @@ class Node(BaseModel):
     @classmethod
     def _role(cls, v):
         v = str(v or "other").strip().lower().replace(" ", "_").replace("-", "_")
-        allowed = {"exposure", "outcome", "confounder", "mediator", "collider", "effect_modifier"}
+        allowed = {"exposure", "outcome", "confounder", "mediator", "collider", "effect_modifier", "unknown"}
         return v if v in allowed else "other"
 
 
@@ -51,6 +51,15 @@ class Edge(BaseModel):
     source: str
     target: str
     ai_suggested: bool = False
+    origin: Literal["unknown", "extracted", "reconstructed", "ai_suggested", "review_edit"] = "unknown"
+    quote: str = ""
+
+    @field_validator("quote", mode="before")
+    @classmethod
+    def _quote(cls, value):
+        if not isinstance(value, str) or len(value.split()) > 20 or len(value) > 240:
+            return ""
+        return " ".join(value.split())
 
 
 class ReportedEffect(BaseModel):

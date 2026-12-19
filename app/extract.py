@@ -23,20 +23,20 @@ Return JSON with exactly these keys:
   "outcome": {"name": "...", "definition": "how it was measured, one sentence"},
   "nodes": [
     {"id": "short_snake_case_id", "label": "Human readable name",
-     "role": "exposure" | "outcome" | "confounder" | "mediator" | "collider" | "effect_modifier" | "other",
+     "role": "exposure" | "outcome" | "confounder" | "mediator" | "collider" | "effect_modifier" | "unknown" | "other",
      "adjusted": true/false,
      "snippet": "a phrase of at most 20 words copied from the text that supports this node"}
   ],
-  "edges": [{"source": "node_id", "target": "node_id"}],
+  "edges": [{"source": "node_id", "target": "node_id", "quote": "verbatim passage describing this direction, up to 20 words"}],
   "reported_effect": {"measure": "HR|OR|RR|IRR|RD|beta|other", "value": "1.23", "ci": "1.01-1.50", "adjusted": true/false} or null
 }
 
 Rules:
-- Exactly one node with role "exposure" and one with role "outcome"; include an edge exposure -> outcome.
-- Every covariate the authors adjusted for, matched on or stratified by is a node with "adjusted": true. Use role "confounder" unless the paper says otherwise.
+- Exactly one node with role "exposure" and one with role "outcome".
+- Every covariate the authors adjusted for, matched on or stratified by is a node with "adjusted": true. Use role "unknown" unless the authors explicitly identify a causal role. For a confounder, quote the variable and its confounder designation in the node snippet.
 - Use the FULLY adjusted model. Covariate lists are often long and sit in table footnotes ("Model 2 adjusted for ...") or a "Covariates" paragraph: include every item in that list, one node each.
-- For each confounder add edges confounder -> exposure and confounder -> outcome.
-- Mediators: exposure -> mediator -> outcome. Mark adjusted only if the paper adjusted for them.
+- Only extract arrows explicitly described by the authors. Include a supporting quote for each. An adjustment list alone never supports an arrow. Leave edges empty if needed.
+- Mark mediators adjusted only if the paper adjusted for them.
 - Group long lists sensibly (e.g. "Comorbidities (diabetes, hypertension, ...)") if there are more than 15 covariates.
 - reported_effect is the main adjusted estimate for exposure -> outcome, if reported.
 - Snippets must be short (max 12 words). Never copy long passages. For a covariate from a long list, the snippet
@@ -62,4 +62,9 @@ def extract(paper_text: str) -> Tuple[Extraction, dict]:
     data.setdefault("outcome", {"name": "unknown"})
     if data.get("reported_effect") in ({}, "", "null"):
         data["reported_effect"] = None
+    # The extraction model cannot assign its own provenance.
+    for row in data.get("edges") or []:
+        if isinstance(row, dict):
+            row.pop("origin", None)
+            row.pop("ai_suggested", None)
     return Extraction.model_validate(data), usage

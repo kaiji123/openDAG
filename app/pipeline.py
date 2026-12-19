@@ -38,7 +38,9 @@ def run(identifier: str, progress: Progress = lambda step: None) -> dict:
 
     progress("extracting")
     ex, usage_ex = extract(paper_text)
-    nodes, edges, issues = graph.validate(ex.nodes, ex.edges)
+    issues = graph.ground_extraction(ex, paper_text)
+    nodes, edges, validation = graph.validate(ex.nodes, ex.edges)
+    issues.extend(validation)
     ex.nodes, ex.edges = nodes, edges
     ex = graph.ensure_core_edges(ex)
     nodes, edges, issues2 = graph.validate(ex.nodes, ex.edges)
@@ -126,9 +128,19 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
     rejected = {graph.slug(mc.label) for mc in crit.missing_confounders if mc.status == "rejected"}
 
     n_objs = [Node(**n) for n in nodes if not (n.get("ai_suggested") and graph.slug(n.get("id", "")) in rejected)]
-    e_objs = [Edge(**e) for e in edges]
+    # Clients can add/remove arrows but cannot invent quotations or change origins.
+    labels = {graph.slug(n.id): n.label for n in n_objs}
+    unchanged = {n["id"] for n in rec["dag"]["nodes"] if labels.get(n["id"]) == n["label"]}
+    existing = {(e["source"], e["target"]): e for e in rec["dag"]["edges"]
+                if e["source"] in unchanged and e["target"] in unchanged}
+    e_objs = []
+    for row in edges:
+        edge = Edge(source=row.get("source"), target=row.get("target"), origin="review_edit")
+        key = (graph.slug(edge.source), graph.slug(edge.target))
+        e_objs.append(Edge(**existing[key]) if key in existing else edge)
     n_objs, e_objs, issues = graph.validate(n_objs, e_objs)
 
+    rec.setdefault("original_dag", rec["dag"])
     rec["critique"] = crit.model_dump()
     rec["dag"] = {"nodes": [n.model_dump() for n in n_objs], "edges": [e.model_dump() for e in e_objs]}
     rec["validation_issues"] = issues

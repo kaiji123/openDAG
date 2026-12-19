@@ -118,8 +118,10 @@ def test_full_pipeline_review_and_approve(monkeypatch):
     ids = {n["id"] for n in rec["dag"]["nodes"]}
     assert {"sepsis", "ohca", "age", "diabetes", "frailty", "smoking"} <= ids
     assert all(n["ai_suggested"] for n in rec["dag"]["nodes"] if n["id"] in ("frailty", "smoking"))
-    # diabetes had no edges from the model; core edges get added
-    assert {"source": "diabetes", "target": "sepsis", "ai_suggested": False} in rec["dag"]["edges"]
+    diabetes = next(n for n in rec["dag"]["nodes"] if n["id"] == "diabetes")
+    assert diabetes["adjusted"] and diabetes["role"] == "unknown"
+    assert not any(e["source"] == "diabetes" for e in rec["dag"]["edges"])
+    assert {e["origin"] for e in rec["dag"]["edges"]} == {"reconstructed", "ai_suggested"}
     assert rec["critique"]["missing_confounders"][0]["evidence"][0]["url"] == "https://example.org"
     assert rec["critique"]["bias_risks"][0]["severity"] == "high"
     assert "Frailty" in rec["open_backdoors"]
@@ -397,7 +399,7 @@ def test_verify_moves_confirmed_suggestions_into_dag(monkeypatch):
     nodes, edges = verify.add_confirmed(nodes, [], found)
     ed = next(n for n in nodes if n.id == "education_level")
     assert ed.adjusted and not ed.ai_suggested and "education" in ed.snippet
-    assert {(e.source, e.target) for e in edges} == {("education_level", "e"), ("education_level", "o")}
+    assert ed.role == "unknown" and edges == []
 
 
 def test_llm_retries_when_upstream_is_overloaded(monkeypatch):
@@ -534,3 +536,73 @@ def test_quantum_node_sources_and_roles(monkeypatch):
     assert all(link["has_reverse"] for link in result["links"])
     assert {link["source"]: link["paper_ids"] for link in result["links"]} == {
         "X": ["one"], "Y": ["two"]}
+
+
+def test_extraction_requires_text_and_separates_role_from_adjustment():
+    ex = Extraction.model_validate(EXTRACTION)
+    ex.nodes[2].snippet = "Age was a confounder"
+    ex.edges = [Edge(source="age", target="sepsis", quote="Age increases sepsis risk"),
+                Edge(source="age", target="ohca", quote="Age causes OHCA"),
+                Edge(source="diabetes", target="ohca", quote=" ".join(["word"] * 21))]
+    graph.ground_extraction(ex, "Age was a confounder. Age increases  sepsis risk.")
+    graph.ensure_core_edges(ex)
+    assert ex.nodes[2].role == "confounder"
+    assert [(e.source, e.target, e.origin) for e in ex.edges] == [
+        ("age", "sepsis", "extracted"), ("sepsis", "ohca", "reconstructed")]
+
+
+def test_review_cannot_forge_arrow_sources(monkeypatch):
+    _mock_pipeline(monkeypatch, [])
+    rec = pipeline.run("PMC1")
+    edges = [{"source": "sepsis", "target": "ohca"}, {"source": "age", "target": "sepsis"}]
+    for row in edges:
+        row.update(origin="extracted", quote="Forged paper excerpt", ai_suggested=True)
+    saved = pipeline.update(rec, rec["dag"]["nodes"], edges, {})
+    assert [e["origin"] for e in saved["dag"]["edges"]] == ["reconstructed", "review_edit"]
+    assert all(not e["quote"] and not e["ai_suggested"] for e in saved["dag"]["edges"])
+    original = saved["original_dag"]
+    pipeline.update(saved, saved["dag"]["nodes"], [], {})
+    assert db.get_record(rec["id"])["original_dag"] == original
+
+
+def test_network_preserves_unknown_role_and_per_paper_provenance(monkeypatch):
+    from app import export
+    monkeypatch.setattr(export, "_mapping", lambda: {})
+    def record(key, **edge):
+        return {"id": key, "paper": {"title": key}, "dag": {
+            "nodes": [{"id": "a", "label": "X", "role": "unknown", "adjusted": True},
+                      {"id": "b", "label": "Y", "role": "outcome"}],
+            "edges": [{"source": "a", "target": "b", **edge}]}}
+    result = export.network([record("old"), record("new", origin="extracted", quote="X affects Y")])
+    assert result["nodes"][0]["group"] == "unknown"
+    assert [(e["id"], e["origin"], e["quote"]) for e in result["links"][0]["sources"]] == [
+        ("old", "unknown", ""), ("new", "extracted", "X affects Y")]
+
+
+def test_record_network_only_shows_local_multi_role_neighborhood(monkeypatch):
+    from app import export
+    monkeypatch.setattr(export, "_mapping", lambda: {})
+    def record(key, role):
+        return {"id": key, "paper": {"title": key}, "dag": {
+            "nodes": [{"id": "x", "label": "Activity", "role": role},
+                      {"id": "y", "label": "Sleep", "role": "outcome"},
+                      {"id": "z", "label": "Z", "role": "other"}],
+            "edges": [{"source": "x", "target": "y"}, {"source": "z", "target": "y"}]}}
+    current = record("one", "exposure")
+    assert not export.record_network(current, [record("two", "unknown")])["focus"]
+    result = export.record_network(current, [current, record("two", "confounder")])
+    assert result["focus"] == {"Activity": ["x"]}
+    assert result["nodes"][0]["role_counts"] == {"exposure": 1, "confounder": 1}
+    assert len(result["links"]) == 1
+    assert result["links"][0]["paper_ids"] == ["one", "two"]
+
+
+def test_adjustment_excerpt_is_not_causal_support():
+    ex = Extraction.model_validate(EXTRACTION)
+    text = "Age was not a confounder. We adjusted for age."
+    ex.nodes[2].snippet = "Age was not a confounder"
+    ex.edges = [Edge(source="age", target="ohca", quote="We adjusted for age")]
+    graph.ground_extraction(ex, text)
+    assert ex.nodes[2].role == "unknown"
+    assert ex.nodes[2].adjusted
+    assert not ex.edges

@@ -33,7 +33,7 @@ flowchart LR
 |---|---|---|
 | Fetch | Resolves the ID with Europe PMC (falls back to NCBI's ID converter for DOIs). Rejects anything without a Creative Commons/public-domain licence. Pulls only abstract, methods, statistical analysis and results from the JATS XML, trimmed to `MAX_INPUT_CHARS`. | `app/fetch.py` |
 | Extract | **Nemotron Nano** returns study design, population, exposure, outcome, nodes (role, adjusted, ≤20-word supporting snippet), edges and the reported effect. JSON mode, with one retry on invalid JSON. | `app/extract.py`, `app/llm.py` |
-| Validate | Normalises messy output, merges duplicate nodes, drops edges to unknown nodes and edges that would create cycles, adds missing confounder→exposure/outcome edges. Every fix is recorded. | `app/graph.py`, `app/schemas.py` |
+| Validate | Normalises messy output, merges duplicate nodes, drops edges to unknown nodes and edges that would create cycles, checks excerpts against study text and labels the study question separately. | `app/graph.py`, `app/schemas.py` |
 | Critique | **Nemotron Super** (reasoning enabled) proposes up to 5 unadjusted confounders with rationale and edges, up to 5 bias risks with severity, and a plain-English assessment. All marked *AI-suggested*. | `app/critique.py` |
 | Verify | **Nemotron Super** checks each suggested confounder against the paper's own text and must quote the sentence that shows an adjustment; code confirms the quote is in the paper, in a sentence with an adjustment word. Confirmed ones move into the DAG as adjusted (extraction can drop items from long footnote lists), and Nano rewrites the assessment to match. | `app/verify.py` |
 | Evidence | **Tavily** searches `"<confounder> <exposure> <outcome> confounding"` and attaches the top 3 sources. Cached. | `app/evidence.py` |
@@ -274,12 +274,12 @@ a forest plot of effect estimates across studies, and the confounders most often
 - `data/dags/<id>.json` and `data/dags/<id>.dagitty`: one file per DAG.
 - API: `GET /api/dataset.jsonl`, `GET /api/dataset.dagitty`, `GET /api/records/<id>`.
 
-Record schema (`schema_version` 1.0):
+Record schema (`schema_version` 1.1):
 
 ```jsonc
 {
   "id": "4f8f9ad048",
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "status": "approved",
   "created_at": "2026-10-28T17:52:16Z",
   "approved_at": "2026-10-28T17:52:37Z",
@@ -292,9 +292,9 @@ Record schema (`schema_version` 1.0):
     "reported_effect": {"measure": "HR", "value": "1.6", "ci": "1.3-1.9", "adjusted": true}
   },
   "dag": {
-    "nodes": [{"id": "age", "label": "Age", "role": "confounder", "adjusted": true,
+    "nodes": [{"id": "age", "label": "Age", "role": "unknown", "adjusted": true,
                "snippet": "≤20 words from the paper", "ai_suggested": false}],
-    "edges": [{"source": "age", "target": "sepsis", "ai_suggested": false}]
+    "edges": [{"source": "sepsis", "target": "ohca", "origin": "reconstructed", "quote": "", "ai_suggested": false}]
   },
   "dagitty": "dag { ... }",
   "open_backdoors": ["Frailty"],
@@ -310,7 +310,7 @@ Record schema (`schema_version` 1.0):
 }
 ```
 
-Roles: `exposure`, `outcome`, `confounder`, `mediator`, `collider`, `effect_modifier`, `other`.
+Roles: `exposure`, `outcome`, `confounder`, `mediator`, `collider`, `effect_modifier`, `unknown`, `other`.
 Nodes with `ai_suggested: true` came from the critique model, not the paper, even after a reviewer accepted them.
 
 ## Copyright
@@ -321,10 +321,25 @@ Nodes with `ai_suggested: true` came from the critique model, not the paper, eve
   at most 20 words.
 - Each record keeps the paper's licence. For CC BY-NC papers, note the licence when reusing snippets.
 
+## Comparing perspectives
+
+In Network, select Quantum and then Compare connections for a variable. Include neighbors
+keeps direct connections visible when filtering. In a paper, select a Quantum Node above
+the diagram to compare that record with approved records. The comparison uses the last
+saved diagram. Each row counts papers containing the indicated role or arrow direction.
+A paper can contribute to multiple rows. Color sectors show categories, not probabilities.
+A role change or a reversed arrow can reflect a different research question or time frame.
+
 ## Limitations
 
-- The extracted DAG reflects what the authors *wrote*, simplified. Edges between covariates are rarely
-  stated, so confounders are drawn as simple common causes.
+- Adjustment alone leaves the causal role unknown. Version 1.0 records retain their original
+  roles and may include arrows generated from adjustment lists. Recheck these before reuse.
+- Select an arrow in a paper or the global network to inspect its sources. An `extracted` arrow
+  has a matching excerpt, which cannot establish that the model interpreted it correctly.
+  `reconstructed` marks the study question, `ai_suggested` a critique proposal, `review_edit`
+  a review addition and `unknown` missing provenance. DAGitty carries structure only.
+- A first review save keeps the pre-edit DAG in SQLite as `original_dag`. Public JSONL includes
+  only the current diagram. This snapshot has the same lifetime as the database.
 - AI-suggested confounders and bias risks can be wrong or generic; that's why approval requires a person to
   accept or reject each one.
 - The backdoor screen is a simple check, not a full adjustment-set analysis. Use DAGitty for that.

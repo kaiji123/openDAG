@@ -131,18 +131,14 @@ def verify(crit: Critique, paper_text: str) -> Tuple[Critique, List[dict], dict]
 
 
 def add_confirmed(nodes: List[Node], edges: List[Edge], found: List[dict]) -> Tuple[List[Node], List[Edge]]:
-    """Put verified covariates into the DAG as adjusted confounders, from the paper (not AI-suggested)."""
-    exp = next((n.id for n in nodes if n.role == "exposure"), None)
-    out = next((n.id for n in nodes if n.role == "outcome"), None)
+    """Adjustment confirms inclusion in the analysis, not causal role."""
     ids = {n.id for n in nodes}
     for f in found:
         nid = graph.slug(f["label"])
         if nid in ids:
             continue
-        nodes.append(Node(id=nid, label=f["label"], role="confounder", adjusted=True, snippet=short_snippet(f["quote"])))
+        nodes.append(Node(id=nid, label=f["label"], role="unknown", adjusted=True, snippet=short_snippet(f["quote"])))
         ids.add(nid)
-        if exp and out:
-            edges += [Edge(source=nid, target=exp), Edge(source=nid, target=out)]
     return nodes, edges
 
 

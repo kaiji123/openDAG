@@ -216,12 +216,13 @@ def network(records) -> dict:
     nodes, links = {}, {}
     for r in records:
         ref = {"id": r["id"], "title": r["paper"].get("title", ""), "year": r["paper"].get("year")}
-        by_id = {}
+        by_id, labels = {}, {}
         for n in r["dag"]["nodes"]:
             raw = n.get("label") or n.get("id")
             name = canonical_for(raw, n.get("role", "other"), table)
             by_id[n["id"]] = name
-            node = nodes.setdefault(name, {"id": name, "papers": {}, "roles": {}, "adjusted": 0, "all_ai": True,
+            labels[n["id"]] = raw
+            node = nodes.setdefault(name, {"id": name, "papers": {}, "roles": {}, "all_ai": True,
                                            "aliases": set(), "mesh": None, "mesh_id": None, "by_model": False})
             node["aliases"].add(raw)
             hit = table.get(_re.sub(r"\s+", " ", raw.strip().lower()))
@@ -231,9 +232,10 @@ def network(records) -> dict:
                     node["mesh"], node["mesh_id"] = hit["mesh"], hit.get("mesh_id")
             role = n.get("role", "other")
             paper = node["papers"].setdefault(r["id"], {
-                **ref, "role": role, "roles": [], "ai_roles": [], "adjusted": False, "ai_suggested": False,
+                **ref, "role": role, "roles": [], "node_ids": [], "ai_roles": [], "adjusted": False, "ai_suggested": False,
             })
             # Several aliases can resolve to one concept in the same paper.
+            paper["node_ids"].append(n["id"])
             if role not in paper["roles"]:
                 paper["roles"].append(role)
                 node["roles"][role] = node["roles"].get(role, 0) + 1
@@ -241,7 +243,6 @@ def network(records) -> dict:
                 paper["ai_roles"].append(role)
             paper["adjusted"] |= bool(n.get("adjusted"))
             paper["ai_suggested"] |= bool(n.get("ai_suggested"))
-            node["adjusted"] += bool(n.get("adjusted"))
             node["all_ai"] &= bool(n.get("ai_suggested"))
         for e in r["dag"]["edges"]:
             s, t = by_id.get(e["source"]), by_id.get(e["target"])
@@ -249,6 +250,11 @@ def network(records) -> dict:
                 continue
             link = links.setdefault((s, t), {"source": s, "target": t, "papers": set(), "ai_papers": set(), "ai_only": True})
             link["papers"].add(r["id"])
+            origin = "ai_suggested" if e.get("ai_suggested") else e.get("origin", "unknown")
+            link.setdefault("sources", []).append({
+                **ref, "origin": origin, "quote": e.get("quote", "") if origin == "extracted" else "",
+                "source_label": labels[e["source"]], "target_label": labels[e["target"]],
+            })
             if e.get("ai_suggested"):
                 link["ai_papers"].add(r["id"])
             link["ai_only"] = link["ai_only"] and bool(e.get("ai_suggested"))
@@ -258,8 +264,6 @@ def network(records) -> dict:
         for role in ("exposure", "outcome"):
             if roles.get(role):
                 return role
-        if n["adjusted"]:
-            return "confounder"
         if n["all_ai"]:
             return "ai"
         return max(roles, key=roles.get)
@@ -269,8 +273,23 @@ def network(records) -> dict:
                   "mesh": v["mesh"], "mesh_id": v["mesh_id"], "merged_by": "nemotron" if v["by_model"] else "rules"}
                  for k, v in nodes.items()]
     out_links = [{"source": v["source"], "target": v["target"], "n_papers": len(v["papers"]), "ai": v["ai_only"],
+                  "sources": v["sources"],
                   "paper_ids": sorted(v["papers"]), "ai_paper_ids": sorted(v["ai_papers"]),
                   "has_reverse": (v["target"], v["source"]) in links}
                  for v in links.values()]
     out_nodes.sort(key=lambda n: -n["n_papers"])
     return {"n_papers": len(records), "nodes": out_nodes, "links": out_links}
+
+
+def record_network(record, approved):
+    """Only this record and approved comparators. Preserve original local IDs."""
+    data = network([record, *(r for r in approved if r["id"] != record["id"])])
+    reciprocal = {l["source"] for l in data["links"] if l["has_reverse"]}
+    focus = {}
+    for n in data["nodes"]:
+        paper = next((p for p in n["papers"] if p["id"] == record["id"]), None)
+        if paper and (len(set(n["role_counts"]) - {"unknown", "other"}) > 1
+                      or n["id"] in reciprocal):
+            focus[n["id"]] = paper["node_ids"]
+    links = [l for l in data["links"] if l["source"] in focus or l["target"] in focus]
+    return {"focus": focus, "nodes": [n for n in data["nodes"] if n["id"] in focus], "links": links}

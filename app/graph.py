@@ -58,17 +58,38 @@ def validate(nodes: List[Node], edges: List[Edge]) -> Tuple[List[Node], List[Edg
     return clean_nodes, clean_edges, issues
 
 
+def ground_extraction(ex: Extraction, paper_text: str) -> List[str]:
+    """Check text presence only. Reviewers still need to check the interpretation."""
+    text = " ".join(paper_text.split())
+    issues = []
+    for n in ex.nodes:
+        n.ai_suggested = False
+        if n.role == "confounder":
+            quote = n.snippet
+            if not (quote in text and re.search(r"(?<!\w)" + re.escape(n.label) + r"(?!\w)", quote, re.I)
+                    and not re.search(r"\b(?:not|never|no)\b", quote, re.I)
+                    and re.search(r"\bconfounders?\b", quote, re.I)):
+                n.role = "unknown"
+                issues.append(f"{n.label}: confounder designation not confirmed. Review role.")
+    kept = []
+    for e in ex.edges:
+        adjustment = re.search(r"\b(?:adjusted|adjusting|controlled|matched|stratified) (?:for|by|on)\b", e.quote, re.I)
+        if len(e.quote.split()) < 3 or e.quote not in text or adjustment:
+            issues.append(f"Arrow {e.source} -> {e.target} omitted: missing or adjustment-only excerpt.")
+            continue
+        e.ai_suggested = False
+        e.origin = "extracted"
+        kept.append(e)
+    ex.edges = kept
+    return issues
+
+
 def ensure_core_edges(ex: Extraction) -> Extraction:
-    """Make sure exposure -> outcome exists and confounders point at both."""
+    """Show the study question separately from any quoted causal claims."""
     exp = next((n.id for n in ex.nodes if n.role == "exposure"), None)
     out = next((n.id for n in ex.nodes if n.role == "outcome"), None)
-    have = {(slug(e.source), slug(e.target)) for e in ex.edges}
-    has_out_edges = {slug(e.source) for e in ex.edges}
-    if exp and out and (exp, out) not in have:
-        ex.edges.append(Edge(source=exp, target=out))
-    for n in ex.nodes:
-        if n.role == "confounder" and exp and out and n.id not in has_out_edges:
-            ex.edges += [Edge(source=n.id, target=exp), Edge(source=n.id, target=out)]
+    if exp and out and not any(e.source == exp and e.target == out for e in ex.edges):
+        ex.edges.append(Edge(source=exp, target=out, origin="reconstructed"))
     return ex
 
 
@@ -92,11 +113,11 @@ def merge_suggestions(nodes: List[Node], edges: List[Edge], crit: Critique) -> T
         for e in mc.edges_to_add:
             tgt = labels.get(e.target.lower(), slug(e.target))
             if tgt in ids and tgt != nid:
-                edges.append(Edge(source=nid, target=tgt, ai_suggested=True))
+                edges.append(Edge(source=nid, target=tgt, ai_suggested=True, origin="ai_suggested"))
                 added = True
         if not added and exp and out:
-            edges += [Edge(source=nid, target=exp, ai_suggested=True),
-                      Edge(source=nid, target=out, ai_suggested=True)]
+            edges += [Edge(source=nid, target=exp, ai_suggested=True, origin="ai_suggested"),
+                      Edge(source=nid, target=out, ai_suggested=True, origin="ai_suggested")]
     return nodes, edges
 
 

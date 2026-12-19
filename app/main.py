@@ -147,6 +147,11 @@ def get_record(rec_id: str):
     return _record(rec_id)
 
 
+@app.get("/api/records/{rec_id}/network")
+def record_network(rec_id: str):
+    return export.record_network(_record(rec_id), db.list_records("approved"))
+
+
 @app.put("/api/records/{rec_id}")
 def review(rec_id: str, body: Review):
     rec = _record(rec_id)

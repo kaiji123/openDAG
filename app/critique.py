@@ -17,6 +17,8 @@ Reply with a single JSON object and nothing else."""
 
 INSTRUCTIONS = """Below is a causal DAG extracted from a study, plus the study abstract.
 Identify what the authors likely did NOT adjust for and other threats to the causal claim.
+An unknown role does not imply missing adjustment. Use the adjusted flag independently.
+A reconstructed arrow marks the study question. It is not an author-asserted causal claim.
 
 Return JSON:
 {
@@ -55,7 +57,7 @@ def critique(ex: Extraction, abstract: str) -> Tuple[Critique, dict]:
         "exposure": ex.exposure.model_dump(),
         "outcome": ex.outcome.model_dump(),
         "nodes": [{"id": n.id, "label": n.label, "role": n.role, "adjusted": n.adjusted} for n in ex.nodes],
-        "edges": [{"source": e.source, "target": e.target} for e in ex.edges],
+        "edges": [{"source": e.source, "target": e.target, "origin": e.origin} for e in ex.edges],
         "reported_effect": ex.reported_effect.model_dump() if ex.reported_effect else None,
     }
     prompt = INSTRUCTIONS % (exp, out, json.dumps(dag, indent=1), abstract[:3000])

@@ -63,6 +63,7 @@
 
     <div id="keyfacts" class="keyfacts"></div>
 
+    <div id="r-quantum-jump" class="row" hidden></div>
     <div class="record-grid">
       <div class="graph-col">
         <div id="cy"></div>
@@ -81,7 +82,7 @@
             <span><i class="ln main"></i>Main effect studied</span>
             <span><i class="ln"></i>Assumed cause → effect</span>
             <span><i class="ln ai"></i>Suggested by AI</span>
-            <span class="muted">Click any variable for details.</span>
+            <span class="muted">Click a variable or arrow for its source.</span>
           </div>
         </div>
 
@@ -92,6 +93,7 @@
           <div class="row">
             <input id="new-label" placeholder="New variable">
             <select id="new-role">
+              <option value="unknown">unknown role</option>
               <option value="confounder">confounder</option><option value="mediator">mediator</option>
               <option value="collider">collider</option><option value="effect_modifier">effect modifier</option>
               <option value="other">other</option>
@@ -135,6 +137,21 @@
         </div>
       </aside>
     </div>
+
+    <div id="paper-comparison"></div>
+    <section class="panel" id="r-quantum" hidden aria-label="Compare Quantum Nodes">
+      <h2>Quantum Nodes in this paper</h2>
+      <div id="r-focus" class="row"></div>
+      <div class="record-grid">
+        <div class="graph-col">
+          <div id="r-network-pages" class="row" hidden></div>
+          <div id="r-network"></div>
+          <p id="r-caption" class="small muted">Dark arrows appear in this diagram. Gray arrows come from other diagrams. Select an arrow to inspect its sources.</p>
+        </div>
+        <div id="r-roles"></div>
+      </div>
+      <div id="r-sources" aria-live="polite"></div>
+    </section>
 
     <!-- Reference panels: two balanced columns across the full width -->
     <div class="record-lower">
@@ -230,7 +247,7 @@
       <div>
         <h1>How the studies connect</h1>
         <p class="muted intro">Every variable in the dataset, merged across papers. Bigger nodes appear in more papers;
-          arrows are the causal links papers assume. Drag to rotate, scroll to zoom, click a variable.</p>
+          arrows represent assumptions in reconstructed diagrams. Click an arrow to inspect its sources. Drag to rotate, scroll to zoom, click a variable.</p>
       </div>
       <label class="check"><input type="checkbox" id="n-drafts"> show drafts</label>
     </div>
@@ -249,8 +266,10 @@
         <option value="mediator">Mediator</option>
         <option value="collider">Collider</option>
         <option value="effect_modifier">Effect modifier</option>
+        <option value="unknown">Unknown role</option>
         <option value="other">Other role</option>
       </select>
+      <label class="check"><input type="checkbox" id="net-neighbors"> Include neighbors</label>
       <button type="button" class="secondary" id="net-reset">Reset</button>
       <span class="small muted" id="net-count" role="status"></span>
     </form>
@@ -273,6 +292,7 @@
         <div id="net-detail"></div>
       </aside>
     </div>
+    <div id="network-comparison"></div>
   </section>
 
   <!-- ABOUT -->
