@@ -1,0 +1,563 @@
+diff --git a/app/backup.py b/app/backup.py
+index 18fc67c..a8c25b5 100644
+--- a/app/backup.py
++++ b/app/backup.py
+@@ -6,13 +6,13 @@ from __future__ import annotations
+
+ import time
+
+-from . import canonical, db
++from . import canonical, config, db
+
+ FORMAT = 2
+
+
+ def make() -> dict:
+-    with db.transaction(write=False):
++    with db.transaction(snapshot=True):
+         mappings = sorted(canonical.lookup_all().values(), key=lambda r: r["raw_key"])
+         records = db.list_records()
+         return {
+@@ -59,7 +59,9 @@ def _diagram(dag):
+ def restore(data: dict) -> dict:
+     validate(data)
+     restored, kept = 0, []
+-    with db.transaction():
++    with db.transaction(write=True) as c:
++        if config.DATABASE_URL:
++            c.execute("LOCK TABLE records, canonical IN SHARE ROW EXCLUSIVE MODE")
+         for rec in data["records"]:
+             current = db.get_record(rec["id"])
+             if current and current["status"] == "approved" and rec["status"] != "approved":
+diff --git a/app/budget.py b/app/budget.py
+index 8cc7a88..fcc1d8e 100644
+--- a/app/budget.py
++++ b/app/budget.py
+@@ -61,9 +61,8 @@ def _redis(cmd: list) -> Optional[str]:
+     return r.json().get("result")
+
+
+-def _sqlite_spent() -> float:
+-    db.conn().execute("CREATE TABLE IF NOT EXISTS spend (ts REAL, kind TEXT, usd REAL)")
+-    return db.conn().execute("SELECT COALESCE(SUM(usd), 0) FROM spend WHERE kind='llm'").fetchone()[0]
++def _db_spent() -> float:
++    return db.scalar("SELECT COALESCE(SUM(usd), 0) FROM spend WHERE kind='llm'")
+
+
+ def durable() -> bool:
+@@ -87,24 +86,19 @@ def tavily_spent() -> float:
+         r.raise_for_status()
+         usd = float(r.json().get("account", {}).get("paygo_usage") or 0) * TAVILY_PER_SEARCH
+     except Exception:
+-        n = db.conn().execute("SELECT COUNT(*) FROM spend WHERE kind='tavily'").fetchone()[0] if _has_spend() else 0
++        n = db.scalar("SELECT COUNT(*) FROM spend WHERE kind='tavily'")
+         usd = n * TAVILY_PER_SEARCH
+     _tavily_cache.update(usd=usd, at=now)
+     return usd
+
+
+-def _has_spend() -> bool:
+-    db.conn().execute("CREATE TABLE IF NOT EXISTS spend (ts REAL, kind TEXT, usd REAL)")
+-    return True
+-
+-
+ def llm_spent() -> float:
+     if REQUIRE_DURABLE and not durable():
+         raise BudgetExceeded("Paid AI features are off: the spending ledger isn't configured on this server.")
+     try:
+         if durable():
+             return float(_redis(["GET", REDIS_KEY]) or 0.0)
+-        return float(_sqlite_spent())
++        return float(_db_spent())
+     except BudgetExceeded:
+         raise
+     except Exception as e:
+@@ -124,10 +118,7 @@ def _add(kind: str, usd: float) -> None:
+     if kind == "llm":
+         from . import monitor
+         monitor.count("spend_usd", usd)
+-    with db._lock:
+-        db.conn().execute("CREATE TABLE IF NOT EXISTS spend (ts REAL, kind TEXT, usd REAL)")
+-        db.conn().execute("INSERT INTO spend (ts, kind, usd) VALUES (?, ?, ?)", (time.time(), kind, usd))
+-        db.conn().commit()
++    db.write("INSERT INTO spend (ts, kind, usd) VALUES (?, ?, ?)", (time.time(), kind, usd))
+
+
+ # ---------- the guard ----------
+diff --git a/app/canonical.py b/app/canonical.py
+index 6e02914..b83a9f9 100644
+--- a/app/canonical.py
++++ b/app/canonical.py
+@@ -1,7 +1,7 @@
+ """Variable standardisation with Nemotron Nano: map each paper's variable names to shared names.
+
+ "Age (years)", "age at baseline" and "Age group" should all become one node, "Age", when papers
+-are linked into the dataset network. Nano does the mapping; results are stored in SQLite so each
++are linked into the dataset network. Nano does the mapping; results are stored in the database so each
+ original name is sent to the model only once. If the model call fails, the hand-written rules
+ in export.canonical_variable are used instead.
+ """
+@@ -9,7 +9,6 @@ from __future__ import annotations
+
+ import json
+ import re
+-import sqlite3
+ import time
+ from typing import Dict, Iterable, List, Optional, Tuple
+
+@@ -83,37 +82,25 @@ def key(label: str) -> str:
+     return re.sub(r"\s+", " ", (label or "").strip().lower())
+
+
+-def _ensure_table() -> None:
+-    db.conn().execute(
+-        """CREATE TABLE IF NOT EXISTS canonical (
+-               raw_key TEXT PRIMARY KEY, raw_label TEXT, canonical TEXT,
+-               mesh TEXT, source TEXT, created_at REAL)"""
+-    )
+-    cols = {r[1] for r in db.conn().execute("PRAGMA table_info(canonical)")}
+-    for col in ("mesh_id", "previous"):
+-        if col not in cols:
+-            try:
+-                db.conn().execute(f"ALTER TABLE canonical ADD COLUMN {col} TEXT")
+-            except sqlite3.OperationalError as e:   # another thread added it first
+-                if "duplicate column" not in str(e):
+-                    raise
+-
+-
+ def lookup_all() -> Dict[str, dict]:
+-    _ensure_table()
+-    rows = db.conn().execute("SELECT raw_key, raw_label, canonical, mesh, mesh_id, source, previous FROM canonical").fetchall()
+-    return {r["raw_key"]: dict(r) for r in rows}
++    fields = ("raw_key", "raw_label", "canonical", "mesh", "mesh_id", "source", "previous")
++    with db.transaction() as c:
++        rows = c.execute("SELECT raw_key, raw_label, canonical, mesh, mesh_id, source, previous FROM canonical")
++        return {r[0]: dict(zip(fields, r)) for r in rows}
+
+
+ def _save(rows: List[dict]) -> None:
+-    _ensure_table()
+-    with db.transaction() as c:
+-        c.executemany(
+-            "INSERT OR REPLACE INTO canonical (raw_key, raw_label, canonical, mesh, mesh_id, source, previous, created_at)"
+-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+-            [(key(r["label"]), r["label"], r["canonical"], r.get("mesh"), r.get("mesh_id"),
+-              r.get("source") or "nemotron", r.get("previous"), time.time()) for r in rows],
+-        )
++    with db.transaction(write=True) as c:
++        for r in rows:
++            db.query(c, """INSERT INTO canonical
++                      (raw_key, raw_label, canonical, mesh, mesh_id, source, previous, created_at)
++                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
++                      ON CONFLICT(raw_key) DO UPDATE SET raw_label=excluded.raw_label,
++                      canonical=excluded.canonical, mesh=excluded.mesh, mesh_id=excluded.mesh_id,
++                      source=excluded.source, previous=excluded.previous, created_at=excluded.created_at
++                      WHERE canonical.source IS NULL OR canonical.source <> 'review' OR excluded.source='review'""",
++                     (key(r["label"]), r["label"], r["canonical"], r.get("mesh"), r.get("mesh_id"),
++                      r.get("source") or "nemotron", r.get("previous"), time.time()))
+
+
+ def split(label: str, name: str, previous: str) -> dict:
+diff --git a/app/config.py b/app/config.py
+index 3cf8bd5..9898e0f 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -40,3 +40,4 @@ REVIEW_TOKEN = _str("REVIEW_TOKEN")
+
+ DB_PATH = _str("DB_PATH", "opendag.db")
+ SCHEMA_VERSION = "1.1"
++DATABASE_URL = _str("DATABASE_URL")
+diff --git a/app/db.py b/app/db.py
+index f274b08..adc3985 100644
+--- a/app/db.py
++++ b/app/db.py
+@@ -1,4 +1,4 @@
+-"""SQLite storage: DAG records, an API-response cache, and rate-limit events."""
++"""SQLite and PostgreSQL storage: DAG records, an API-response cache, and rate-limit events."""
+ from __future__ import annotations
+
+ from contextlib import contextmanager
+@@ -10,7 +10,8 @@ from typing import List, Optional
+
+ from . import config
+
+-_lock = threading.Lock()
++_pool_lock = threading.Lock()
++_pool = None
+ _local = threading.local()  # one connection per thread: sharing one across threads crashes SQLite
+ _generation = 0             # bumped by reset_for_tests so threads reopen against the new path
+
+@@ -20,19 +21,24 @@ SCHEMA = """
+         pmcid TEXT UNIQUE,
+         status TEXT NOT NULL,
+         data TEXT NOT NULL,
+-        created_at REAL NOT NULL,
+-        updated_at REAL NOT NULL
++        created_at DOUBLE PRECISION NOT NULL,
++        updated_at DOUBLE PRECISION NOT NULL
++    );
++    CREATE TABLE IF NOT EXISTS cache (
++        kind TEXT, key TEXT, value TEXT, created_at DOUBLE PRECISION,
++        PRIMARY KEY (kind, key)
++    );
++    CREATE TABLE IF NOT EXISTS runs (ip TEXT, ts DOUBLE PRECISION, kind TEXT DEFAULT 'paper');
++    CREATE TABLE IF NOT EXISTS spend (ts DOUBLE PRECISION, kind TEXT, usd DOUBLE PRECISION);
++    CREATE TABLE IF NOT EXISTS canonical (
++        raw_key TEXT PRIMARY KEY, raw_label TEXT, canonical TEXT,
++        mesh TEXT, source TEXT, created_at DOUBLE PRECISION, mesh_id TEXT, previous TEXT
+     );
+     CREATE TABLE IF NOT EXISTS revisions (
+         record_id TEXT NOT NULL REFERENCES records(id),
+         version INTEGER NOT NULL, snapshot TEXT NOT NULL,
+         PRIMARY KEY(record_id, version)
+     );
+-    CREATE TABLE IF NOT EXISTS cache (
+-        kind TEXT, key TEXT, value TEXT, created_at REAL,
+-        PRIMARY KEY (kind, key)
+-    );
+-    CREATE TABLE IF NOT EXISTS runs (ip TEXT, ts REAL);
+ """
+
+
+@@ -48,7 +54,21 @@ def _migrate(c: sqlite3.Connection) -> None:
+                 raise
+
+
++def _sqlite_mappings(c):
++    cols = {r[1] for r in c.execute("PRAGMA table_info(canonical)")}
++    for col in ("mesh_id", "previous"):
++        if col not in cols:
++            try:
++                c.execute(f"ALTER TABLE canonical ADD COLUMN {col} TEXT")
++            except sqlite3.OperationalError as e:
++                if "duplicate column" not in str(e):
++                    raise
++
++
+ def conn() -> sqlite3.Connection:
++    """Thread-local SQLite handle. Application queries use transaction() on both engines."""
++    if config.DATABASE_URL:
++        raise RuntimeError("SQLite connection requested with PostgreSQL configured")
+     c = getattr(_local, "conn", None)
+     if c is None or getattr(_local, "gen", None) != _generation:
+         c = sqlite3.connect(config.DB_PATH, timeout=15)
+@@ -58,28 +78,80 @@ def conn() -> sqlite3.Connection:
+         c.execute("PRAGMA foreign_keys=ON")
+         c.executescript(SCHEMA)
+         _migrate(c)
++        _sqlite_mappings(c)
+         _local.conn, _local.gen = c, _generation
+     return c
+
+
+ def reset_for_tests(path: str) -> None:
+     global _generation
++    close_pool()
++    config.DATABASE_URL = ""
+     config.DB_PATH = path
+     _generation += 1
+
+
+-# --- records ---------------------------------------------------------------
++def close_pool():
++    global _pool
++    with _pool_lock:
++        if _pool is not None:
++            _pool.close()
++            _pool = None
++
++
++def _postgres():
++    global _pool
++    with _pool_lock:
++        if _pool is None:
++            from psycopg_pool import ConnectionPool
++            pool = ConnectionPool(config.DATABASE_URL, min_size=1, max_size=5, timeout=15,
++                                  kwargs={"connect_timeout": 10}, check=ConnectionPool.check_connection)
++            try:
++                with pool.connection() as c:
++                    c.execute("SELECT pg_advisory_xact_lock(27039184)")
++                    c.execute(SCHEMA)
++            except Exception:
++                pool.close()
++                raise
++            _pool = pool
++        return _pool
++
+
+ @contextmanager
+-def transaction(*, write=True):
+-    """Share a single SQLite transaction across nested backup and revision operations."""
+-    c = conn()
+-    if c.in_transaction:
+-        yield c
++def transaction(*, write=False, snapshot=False):
++    """Nested calls share a single transaction for backup and restore."""
++    active = getattr(_local, "active", None)
++    if active is not None:
++        yield active
+         return
+-    with c:
+-        c.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+-        yield c
++    scope = _postgres().connection() if config.DATABASE_URL else conn()
++    with scope as c:
++        if config.DATABASE_URL:
++            if snapshot:
++                c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
++        else:
++            c.execute("BEGIN IMMEDIATE" if write else "BEGIN")
++        _local.active = c
++        try:
++            yield c
++        finally:
++            _local.active = None
++
++
++def query(c, statement, params=()):
++    """Use static SQL with ? placeholders on both engines. Always bind values."""
++    return c.execute(statement.replace("?", "%s") if config.DATABASE_URL else statement, params)
++
++
++def write(statement, params=()):
++    with transaction(write=True) as c:
++        query(c, statement, params)
++
++
++def scalar(statement, params=()):
++    with transaction() as c:
++        row = query(c, statement, params).fetchone()
++        return row[0] if row else None
+
+
+ class RevisionConflict(Exception):
+@@ -96,7 +168,7 @@ def _snapshot(rec):
+
+ def revisions(rec):
+     with transaction(write=False) as c:
+-        rows = c.execute("SELECT snapshot FROM revisions WHERE record_id=? AND version<? ORDER BY version",
++        rows = query(c, "SELECT snapshot FROM revisions WHERE record_id=? AND version<? ORDER BY version",
+                          (rec["id"], rec.get("revision", 1))).fetchall()
+     return [json.loads(r[0]) for r in rows] + [_snapshot(rec)]
+
+@@ -104,8 +176,9 @@ def revisions(rec):
+ def save_record(rec: dict, *, action="save", expected=None, history=None) -> None:
+     """Atomically archive the previous DAG and save its successor."""
+     now = time.time()
+-    with transaction() as c:
+-        row = c.execute("SELECT data FROM records WHERE id=?", (rec["id"],)).fetchone()
++    with transaction(write=True) as c:
++        lock = " FOR UPDATE" if config.DATABASE_URL else ""
++        row = query(c, "SELECT data FROM records WHERE id=?" + lock, (rec["id"],)).fetchone()
+         current = json.loads(row[0]) if row else None
+         version = current.get("revision", 1) if current else 0
+         if expected is not None and version != expected:
+@@ -137,53 +210,43 @@ def save_record(rec: dict, *, action="save", expected=None, history=None) -> Non
+         if not history:
+             rec["revision_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+             rec["revision_action"] = action if current or action != "save" else "initial"
+-        c.execute("""INSERT INTO records (id, pmcid, status, data, created_at, updated_at)
++        query(c, """INSERT INTO records (id, pmcid, status, data, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET status=excluded.status, data=excluded.data,
+                updated_at=excluded.updated_at""",
+               (rec["id"], rec["paper"].get("pmcid"), rec["status"], json.dumps(rec), now, now))
+         for item in prior:
+-            c.execute("INSERT INTO revisions (record_id, version, snapshot) VALUES (?, ?, ?)",
++            query(c, "INSERT INTO revisions (record_id, version, snapshot) VALUES (?, ?, ?)",
+                       (rec["id"], item["version"], json.dumps(item)))
+
+
+ def get_record(rec_id: str) -> Optional[dict]:
+-    row = conn().execute("SELECT data FROM records WHERE id=?", (rec_id,)).fetchone()
+-    return json.loads(row["data"]) if row else None
++    value = scalar("SELECT data FROM records WHERE id=?", (rec_id,))
++    return json.loads(value) if value else None
+
+
+ def find_by_pmcid(pmcid: str) -> Optional[dict]:
+-    row = conn().execute("SELECT data FROM records WHERE pmcid=?", (pmcid,)).fetchone()
+-    return json.loads(row["data"]) if row else None
++    value = scalar("SELECT data FROM records WHERE pmcid=?", (pmcid,))
++    return json.loads(value) if value else None
+
+
+ def list_records(status: Optional[str] = None) -> List[dict]:
+-    if status:
+-        rows = conn().execute(
+-            "SELECT data FROM records WHERE status=? ORDER BY updated_at DESC", (status,)
+-        ).fetchall()
+-    else:
+-        rows = conn().execute("SELECT data FROM records ORDER BY updated_at DESC").fetchall()
+-    return [json.loads(r["data"]) for r in rows]
+-
++    where = " WHERE status=?" if status else ""
++    with transaction() as c:
++        rows = query(c, "SELECT data FROM records" + where + " ORDER BY updated_at DESC",
++                     (status,) if status else ()).fetchall()
++    return [json.loads(r[0]) for r in rows]
+
+-# --- cache -----------------------------------------------------------------
+
+ def cache_get(kind: str, key: str) -> Optional[str]:
+-    row = conn().execute("SELECT value FROM cache WHERE kind=? AND key=?", (kind, key)).fetchone()
+-    return row["value"] if row else None
++    return scalar("SELECT value FROM cache WHERE kind=? AND key=?", (kind, key))
+
+
+ def cache_set(kind: str, key: str, value: str) -> None:
+-    with _lock:
+-        conn().execute(
+-            "INSERT OR REPLACE INTO cache (kind, key, value, created_at) VALUES (?, ?, ?, ?)",
+-            (kind, key, value, time.time()),
+-        )
+-        conn().commit()
+-
++    write("""INSERT INTO cache (kind, key, value, created_at) VALUES (?, ?, ?, ?)
++             ON CONFLICT(kind, key) DO UPDATE SET value=excluded.value, created_at=excluded.created_at""",
++          (kind, key, value, time.time()))
+
+-# --- rate limiting -----------------------------------------------------------
+
+ def count_runs(since: float, ip: Optional[str] = None, kind: str = "paper") -> int:
+     q = "SELECT COUNT(*) FROM runs WHERE ts>=? AND COALESCE(kind, 'paper')=?"
+@@ -191,10 +254,8 @@ def count_runs(since: float, ip: Optional[str] = None, kind: str = "paper") -> i
+     if ip:
+         q += " AND ip=?"
+         args.append(ip)
+-    return conn().execute(q, args).fetchone()[0]
++    return scalar(q, args)
+
+
+ def log_run(ip: str, kind: str = "paper") -> None:
+-    with _lock:
+-        conn().execute("INSERT INTO runs (ip, ts, kind) VALUES (?, ?, ?)", (ip, time.time(), kind))
+-        conn().commit()
++    write("INSERT INTO runs (ip, ts, kind) VALUES (?, ?, ?)", (ip, time.time(), kind))
+diff --git a/app/main.py b/app/main.py
+index 2bdd538..1d05abb 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -21,13 +21,19 @@ from .fetch import FetchError
+ @asynccontextmanager
+ async def lifespan(_app):
+     # On hosts with ephemeral disks, rebuild the DB from the dataset committed to git.
+-    n = export.import_dataset()
++    with db.transaction(write=True) as c:
++        if config.DATABASE_URL:
++            c.execute("SELECT pg_advisory_xact_lock(27039185)")
++        n = export.import_dataset()
++        m = canonical.import_mappings()
+     if n:
+         print(f"Imported {n} approved DAGs from data/opendag.jsonl")
+-    m = canonical.import_mappings()
+     if m:
+         print(f"Imported {m} variable-name mappings from data/variable_mappings.json")
+-    yield
++    try:
++        yield
++    finally:
++        db.close_pool()
+
+
+ app = FastAPI(title="OpenDAG", version=config.SCHEMA_VERSION, lifespan=lifespan)
+diff --git a/requirements-postgres.txt b/requirements-postgres.txt
+new file mode 100644
+index 0000000..a2fdca3
+--- /dev/null
++++ b/requirements-postgres.txt
+@@ -0,0 +1,3 @@
++-r requirements.txt
++psycopg[binary]==3.2.13
++psycopg-pool==3.3.4
+diff --git a/scripts/canonicalize.py b/scripts/canonicalize.py
+index 8aa37a0..9219f5d 100644
+--- a/scripts/canonicalize.py
++++ b/scripts/canonicalize.py
+@@ -9,9 +9,7 @@ from app import canonical, db
+
+ if __name__ == "__main__":
+     if "--redo" in sys.argv:
+-        canonical._ensure_table()
+-        db.conn().execute("DELETE FROM canonical")
+-        db.conn().commit()
++        db.write("DELETE FROM canonical")
+     labels = [l for rec in db.list_records() for l in canonical.record_labels(rec)]
+     print(f"{len(set(canonical.key(l) for l, _ in labels))} distinct variable names in the dataset")
+     print(f"mapped {canonical.resolve(labels)} new names with Nemotron Nano")
+diff --git a/scripts/snapshot.py b/scripts/snapshot.py
+index 06ce992..0c667be 100644
+--- a/scripts/snapshot.py
++++ b/scripts/snapshot.py
+@@ -57,7 +57,9 @@ def snapshot(directory, data, keep=30):
+
+ def import_empty(data):
+     """Migrate before starting the app so startup seed records cannot preempt the backup."""
+-    with db.transaction():
++    with db.transaction(write=True) as c:
++        if config.DATABASE_URL:
++            c.execute("LOCK TABLE records, canonical IN SHARE ROW EXCLUSIVE MODE")
+         if db.list_records() or canonical.lookup_all():
+             raise ValueError("Destination already contains records or mappings. Import requires an empty database.")
+         return backup.restore(data)
+diff --git a/tests/test_storage.py b/tests/test_storage.py
+index f2c47ce..ca2e6d6 100644
+--- a/tests/test_storage.py
++++ b/tests/test_storage.py
+@@ -1,5 +1,7 @@
+ """SQLite recovery, optimistic concurrency and review access."""
+ import copy
++import os
++import uuid
+ from concurrent.futures import ThreadPoolExecutor
+
+ import pytest
+@@ -7,9 +9,27 @@ import pytest
+ from app import backup, canonical, config, db, pipeline
+
+
+-@pytest.fixture
+-def store(tmp_path):
++@pytest.fixture(params=["sqlite", "postgres"])
++def store(request, tmp_path, monkeypatch):
+     db.reset_for_tests(str(tmp_path / "local.db"))
++    if request.param == "sqlite":
++        yield
++        return
++    url = os.environ.get("TEST_POSTGRES_URL")
++    if not url:
++        pytest.skip("Set TEST_POSTGRES_URL to run PostgreSQL integration tests")
++    import psycopg
++    from psycopg.conninfo import make_conninfo
++
++    schema = "opendag_test_" + uuid.uuid4().hex
++    with psycopg.connect(url, autocommit=True) as admin:
++        admin.execute(f"CREATE SCHEMA {schema}")
++        monkeypatch.setattr(config, "DATABASE_URL", make_conninfo(url, options=f"-csearch_path={schema}"))
++        try:
++            yield
++        finally:
++            db.close_pool()
++            admin.execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+ def paper(key="a"):
+@@ -184,3 +204,18 @@ def test_concurrent_review_decisions_are_not_silently_replaced(store):
+     with pytest.raises(db.RevisionConflict):
+         backup.restore(saved)
+     assert db.get_record("a") == rec
++
++
++def test_cross_engine_paths(store):
++    db.cache_set("a", "b", "old")
++    db.cache_set("a", "b", "100% '?'")
++    assert db.cache_get("a", "b") == "100% '?'"
++    db.log_run("localhost", "ask")
++    assert db.count_runs(0, "localhost", "ask") == 1
++    db.write("INSERT INTO spend (ts, kind, usd) VALUES (?, ?, ?)", (0, "llm", 0.025))
++    assert db.scalar("SELECT SUM(usd) FROM spend") == pytest.approx(0.025)
++    canonical.split("X", "Exposure X", "Old")
++    canonical._save([{"label": "X", "canonical": "Auto"}])
++    assert canonical.lookup_all()["x"]["canonical"] == "Exposure X"
++    db.save_record(paper())
++    assert db.find_by_pmcid("PMCa") == db.list_records("draft")[0]

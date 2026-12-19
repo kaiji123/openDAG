@@ -34,3 +34,32 @@ The history endpoint `GET /api/records/{id}/revisions` returns chronological sav
 decisions and actions. History starts when a record enters this storage version. Older pre-edit
 snapshots remain in `original_dag` when available. Public JSONL exports carry only the current DAG
 and existing audit metadata.
+
+## Future PostgreSQL migration
+
+The MVP runs on SQLite. The [PostgreSQL prototype](postgresql.patch) is an inactive
+patch based on commit `833cd9f`. It is also saved locally on `future/postgresql`.
+The patch preserves the optional connection pool, shared queries, revision locking,
+snapshot import and storage tests. It requires no setup while testing SQLite.
+
+When ready, try the patch on a separate branch in a clean checkout. Skip the patch
+steps if you are already using the prototype branch.
+
+```sh
+git switch -c trial/postgresql
+git apply --check docs/postgresql.patch
+git apply docs/postgresql.patch
+python -m pip install -r requirements-postgres.txt
+```
+
+Set `TEST_POSTGRES_URL` to a disposable database that permits creating test schemas.
+Run `python -m pytest -q tests/test_storage.py`. Reconcile any changes made to
+storage since the patch was saved before planning a production cutover.
+
+For a migration rehearsal, leave `DATABASE_URL` unset and use `python -m scripts.snapshot`
+to back up the SQLite file as described above. Then set `DATABASE_URL` to a fresh test
+database and run `python -m scripts.snapshot --import-empty /path/to/backup.json`
+before starting the app. Check drafts, approvals, mappings and revision history, then
+restart and check again. Keep the original SQLite file. The app snapshot excludes
+the local spend ledger, rate limits and caches. The prototype uses optional Python
+dependencies that would also need to be installed in a future deployment image.
