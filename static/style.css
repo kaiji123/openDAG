@@ -449,3 +449,10 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
   .scenario-row { grid-template-columns: 1fr 1fr; }
   .scenario-row input { grid-column: 1 / -1; grid-row: 2; }
 }
+
+#history { margin: 1rem 0; }
+#history summary { cursor: pointer; }
+#revisions { max-height: 30rem; overflow: auto; }
+.version { margin-top: .75rem; padding: .75rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.version strong { display:block; }
+.version pre { max-height: 16rem; overflow: auto; }

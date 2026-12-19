@@ -1,6 +1,7 @@
 """SQLite storage: DAG records, an API-response cache, and rate-limit events."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
 import sqlite3
 import threading
@@ -21,6 +22,11 @@ SCHEMA = """
         data TEXT NOT NULL,
         created_at REAL NOT NULL,
         updated_at REAL NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS revisions (
+        record_id TEXT NOT NULL REFERENCES records(id),
+        version INTEGER NOT NULL, snapshot TEXT NOT NULL,
+        PRIMARY KEY(record_id, version)
     );
     CREATE TABLE IF NOT EXISTS cache (
         kind TEXT, key TEXT, value TEXT, created_at REAL,
@@ -49,6 +55,7 @@ def conn() -> sqlite3.Connection:
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA journal_mode=WAL")   # readers don't block the writer
         c.execute("PRAGMA busy_timeout=15000")
+        c.execute("PRAGMA foreign_keys=ON")
         c.executescript(SCHEMA)
         _migrate(c)
         _local.conn, _local.gen = c, _generation
@@ -63,17 +70,78 @@ def reset_for_tests(path: str) -> None:
 
 # --- records ---------------------------------------------------------------
 
-def save_record(rec: dict) -> None:
+@contextmanager
+def transaction(*, write=True):
+    """Share a single SQLite transaction across nested backup and revision operations."""
+    c = conn()
+    if c.in_transaction:
+        yield c
+        return
+    with c:
+        c.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+        yield c
+
+
+class RevisionConflict(Exception):
+    """The saved record changed while a reviewer was working."""
+
+
+def _snapshot(rec):
+    return {"version": rec.get("revision", 1), "status": rec["status"], "dag": rec["dag"],
+            "saved_at": rec.get("revision_at") or rec.get("approved_at") or rec.get("created_at"),
+            "action": rec.get("revision_action", "initial"),
+            "suggestions": [{"label": m.get("label"), "status": m.get("status")}
+                            for m in (rec.get("critique") or {}).get("missing_confounders", [])]}
+
+
+def revisions(rec):
+    with transaction(write=False) as c:
+        rows = c.execute("SELECT snapshot FROM revisions WHERE record_id=? AND version<? ORDER BY version",
+                     (rec["id"], rec.get("revision", 1))).fetchall()
+    return [json.loads(r[0]) for r in rows] + [_snapshot(rec)]
+
+
+def save_record(rec: dict, *, action="save", expected=None, history=None) -> None:
+    """Atomically archive the previous DAG and save its successor."""
     now = time.time()
-    with _lock:
-        conn().execute(
-            """INSERT INTO records (id, pmcid, status, data, created_at, updated_at)
+    with transaction() as c:
+        row = c.execute("SELECT data FROM records WHERE id=?", (rec["id"],)).fetchone()
+        current = json.loads(row[0]) if row else None
+        version = current.get("revision", 1) if current else 0
+        if expected is not None and version != expected:
+            raise RevisionConflict("Another edit was saved. Reload the record before saving again.")
+        if current and current == rec and not history:
+            return
+        prior = []
+        if current:
+            prior.append(_snapshot(current))
+        if history:
+            # A clean database may already have the initial public JSONL import.
+            # Preserve divergent local history rather than overwriting revision numbers.
+            existing = revisions(current) if current else []
+            if (current and current.get("revision_action") == "dataset import" and version == 1
+                    and current["dag"] == rec["dag"] and current["status"] == rec["status"]):
+                # The public export may already contain the latest diagram without its history.
+                existing = []
+            for old, incoming in zip(existing, history):
+                if old["dag"] != incoming["dag"] or old["status"] != incoming["status"]:
+                    raise RevisionConflict("Cannot merge divergent revision histories for " + rec["id"])
+            if len(existing) > len(history):
+                raise RevisionConflict("Backup predates the local revision history for " + rec["id"])
+            prior = history[max(0, version - 1):-1]
+            version = len(history) - 1
+        rec["revision"] = version + 1
+        if not history:
+            rec["revision_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+            rec["revision_action"] = action if current or action != "save" else "initial"
+        c.execute("""INSERT INTO records (id, pmcid, status, data, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET status=excluded.status, data=excluded.data,
                updated_at=excluded.updated_at""",
-            (rec["id"], rec["paper"].get("pmcid"), rec["status"], json.dumps(rec), now, now),
-        )
-        conn().commit()
+              (rec["id"], rec["paper"].get("pmcid"), rec["status"], json.dumps(rec), now, now))
+        for item in prior:
+            c.execute("INSERT INTO revisions (record_id, version, snapshot) VALUES (?, ?, ?)",
+                  (rec["id"], item["version"], json.dumps(item)))
 
 
 def get_record(rec_id: str) -> Optional[dict]:

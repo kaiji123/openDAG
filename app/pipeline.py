@@ -108,7 +108,7 @@ def run(identifier: str, progress: Progress = lambda step: None) -> dict:
     }
     _refresh_derived(rec)
     progress("done")
-    db.save_record(rec)
+    db.save_record(rec, action="extraction")
     return rec
 
 
@@ -119,7 +119,7 @@ def _refresh_derived(rec: dict) -> None:
     rec["open_backdoors"] = graph.open_backdoors(nodes, edges)
 
 
-def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: dict) -> dict:
+def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: dict, *, actor="human") -> dict:
     """Apply reviewer edits. suggestion_status maps confounder label -> accepted|rejected|suggested."""
     crit = Critique(**rec["critique"])
     for mc in crit.missing_confounders:
@@ -127,7 +127,18 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
             mc.status = suggestion_status[mc.label]
     rejected = {graph.slug(mc.label) for mc in crit.missing_confounders if mc.status == "rejected"}
 
-    n_objs = [Node(**n) for n in nodes if not (n.get("ai_suggested") and graph.slug(n.get("id", "")) in rejected)]
+    # Provenance belongs to a particular saved variable, never to a client-supplied label.
+    old_nodes = {n["id"]: n for n in rec["dag"]["nodes"]}
+    n_objs = []
+    for row in nodes:
+        n = Node(**row)
+        before = old_nodes.get(graph.slug(n.id))
+        same = before and before["label"] == n.label
+        n.ai_suggested = bool(same and before.get("ai_suggested"))
+        if n.ai_suggested and graph.slug(n.id) in rejected:
+            continue
+        n.snippet = before.get("snippet", "") if same and before.get("role") == n.role else ""
+        n_objs.append(n)
     # Clients can add/remove arrows but cannot invent quotations or change origins.
     labels = {graph.slug(n.id): n.label for n in n_objs}
     unchanged = {n["id"] for n in rec["dag"]["nodes"] if labels.get(n["id"]) == n["label"]}
@@ -145,7 +156,7 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
     rec["dag"] = {"nodes": [n.model_dump() for n in n_objs], "edges": [e.model_dump() for e in e_objs]}
     rec["validation_issues"] = issues
     _refresh_derived(rec)
-    db.save_record(rec)
+    db.save_record(rec, action=f"{actor} review", expected=rec.get("revision", 1))
     return rec
 
 
@@ -159,7 +170,7 @@ def approve(rec: dict, reviewed_by: str = "human") -> dict:
     rec["approved_at"] = _now()
     rec["review"] = {"by": reviewed_by, "model": config.MODEL_REASON if reviewed_by == "ai" else None}
     _refresh_derived(rec)
-    db.save_record(rec)
+    db.save_record(rec, action=f"{reviewed_by} approval", expected=rec.get("revision", 1))
     # Link the new paper into the dataset network: Nemotron Nano maps its variable names to shared names.
     canonical.resolve_record(rec)
     return rec

@@ -107,14 +107,13 @@ def lookup_all() -> Dict[str, dict]:
 
 def _save(rows: List[dict]) -> None:
     _ensure_table()
-    with db._lock:
-        db.conn().executemany(
+    with db.transaction() as c:
+        c.executemany(
             "INSERT OR REPLACE INTO canonical (raw_key, raw_label, canonical, mesh, mesh_id, source, previous, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [(key(r["label"]), r["label"], r["canonical"], r.get("mesh"), r.get("mesh_id"),
               r.get("source") or "nemotron", r.get("previous"), time.time()) for r in rows],
         )
-        db.conn().commit()
 
 
 def split(label: str, name: str, previous: str) -> dict:

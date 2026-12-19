@@ -77,5 +77,5 @@ def review_and_approve(rec: dict) -> dict:
         mc.review_note = decisions[mc.label]["reason"]
     rec["critique"] = crit.model_dump()
     rec = pipeline.update(rec, rec["dag"]["nodes"], rec["dag"]["edges"],
-                          {label: d["status"] for label, d in decisions.items()})
+                          {label: d["status"] for label, d in decisions.items()}, actor="ai")
     return pipeline.approve(rec, reviewed_by="ai")

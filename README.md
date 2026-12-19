@@ -253,7 +253,10 @@ docker build -t opendag .
 docker run -p 8000:8000 --env-file .env -v opendag_data:/data opendag
 ```
 
-**Render (free tier).** Push to GitHub, then *New → Blueprint* and pick this repo (`render.yaml`).
+**SQLite backups.** See [scheduled backups and revision history](docs/STORAGE.md).
+Set `REVIEW_TOKEN` to restrict saving and approval.
+
+**Render with local SQLite (free tier).** Push to GitHub, then *New → Blueprint* and pick this repo (`render.yaml`).
 Set the secret env vars in the dashboard. The free tier's disk is ephemeral, so approved DAGs since the
 last deploy are lost on restart; run `scripts/export_dataset.py` and commit regularly, or add a disk.
 Drafts and pre-edit snapshots are not in the committed dataset. To keep them across a redeploy, take a
@@ -405,13 +408,13 @@ Two things to check before reading more into it:
   has a matching excerpt, which cannot establish that the model interpreted it correctly.
   `reconstructed` marks the study question, `ai_suggested` a critique proposal, `review_edit`
   a review addition and `unknown` missing provenance. DAGitty carries structure only.
-- A first review save keeps the pre-edit DAG in SQLite as `original_dag`. Public JSONL includes
+- A first review save keeps the pre-edit DAG as `original_dag`. Diagram history records subsequent revisions. Public JSONL includes
   only the current diagram. This snapshot has the same lifetime as the database, unless you keep a
   backup (`scripts/backup.py`, see Deployment).
 - AI-suggested confounders and bias risks can be wrong or generic; that's why approval requires a person to
   accept or reject each one.
 - The backdoor screen is a simple check, not a full adjustment-set analysis. Use DAGitty for that.
-- Anyone using the public demo can review and approve drafts. Approved records are locked.
+- Anyone can review and approve drafts unless the operator sets `REVIEW_TOKEN`. Approved records are locked.
 - Europe PMC's search API is occasionally unavailable; DOI lookups fall back to NCBI.
 
 ## Licence

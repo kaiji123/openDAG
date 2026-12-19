@@ -524,6 +524,9 @@ function renderRecord({ entrance = false } = {}) {
     licence: ${esc(p.license || "n/a")}`;
   $("#r-status").outerHTML = statusBadge(r.status, reviewedBy(r)).replace("<span ", '<span id="r-status" ');
   renderKeyFacts(r);
+  $("#history").open = false;
+  $("#revision-count").textContent = "· Version " + (r.revision || 1);
+  $("#revisions").replaceChildren();
   const keyTerms = [s.exposure.name, s.outcome.name];
 
   const eff = s.reported_effect;
@@ -929,6 +932,7 @@ function drawNeighborhood(node, links, page = 0) {
 async function loadRecord(id) {
   const record = await api(`/api/records/${id}`);
   if (location.hash.replace(/^#\/?/, "").split("/")[1] !== id) return;
+  $("#review-token").value = "";
   state.rec = record;
   state.status = {};
   (state.rec.critique.missing_confounders || []).forEach((m) => (state.status[m.label] = m.status || "suggested"));
@@ -985,10 +989,60 @@ $("#toggle-adjusted").onclick = () => {
   drawGraph(); dirty();
 };
 
+function reviewHeaders() {
+  const headers = {"Content-Type": "application/json"};
+  if (state.config.review_token_required) headers["X-Review-Token"] = $("#review-token").value.trim();
+  return headers;
+}
+
+// Read-only history. Describe the changes without mounting another graph on the record.
+function revisionChanges(before, after) {
+  const variables = dag => new Map(dag.nodes.map(n =>
+    [n.id, n.label + " (" + n.role + (n.adjusted ? ", adjusted" : "") + ")"]));
+  const arrows = dag => {
+    const labels = new Map(dag.nodes.map(n => [n.id, n.label]));
+    return new Map(dag.edges.map(e => [JSON.stringify([e.source, e.target]),
+      labels.get(e.source) + " → " + labels.get(e.target)]));
+  };
+  const changes = [];
+  function diff(a, b) {
+    for (const [key, label] of a) {
+      if (!b.has(key)) changes.push("Removed " + label);
+      else if (label !== b.get(key)) changes.push(label + " changed to " + b.get(key));
+    }
+    for (const [key, label] of b) if (!a.has(key)) changes.push("Added " + label);
+  }
+  diff(variables(before.dag), variables(after.dag));
+  diff(arrows(before.dag), arrows(after.dag));
+  const decisions = v => new Map(v.suggestions.map(m => [m.label, m.label + " (" + m.status + ")"]));
+  diff(decisions(before), decisions(after));
+  return changes;
+}
+
+$("#history").ontoggle = async () => {
+  const r = state.rec, target = $("#revisions");
+  if (!$("#history").open || !r) return;
+  target.textContent = "Loading saved versions…";
+  try {
+    const versions = await api(`/api/records/${encodeURIComponent(r.id)}/revisions`);
+    if (state.rec !== r) return;
+    target.innerHTML = versions.map((v, i) => {
+      const changes = i ? revisionChanges(versions[i-1], v) : [];
+      return `<div class="version"><strong>Version ${esc(v.version)} · ${esc(v.action)}</strong>
+        <span class="muted">${esc(v.status)} · ${esc(v.saved_at || "Date unknown")}</span>
+        <div>${v.dag.nodes.length} variables · ${v.dag.edges.length} arrows</div>
+        ${changes.length ? `<ul>${changes.map(line => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
+        <details><summary>Saved diagram data</summary><pre>${esc(JSON.stringify(v.dag, null, 2))}</pre></details></div>`;
+    }).reverse().join("");
+  } catch (error) {
+    if (state.rec === r) target.textContent = error.message;
+  }
+};
+
 async function save() {
   state.rec = await api(`/api/records/${state.rec.id}`, {
-    method: "PUT",
-    body: JSON.stringify({ nodes: state.rec.dag.nodes, edges: state.rec.dag.edges, suggestion_status: state.status }),
+    method: "PUT", headers: reviewHeaders(),
+    body: JSON.stringify({ revision: state.rec.revision || 1, nodes: state.rec.dag.nodes, edges: state.rec.dag.edges, suggestion_status: state.status }),
   });
 }
 
@@ -1002,7 +1056,7 @@ $("#approve").onclick = async () => {
   if (pending.length) { $("#edit-msg").textContent = `Accept or reject each AI suggestion first: ${pending.join(", ")}.`; return; }
   try {
     await save();
-    state.rec = await api(`/api/records/${state.rec.id}/approve`, { method: "POST" });
+    state.rec = await api(`/api/records/${state.rec.id}/approve?revision=${state.rec.revision || 1}`, { method: "POST", headers: reviewHeaders() });
     renderRecord();
     if (MOTION) gsap.fromTo("#r-status", { scale: 0.6 }, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.45)", clearProps: "transform" });
     $("#edit-msg").textContent = "";
@@ -1655,6 +1709,7 @@ $("#n-drafts").onchange = () => loadNetwork(net.focusId).catch((e) => ($("#net-d
 // ---------- boot ----------
 api("/api/config").then((c) => {
   state.config = c;
+  $("#review-auth").hidden = !c.review_token_required;
   const short = (m) => m.split("/").pop();
   $("#m-fast").textContent = short(c.model_fast);
   $("#m-reason").textContent = short(c.model_reason);

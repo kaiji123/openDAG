@@ -59,6 +59,7 @@ class Question(BaseModel):
 
 
 class Review(BaseModel):
+    revision: Optional[int] = None
     nodes: List[dict]
     edges: List[dict]
     suggestion_status: Dict[str, str] = {}
@@ -101,6 +102,7 @@ def _worker(job_id: str, identifier: str) -> None:
 @app.get("/api/config")
 def get_config():
     return {
+        "review_token_required": bool(config.REVIEW_TOKEN),
         "model_fast": config.MODEL_FAST,
         "model_reason": config.MODEL_REASON,
         "rate_limit_per_hour": config.RATE_LIMIT_PER_HOUR,
@@ -148,6 +150,11 @@ def get_record(rec_id: str):
     return _record(rec_id)
 
 
+@app.get("/api/records/{rec_id}/revisions")
+def revision_history(rec_id: str):
+    return db.revisions(_record(rec_id))
+
+
 @app.get("/api/records/{rec_id}/network")
 def record_network(rec_id: str):
     return export.record_network(_record(rec_id), db.list_records("approved"))
@@ -190,6 +197,8 @@ async def restore_backup(request: Request):
         raise HTTPException(400, "The backup is not valid JSON.")
     try:
         return backup.restore(data)
+    except db.RevisionConflict as e:
+        raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
 
@@ -210,9 +219,23 @@ def split_variable(body: Split, request: Request):
         raise HTTPException(400, str(e))
 
 
+def _require_reviewer(request: Request):
+    if config.REVIEW_TOKEN:
+        given = request.headers.get("x-review-token", "")
+        if not hmac.compare_digest(given.encode(), config.REVIEW_TOKEN.encode()):
+            raise HTTPException(403, "A valid reviewer token is required to save or approve.")
+
+
+def _check_revision(rec, revision):
+    if revision is not None and revision != rec.get("revision", 1):
+        raise HTTPException(409, "This record changed since you opened it. Reload before saving.")
+
+
 @app.put("/api/records/{rec_id}")
-def review(rec_id: str, body: Review):
+def review(rec_id: str, body: Review, request: Request):
+    _require_reviewer(request)
     rec = _record(rec_id)
+    _check_revision(rec, body.revision)
     if rec["status"] == "approved":
         if (rec.get("review") or {}).get("by") != "ai":
             raise HTTPException(409, "Approved records are locked.")
@@ -222,17 +245,23 @@ def review(rec_id: str, body: Review):
         raise HTTPException(400, f"Invalid status: {bad}")
     try:
         return pipeline.update(rec, body.nodes, body.edges, body.suggestion_status)
+    except db.RevisionConflict as e:
+        raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
 
 
 @app.post("/api/records/{rec_id}/approve")
-def approve(rec_id: str):
+def approve(rec_id: str, request: Request, revision: Optional[int] = None):
+    _require_reviewer(request)
     rec = _record(rec_id)
+    _check_revision(rec, revision)
     if rec["status"] == "approved" and (rec.get("review") or {}).get("by") != "ai":
         return rec
     try:
         return pipeline.approve(rec, reviewed_by="human")
+    except db.RevisionConflict as e:
+        raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
 

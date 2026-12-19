@@ -64,7 +64,7 @@ def import_dataset(path: str = "data/opendag.jsonl") -> int:
             rec = json.loads(line)
             rec.pop("dataset_license", None)
             rec.setdefault("validation_issues", [])
-            db.save_record(rec)
+            db.save_record(rec, action="dataset import")
             n += 1
     return n
 

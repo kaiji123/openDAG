@@ -44,5 +44,5 @@ if __name__ == "__main__":
         sys.exit(0)
     for rec in audited:
         pipeline._refresh_derived(rec)
-        db.save_record(rec)
+        db.save_record(rec, action="role audit", expected=rec.get("revision", 1))
     print(f"\nSaved {len(audited)} records. Run python -m scripts.export_dataset to update data/opendag.jsonl.")

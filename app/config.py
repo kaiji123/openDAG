@@ -36,6 +36,7 @@ DAILY_CAP = _int("DAILY_CAP", 50)
 ASK_PER_HOUR = _int("ASK_PER_HOUR", 20)        # dataset questions per IP per hour
 ASK_DAILY_CAP = _int("ASK_DAILY_CAP", 400)     # dataset questions across all users per day
 ADMIN_TOKEN = _str("ADMIN_TOKEN")
+REVIEW_TOKEN = _str("REVIEW_TOKEN")
 
 DB_PATH = _str("DB_PATH", "opendag.db")
 SCHEMA_VERSION = "1.1"

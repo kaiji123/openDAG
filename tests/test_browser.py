@@ -5,6 +5,7 @@ counts below do not move when the live dataset grows. Skipped when Playwright is
 
 Run: pytest -q -m browser   (one-time setup: pip install playwright && playwright install chromium)
 """
+import os
 import re
 import socket
 import threading
@@ -51,15 +52,32 @@ def server(tmp_path_factory):
 def browser():
     with sync_api.sync_playwright() as p:
         try:
-            b = p.chromium.launch()
+            b = p.chromium.launch(executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
         except sync_api.Error:   # no bundled Chromium: fall back to an installed Chrome
             b = p.chromium.launch(channel="chrome")
         yield b
         b.close()
 
 
+@pytest.fixture(autouse=True)
+def close_test_pages(browser):
+    yield
+    for context in browser.contexts:
+        context.close()
+
+
+def new_page(browser, **kwargs):
+    page = browser.new_page(**kwargs)
+    vendor = os.getenv("OPENDAG_TEST_ASSETS")
+    if vendor:
+        page.route(re.compile(r"^https://(?:cdnjs.cloudflare.com|unpkg.com)/"),
+                   lambda route: route.fulfill(path=Path(vendor) / route.request.url.rsplit("/", 1)[-1],
+                                               content_type="text/javascript"))
+    return page
+
+
 def test_quantum_node_record_to_network_and_back(server, browser):
-    page = browser.new_page(viewport={"width": 1300, "height": 900})
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     expect = sync_api.expect
@@ -108,7 +126,7 @@ def test_quantum_node_record_to_network_and_back(server, browser):
 
 
 def test_quantum_filter_splits_into_roles_and_arrows(server, browser):
-    page = browser.new_page(viewport={"width": 1300, "height": 900})
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
     page.goto(f"{server}/#/network")
     expect = sync_api.expect
     count = page.locator("#net-count")
@@ -142,7 +160,7 @@ def test_quantum_filter_splits_into_roles_and_arrows(server, browser):
 
 
 def test_compare_two_papers_side_by_side(server, browser):
-    page = browser.new_page(viewport={"width": 1300, "height": 900})
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     expect = sync_api.expect
@@ -174,7 +192,7 @@ def test_reviewer_splits_a_wrong_merge(server, browser):
     from app import config, db
     config.ADMIN_TOKEN, saved = "test-token", config.ADMIN_TOKEN
     try:
-        page = browser.new_page(viewport={"width": 1300, "height": 900})
+        page = new_page(browser, viewport={"width": 1300, "height": 900})
         expect = sync_api.expect
         page.goto(f"{server}/#/network")
         page.locator("#net-detail .qn-pick", has_text=VARIABLE).click()
@@ -207,7 +225,7 @@ def test_reviewer_splits_a_wrong_merge(server, browser):
 
 
 def test_paper_diagrams_one_at_a_time_with_cycle_check(server, browser):
-    page = browser.new_page(viewport={"width": 1300, "height": 900})
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     expect = sync_api.expect
@@ -236,7 +254,7 @@ def test_paper_diagrams_one_at_a_time_with_cycle_check(server, browser):
 
 
 def test_scenario_reweights_arrows_and_resets_without_saving(server, browser):
-    page = browser.new_page(viewport={"width": 1300, "height": 900})
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
     writes = []
     page.on("request", lambda r: r.method != "GET" and writes.append(r.url))
     expect = sync_api.expect

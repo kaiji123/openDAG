@@ -114,6 +114,9 @@
             <button id="delete-selected" class="secondary danger" disabled>Delete selected</button>
             <span class="muted small">Click a node or edge to select it.</span>
           </div>
+          <label id="review-auth" hidden>Reviewer token
+            <input type="password" autocomplete="off" id="review-token">
+          </label>
           <div class="row actions">
             <button id="save">Save changes</button>
             <button id="approve" class="approve">Approve &amp; add to dataset</button>
@@ -168,6 +171,10 @@
 
       <div id="issues" class="panel" hidden></div>
     </div>
+    <details class="panel" id="history">
+      <summary>Diagram history <span id="revision-count" class="small muted"></span></summary>
+      <div id="revisions" class="small" aria-live="polite"></div>
+    </details>
     <div class="small muted" id="models"></div>
   </section>
 
