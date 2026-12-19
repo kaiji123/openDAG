@@ -234,6 +234,26 @@
       </div>
       <label class="check"><input type="checkbox" id="n-drafts"> show drafts</label>
     </div>
+    <form id="net-filters" class="row" role="search" aria-label="Network variables">
+      <div role="group" aria-label="Node type">
+        <button type="button" data-kind="all" aria-pressed="true">All</button>
+        <button type="button" data-kind="quantum" aria-pressed="false">Quantum</button>
+        <button type="button" data-kind="regular" aria-pressed="false">Regular</button>
+      </div>
+      <input id="net-search" type="search" aria-label="Search variables and aliases" placeholder="Search variables or aliases">
+      <select id="net-role" aria-label="Causal role">
+        <option value="">All roles</option>
+        <option value="exposure">Exposure</option>
+        <option value="outcome">Outcome</option>
+        <option value="confounder">Confounder</option>
+        <option value="mediator">Mediator</option>
+        <option value="collider">Collider</option>
+        <option value="effect_modifier">Effect modifier</option>
+        <option value="other">Other role</option>
+      </select>
+      <button type="button" class="secondary" id="net-reset">Reset</button>
+      <span class="small muted" id="net-count" role="status"></span>
+    </form>
     <div class="net-grid">
       <div class="net-wrap">
         <div id="net3d"></div>

@@ -357,3 +357,13 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
   .qn-choices.paired button { font-size:.8rem; padding:.6rem .15rem; }
   .qn-choices.paired button::before { display:none; }
 }
+
+#net-filters [role=group] { display:flex; gap:2px; }
+#net-filters button { font-size:.9rem; padding:.5rem .7rem; }
+#net-filters [aria-pressed=false] { color:var(--ink); background:#e7ebef; }
+#net-search { flex:1 1 210px; }
+#net-detail .qn-pick { overflow-wrap:anywhere; white-space:normal; }
+@media (max-width:600px) {
+  #net-filters [role=group], #net-search { flex:1 0 100%; }
+  #net-filters [data-kind] { flex:1; }
+}
