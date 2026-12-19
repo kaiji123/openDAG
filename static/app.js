@@ -888,7 +888,26 @@ function contextSummary(context, differences) {
     <div class="small">${esc(parts.join(" "))}</div></div>`;
 }
 
-function pairTable({variable, papers, context, differences = []}) {
+function referenceLinks(shared) {
+  return `<ol class="shared-list">${shared.map(r =>
+    `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(r.pmid)}/" target="_blank" rel="noopener">${esc(r.title || "PubMed " + r.pmid)}</a></li>`).join("")}</ol>`;
+}
+
+function citationNote(row) {
+  const direct = [row.a_cites_b && "Paper A cites Paper B", row.b_cites_a && "Paper B cites Paper A"].filter(Boolean);
+  const n = row.shared.length;
+  if (!row.coverage.every(Boolean)) return [...direct, "Incomplete reference coverage"].join(" · ");
+  return [...direct, n ? n + " shared reference" + (n === 1 ? "" : "s") : "No shared PubMed IDs found"].join(" · ");
+}
+
+function pairCitations(row) {
+  if (!row) return "";
+  return `<details class="pair-citations"><summary>${esc(citationNote(row))}</summary>
+    <p class="small muted">Found ${row.coverage[0]} linked references in A and ${row.coverage[1]} in B. A citation alone cannot establish why an author chose a particular arrow.</p>
+    ${referenceLinks(row.shared)}</details>`;
+}
+
+function pairTable({variable, papers, context, differences = [], citations}) {
   const unknown = '<span class="unknown">Unknown</span>';
   const val = v => v == null ? unknown : esc(v);
   const role = p => !p.found ? `<span class="unknown">Not in this paper's diagram</span>` : p.nodes.map(n =>
@@ -925,7 +944,7 @@ function pairTable({variable, papers, context, differences = []}) {
     ["Arrows", arrows],
   ];
   const older = papers.some(p => p.schema_version === "1.0");
-  return `${contextSummary(context, differences)}<div class="pair-scroll"><table class="pair-table">
+  return `${contextSummary(context, differences)}${pairCitations(citations)}<div class="pair-scroll"><table class="pair-table">
     <thead><tr><th scope="col"><span class="sr-only">Detail</span></th><th scope="col">Paper A</th><th scope="col">Paper B</th></tr></thead>
     <tbody>${rows.map(([name, cell]) => `<tr><th scope="row">${name}</th>${papers.map((p, i) => `<td data-paper="${"AB"[i]}">${cell(p)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div>
@@ -1251,7 +1270,30 @@ function renderMissingChart(data) {
   bindTooltips(el);
 }
 
+let citationRequest = 0;
+async function loadCitations() {
+  const request = ++citationRequest;
+  if (!$("#citations").open) return;
+  const box = $("#citation-results");
+  box.textContent = "Checking references…";
+  try {
+    const data = await api("/api/dataset/citations?include_drafts=" + $("#f-drafts").checked);
+    if (request !== citationRequest) return;
+    const paper = (name, rec) => `<div><strong>${name}</strong>
+      <a href="#/record/${encodeURIComponent(rec.id)}">${esc(rec.title)}</a> ${esc(rec.year || "")}</div>`;
+    box.innerHTML = `<p class="small">PubMed identifiers available for references in ${data.covered} of ${data.papers} papers. Coverage may be incomplete.</p>` +
+      (data.pairs.map(row => `<details class="citation-row">
+        <summary>${esc(citationNote(row))}</summary>
+        ${paper("A", row.a)}${paper("B", row.b)}${referenceLinks(row.shared)}</details>`).join("") ||
+        '<p class="small muted">No direct or shared citations found in the available references.</p>');
+  } catch (error) {
+    if (request === citationRequest) box.textContent = error.message;
+  }
+}
+$("#citations").ontoggle = loadCitations;
+
 async function loadDataset() {
+  loadCitations();
   const drafts = $("#f-drafts").checked;
   api(`/api/dataset/insights?include_drafts=${drafts}`).then((d) => { renderForestChart(d); renderMissingChart(d); }).catch(() => {});
   datasetRows = await api(`/api/dataset?include_drafts=${drafts}`);

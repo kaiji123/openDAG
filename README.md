@@ -432,3 +432,17 @@ unquoted arrows and AI suggestions cannot create a flag. Open **Compare connecti
 papers, their context and **View both diagrams**. Missing metadata or differences in wording can
 hide comparable studies. A shared description can also conceal important differences. Always
 verify comparability, direction and timing before drawing a scientific conclusion.
+
+### Citation origins
+
+Open **Dataset → Shared references and direct citations**, or expand the references in a two-paper
+comparison. The coffee studies [on coffee and tea](https://opendag.onrender.com/#/record/50eb8cada5)
+and [on adding sugar](https://opendag.onrender.com/#/record/e986586ca2) both cite
+[Freedman et al. (2012)](https://pubmed.ncbi.nlm.nih.gov/22591295/). A shared reference is a lead
+for checking assumptions. It cannot establish independent replication or dependence.
+
+The bundled [citation index](data/citation_index.json) uses matched MED identifiers from the
+[Europe PMC references API](https://europepmc.org/RestfulWebService). Refresh with
+`python -m scripts.citation_index` after updating the committed dataset. New extractions also
+collect explicit PubMed identifiers from the article's XML reference list. Citations without
+matched identifiers are omitted, so counts can be incomplete. No article full text is saved.

@@ -472,3 +472,12 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
 .pair-graphs-grid section { min-width: 0; }
 #pair-graph-a, #pair-graph-b { height: 370px; background: #f7f9fb; margin-top: .5rem; overflow: hidden; }
 @media (max-width: 760px) { .pair-graphs-grid { grid-template-columns: 1fr; } }
+
+#citations { margin: 1rem 0; }
+#citations summary, .pair-citations summary { cursor: pointer; font-weight: 600; }
+.citation-row, .pair-citations { margin: .65rem 0; font-size: .9rem; }
+.citation-row { padding-top: .6rem; border-top: 1px solid var(--line); }
+.citation-row div { margin-top: .5rem; }
+.citation-row strong { margin-right: .35rem; }
+.shared-list { max-height: 14rem; overflow-y: auto; overflow-wrap: anywhere; padding-left: 1.6rem; }
+.shared-list li { margin: .4rem 0; }

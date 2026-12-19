@@ -318,3 +318,16 @@ def test_network_display_modes(server, browser):
     assert page.evaluate(counts) == [*totals, totals[0]]
     assert page.is_checked("#net-isolate")
     assert not errors, errors
+
+
+def test_dataset_citations_and_history(server, browser):
+    page = new_page(browser, viewport={"width": 390, "height": 844})
+    page.goto(f"{server}/#/dataset")
+    page.click("#citations > summary")
+    sync_api.expect(page.locator("#citation-results")).to_contain_text("6 of 6 papers")
+    page.goto(f"{server}/#/record/{RECORD}")
+    page.click("#history > summary")
+    sync_api.expect(page.locator("#revisions")).to_contain_text("Version 1")
+    page.click("#revisions summary")
+    sync_api.expect(page.locator("#revisions pre")).to_contain_text("edges")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

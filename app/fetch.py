@@ -12,7 +12,7 @@ from typing import Dict, List, Optional, Tuple
 import httpx
 from lxml import etree
 
-from . import config
+from . import ancestry, config
 from .schemas import PaperMeta
 
 EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
@@ -134,9 +134,11 @@ def _text(el) -> str:
     return re.sub(r"\s+", " ", txt).strip()
 
 
-def extract_sections(xml: str) -> Dict[str, str]:
+def extract_sections(xml: str, meta: Optional[PaperMeta] = None) -> Dict[str, str]:
     """Pull abstract, methods, statistics and results text from JATS XML."""
-    root = etree.fromstring(xml.encode("utf-8"), parser=etree.XMLParser(recover=True, huge_tree=True))
+    root = etree.fromstring(xml.encode("utf-8"), parser=etree.XMLParser(recover=True, huge_tree=True, resolve_entities=False, no_network=True))
+    if meta is not None:
+        meta.reference_pmids = ancestry.from_jats(root)
     out: Dict[str, List[str]] = {"abstract": [], "methods": [], "statistics": [], "results": []}
 
     for ab in root.xpath("//front//abstract[not(@abstract-type) or @abstract-type!='graphical']"):
@@ -210,7 +212,7 @@ def fetch_paper(raw: str) -> Tuple[PaperMeta, Dict[str, str]]:
     xml = _get(f"{EPMC}/{meta.pmcid}/fullTextXML", as_json=False)
     if not xml:
         raise FetchError(f"Europe PMC has no full-text XML for {meta.pmcid}.")
-    sections = extract_sections(xml)
+    sections = extract_sections(xml, meta)
     if not sections.get("methods") and not sections.get("abstract"):
         raise FetchError("Couldn't find a methods section or abstract in this paper's full text.")
     return meta, sections

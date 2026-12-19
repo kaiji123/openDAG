@@ -141,4 +141,5 @@ class PaperMeta(BaseModel):
     doi: Optional[str] = None
     pmcid: Optional[str] = None
     pmid: Optional[str] = None
+    reference_pmids: List[str] = Field(default_factory=list)
     license: Optional[str] = None

@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
+from . import ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -170,7 +170,7 @@ def compare(variable: str, a: str, b: str):
     context = comparison.compare_context(*records)
     network = export.network(records)
     signal = next((n["disagreements"] for n in network["nodes"] if n["id"] == variable), [])
-    return {"variable": variable, "context": context, "differences": signal[0]["differences"] if signal else [],
+    return {"variable": variable, "context": context, "citations": ancestry.compare(*records), "differences": signal[0]["differences"] if signal else [],
             "papers": [export.paper_perspective(variable, r, table) for r in records]}
 
 
@@ -279,6 +279,11 @@ def dagitty(rec_id: str):
 def dataset(include_drafts: bool = False):
     recs = db.list_records(None if include_drafts else "approved")
     return [export.summary(r) for r in recs]
+
+
+@app.get("/api/dataset/citations")
+def dataset_citations(include_drafts: bool = False):
+    return ancestry.overview(db.list_records(None if include_drafts else "approved"))
 
 
 @app.get("/api/dataset/insights")
