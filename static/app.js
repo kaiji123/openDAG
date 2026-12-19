@@ -903,29 +903,52 @@ function selectNetNode(node) {
     <ul class="net-papers">${l.paper_ids.map(id =>
       `<li><a href="#/record/${encodeURIComponent(id)}">${esc(titles.get(id) || id)}</a>${l.ai_paper_ids.includes(id) ? " · AI-suggested" : ""}</li>`).join("")}</ul>
     </details>`).join("");
-  $("#net-detail").innerHTML = `<h3>${esc(node.label)}</h3>
-    <p class="small">In <b>${node.n_papers}</b> of ${net.data.n_papers} papers · linked to ${net.neighbours.size} other variables</p>
+  const roles = Object.entries(node.role_counts).sort((a, b) => b[1] - a[1]);
+  const reverse = links.some(l => l.has_reverse);
+  const multiple = roles.length > 1;
+  const chart = roles.map(([role, count]) => {
+    const papers = node.papers.filter(p => p.roles.includes(role));
+    const suggested = papers.filter(p => p.ai_roles.includes(role)).length;
+    return `<details class="role-row">
+      <summary>
+        <strong>${count} of ${node.n_papers}</strong>${esc(roleLabel[role] || role)}
+        <span class="role-track" aria-hidden="true"><span style="width:${100 * count / node.n_papers}%;background:${NET_COLORS[role] || NET_COLORS.other}"></span></span>
+        ${suggested ? `<small>AI suggested this role in ${suggested} ${suggested === 1 ? "diagram" : "diagrams"}</small>` : ""}
+      </summary>
+      <ul class="net-papers">${papers.map(p => `<li><a href="#/record/${encodeURIComponent(p.id)}">${esc(p.title || p.id)}</a>
+        ${p.ai_roles.includes(role) ? '<span class="net-role ai">AI suggestion</span>' : ""}
+        ${p.adjusted ? '<span class="net-role">Adjusted</span>' : ""}</li>`).join("")}</ul>
+    </details>`;
+  }).join("");
+  $(".net-side").scrollTop = 0;
+  $("#net-detail").innerHTML = `<button class="mini secondary" id="net-back">← All variables</button>
+    <h3>${esc(node.label)}</h3>
+    <p class="small muted">${node.n_papers} of ${net.data.n_papers} papers · ${net.neighbours.size} connected variables</p>
+    ${multiple || reverse ? '<div class="qn-label">Quantum Node</div>' : ""}
+    <h4 class="role-heading">${multiple ? "Multiple recorded roles" : "One recorded role"}</h4>
+    ${chart}
+    ${multiple ? '<p class="small">Roles depend on the study question.</p>' : ""}
+    ${node.papers.some(p => p.roles.length > 1) ? '<p class="small">Some papers appear under more than one role.</p>' : ""}
+    ${reverse ? '<h4>Arrows in both directions</h4><p class="small">Compare the source papers and timing before inferring disagreement.</p>' : ""}
+    <details class="net-sources" ${reverse ? "open" : ""}><summary>Arrow sources (${links.length})</summary>
+      ${sources || "<p>No connected arrows.</p>"}</details>
     ${node.mesh ? `<p class="small">MeSH: <a href="https://meshb.nlm.nih.gov/record/ui?ui=${esc(node.mesh_id)}" target="_blank" rel="noopener">${esc(node.mesh)}</a> <span class="muted">(${esc(node.mesh_id)})</span></p>` : ""}
     ${node.aliases.length > 1 ? `<p class="small"><b>Merged names</b> <span class="tag">${node.merged_by === "nemotron" ? "by Nemotron Nano" : "by name rules"}</span><br>
-      ${node.aliases.map((a) => `<span class="alias">${esc(a)}</span>`).join(" ")}</p>` : ""}
-    <h4>Quantum Node</h4>
-    <p>${Object.entries(node.role_counts).map(([role, count]) =>
-      `${esc(roleLabel[role] || role)}: <b>${count}</b>`).join(" · ")}</p>
-    <p class="small">Paper counts by role, not probabilities. One paper can contribute several roles.</p>
-    <h4>Arrow sources</h4>
-    ${links.some(l => l.has_reverse) ? '<p class="small">Both directions appear. Compare study questions and timing before concluding that papers disagree.</p>' : ""}
-    ${sources || "<p>No connected arrows.</p>"}
-    <h4>Roles by paper</h4>
-    <ul class="net-papers">${node.papers.map((p) => `<li><a href="#/record/${esc(p.id)}">${esc(p.title.length > 80 ? p.title.slice(0, 79) + "…" : p.title)}</a>
-      <span class="net-role ${esc(p.role)}">${esc(p.roles.map(r => (roleLabel[r] || r) + (p.ai_roles.includes(r) ? " (AI-suggested)" : "")).join(", "))}${p.adjusted ? ", adjusted" : ""}</span></li>`).join("")}</ul>
-    <button class="mini secondary" id="net-back">← All variables</button>`;
+      ${node.aliases.map((a) => `<span class="alias">${esc(a)}</span>`).join(" ")}</p>` : ""}`;
   $("#net-back").onclick = () => { net.selected = null; net.neighbours.clear(); refreshNetStyles(); showNetOverview(); fitCore(800); };
 }
 
 function showNetOverview() {
   const d = net.data;
   if (!d || !d.nodes.length) { $("#net-detail").innerHTML = ""; return; }
-  $("#net-detail").innerHTML = `<h3>Most shared variables</h3>
+  const reciprocal = new Set(d.links.filter(l => l.has_reverse).flatMap(l => [l.source, l.target]));
+  const varied = d.nodes.filter(n => Object.keys(n.role_counts).length > 1 || reciprocal.has(n.id));
+  $("#net-detail").innerHTML = `
+    ${varied.length ? `<h3>Quantum Nodes</h3>
+      <p class="small">Compare roles or arrow directions across diagrams.</p>
+      ${varied.map(n => `<button class="linklike qn-pick" data-node="${esc(n.id)}">${esc(n.label)}
+        <small>${reciprocal.has(n.id) ? "Both directions" : Object.keys(n.role_counts).length + " roles"}</small></button>`).join("")}` : ""}
+    <h3>Most shared variables</h3>
     <p class="small muted">${d.nodes.length} variables and ${d.links.length} causal links from ${d.n_papers} papers.</p>
     <ol class="net-top">${d.nodes.slice(0, 10).map((n) => `<li><button class="linklike" data-node="${esc(n.id)}">${esc(n.label)}</button>
       <span class="muted small">${n.n_papers} papers</span></li>`).join("")}</ol>`;

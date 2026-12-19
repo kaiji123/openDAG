@@ -304,3 +304,17 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
   .net-side { max-height: none; }
   .legend-title { min-width: 0; width: 100%; }
 }
+
+/* Network perspective comparison */
+#net-detail { overflow-wrap: anywhere; }
+#net-detail summary { cursor: pointer; }
+#net-detail .qn-pick { display:flex; justify-content:space-between; gap:.6rem; align-items:center; width:100%; text-align:left; padding:.55rem 0; }
+.qn-pick small { white-space:nowrap; color:#605091; }
+.qn-label { margin-top:1rem; text-transform:uppercase; letter-spacing:.09em; font-weight:700; font-size:.72rem; color:#605091; }
+.role-heading { margin:.35rem 0; }
+.role-row, .net-sources { border-bottom:1px solid #dde3e6; padding:.7rem 0; font-size:.92rem; }
+.role-row strong { float:right; font-variant-numeric:tabular-nums; }
+.role-track { display:block; margin:.5rem 0 .25rem; background:#e9eef2; border-radius:4px; overflow:hidden; }
+.role-track span { display:block; height:9px; }
+.role-row small { color:#755218; }
+.net-sources > details { margin:.7rem 0; font-size:.85rem; }
