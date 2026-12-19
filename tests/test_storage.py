@@ -1,5 +1,6 @@
 """SQLite recovery, optimistic concurrency and review access."""
 import copy
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -30,8 +31,6 @@ def test_no_lost_updates(store):
             return True
         except db.RevisionConflict:
             return False
-
-    from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(2) as pool:
         assert sum(pool.map(edit, ["A", "B"])) == 1
@@ -159,3 +158,29 @@ def test_manual_role_edit_survives_public_export(store):
     assert z["adjusted"] and not z["snippet"]
     assert reviewed["original_dag"]["nodes"][-1]["role"] == "unknown"
     assert reviewed["dag"]["edges"][0]["origin"] == "reconstructed"
+
+
+def test_identifiers_cannot_reassign_provenance(store):
+    rec = paper()
+    db.save_record(rec)
+    duplicate = {"id": "X", "label": "Other variable", "role": "unknown"}
+    with pytest.raises(ValueError, match="Duplicate"):
+        pipeline.update(rec, rec["dag"]["nodes"] + [duplicate], rec["dag"]["edges"], {})
+    assert db.get_record("a") == rec
+    changed = copy.deepcopy(rec)
+    changed["paper"]["pmcid"] = "PMC999"
+    with pytest.raises(db.RevisionConflict):
+        db.save_record(changed)
+    assert db.get_record("a") == rec
+
+
+def test_concurrent_review_decisions_are_not_silently_replaced(store):
+    rec = paper()
+    rec["critique"] = {"missing_confounders": [{"label": "U", "status": "accepted"}]}
+    db.save_record(rec)
+    saved = backup.make()
+    saved["records"][0]["critique"]["missing_confounders"][0]["status"] = "rejected"
+    saved["history"]["a"][0]["suggestions"][0]["status"] = "rejected"
+    with pytest.raises(db.RevisionConflict):
+        backup.restore(saved)
+    assert db.get_record("a") == rec

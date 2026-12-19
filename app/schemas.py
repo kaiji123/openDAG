@@ -30,6 +30,7 @@ class Node(BaseModel):
     id: str
     label: str
     role: Role = "other"
+    role_origin: Optional[Literal["review_edit"]] = None
     adjusted: bool = False
     snippet: str = ""
     timing: Literal["before_exposure", "at_exposure", "after_exposure", "after_outcome", "unknown"] = "unknown"

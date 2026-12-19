@@ -216,8 +216,8 @@ def node_source(record: dict, node: dict) -> str:
     """Who stands behind a variable's role: the paper, an AI suggestion, or a reviewer's edit.
 
     "paper" means the extraction found it in the paper (its snippet is the supporting passage).
-    A node a reviewer added, relabelled, re-roled or re-adjusted counts as "review_edit"; this needs
-    the pre-edit snapshot (original_dag), so records without one fall back to "paper".
+    A reviewer role edit keeps its explicit marker. Older edits can also be detected
+    by comparing the node with its pre-edit snapshot (original_dag) when available.
     """
     if node.get("ai_suggested"):
         return "ai_suggested"

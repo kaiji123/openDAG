@@ -131,17 +131,24 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
     # Provenance belongs to a particular saved variable, never to a client-supplied label.
     old_nodes = {n["id"]: n for n in rec["dag"]["nodes"]}
     n_objs = []
-    edited_roles = set()
+    submitted_ids = set()
     for row in nodes:
-        n = Node(**row)
-        before = old_nodes.get(graph.slug(n.id))
-        same = before and before["label"] == n.label
+        n = Node(**{**row, "role_origin": None})
+        n.id = graph.slug(n.id or n.label)
+        if n.id in submitted_ids:
+            raise ValueError("Duplicate variable identifier. Give each variable a distinct name.")
+        submitted_ids.add(n.id)
+        before = old_nodes.get(n.id)
+        same = before is not None and before["label"] == n.label
         n.ai_suggested = bool(same and before.get("ai_suggested"))
-        if n.ai_suggested and graph.slug(n.id) in rejected:
+        if n.ai_suggested and n.id in rejected:
             continue
         unchanged_role = same and before.get("role") == n.role
+        if n.ai_suggested and not unchanged_role:
+            raise ValueError("Reject the AI suggestion before proposing a different role.")
+        # Keep this attribution in public exports, which omit the original DAG.
         if not unchanged_role or before.get("role_origin") == "review_edit":
-            edited_roles.add(graph.slug(n.id))
+            n.role_origin = "review_edit"
         n.snippet = before.get("snippet", "") if unchanged_role else ""
         n.timing = before.get("timing", "unknown") if same else "unknown"
         n.timing_quote = before.get("timing_quote", "") if same else ""
@@ -161,10 +168,6 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
     rec.setdefault("original_dag", rec["dag"])
     rec["critique"] = crit.model_dump()
     rec["dag"] = {"nodes": [n.model_dump() for n in n_objs], "edges": [e.model_dump() for e in e_objs]}
-    # The public export omits original_dag. Retain explicit reviewer attribution there too.
-    for node in rec["dag"]["nodes"]:
-        if node["id"] in edited_roles:
-            node["role_origin"] = "review_edit"
     rec["validation_issues"] = issues
     _refresh_derived(rec)
     db.save_record(rec, action=f"{actor} review", expected=rec.get("revision", 1))

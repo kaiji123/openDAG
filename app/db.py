@@ -97,7 +97,7 @@ def _snapshot(rec):
 def revisions(rec):
     with transaction(write=False) as c:
         rows = c.execute("SELECT snapshot FROM revisions WHERE record_id=? AND version<? ORDER BY version",
-                     (rec["id"], rec.get("revision", 1))).fetchall()
+                         (rec["id"], rec.get("revision", 1))).fetchall()
     return [json.loads(r[0]) for r in rows] + [_snapshot(rec)]
 
 
@@ -110,6 +110,8 @@ def save_record(rec: dict, *, action="save", expected=None, history=None) -> Non
         version = current.get("revision", 1) if current else 0
         if expected is not None and version != expected:
             raise RevisionConflict("Another edit was saved. Reload the record before saving again.")
+        if current and current["paper"].get("pmcid") != rec["paper"].get("pmcid"):
+            raise RevisionConflict("Record identifier belongs to a different paper.")
         if current and current == rec and not history:
             return
         prior = []
@@ -124,7 +126,8 @@ def save_record(rec: dict, *, action="save", expected=None, history=None) -> Non
                 # The public export may already contain the latest diagram without its history.
                 existing = []
             for old, incoming in zip(existing, history):
-                if old["dag"] != incoming["dag"] or old["status"] != incoming["status"]:
+                if (old["dag"] != incoming["dag"] or old["status"] != incoming["status"]
+                        or old.get("suggestions") != incoming.get("suggestions")):
                     raise RevisionConflict("Cannot merge divergent revision histories for " + rec["id"])
             if len(existing) > len(history):
                 raise RevisionConflict("Backup predates the local revision history for " + rec["id"])
@@ -141,7 +144,7 @@ def save_record(rec: dict, *, action="save", expected=None, history=None) -> Non
               (rec["id"], rec["paper"].get("pmcid"), rec["status"], json.dumps(rec), now, now))
         for item in prior:
             c.execute("INSERT INTO revisions (record_id, version, snapshot) VALUES (?, ?, ?)",
-                  (rec["id"], item["version"], json.dumps(item)))
+                      (rec["id"], item["version"], json.dumps(item)))
 
 
 def get_record(rec_id: str) -> Optional[dict]:

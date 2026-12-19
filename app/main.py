@@ -175,7 +175,8 @@ def compare(variable: str, a: str, b: str):
     context = comparison.compare_context(*records)
     network = export.network(records)
     signal = next((n["disagreements"] for n in network["nodes"] if n["id"] == variable), [])
-    return {"variable": variable, "context": context, "citations": ancestry.compare(*records), "differences": signal[0]["differences"] if signal else [],
+    return {"variable": variable, "context": context, "citations": ancestry.compare(*records),
+            "differences": signal[0]["differences"] if signal else [],
             "papers": [export.paper_perspective(variable, r, table) for r in records]}
 
 

@@ -64,6 +64,8 @@ def confounder_supported(label: str, quote: str) -> bool:
     An adjustment list ("adjusted for age, sex, ...") is not enough: adjusting for a variable is a
     modelling choice, not a causal claim.
     """
+    if not (label or "").strip():
+        return False
     quote = quote or ""
     return bool(re.search(r"(?<!\w)" + re.escape(label or "") + r"(?!\w)", quote, re.I)
                 and not re.search(r"\b(?:not|never|no)\b", quote, re.I)
@@ -76,6 +78,7 @@ def ground_extraction(ex: Extraction, paper_text: str) -> List[str]:
     issues = []
     for n in ex.nodes:
         n.ai_suggested = False
+        n.role_origin = None
         if n.snippet and n.snippet not in text:
             n.snippet = ""
         if n.timing == "unknown" or len(n.timing_quote.split()) < 3 or n.timing_quote not in text:

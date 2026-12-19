@@ -68,6 +68,9 @@ def extract(paper_text: str) -> Tuple[Extraction, dict]:
     if data.get("reported_effect") in ({}, "", "null"):
         data["reported_effect"] = None
     # The extraction model cannot assign its own provenance.
+    for row in data.get("nodes") or []:
+        if isinstance(row, dict):
+            row.pop("role_origin", None)
     for row in data.get("edges") or []:
         if isinstance(row, dict):
             row.pop("origin", None)
