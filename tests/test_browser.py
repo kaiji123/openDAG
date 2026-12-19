@@ -416,3 +416,20 @@ def test_edit_role_preserves_adjustment_and_history(server, browser, monkeypatch
     assert saved["revision"] == 2
     node = next(n for n in saved["dag"]["nodes"] if n["id"] == "test_role")
     assert node["role_origin"] == "review_edit" and node["adjusted"] and not node["snippet"]
+
+
+def test_alternative_models(server, browser):
+    page = new_page(browser, viewport={"width": 390, "height": 850})
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(f"{server}/#/models/{RECORD}/physical_activity")
+    page.locator("#model-reason").fill("Consider an alternative timing assumption")
+    page.locator("#model-form button").click()
+    page.locator("#model-scenario button").click(timeout=8000)
+    sync_api.expect(page.locator("#model-scenario [role=status]")).to_have_text(re.compile(".+"))
+    page.select_option("#model-action", "comment")
+    page.fill("#model-reason", "Check measurement timing")
+    page.locator("#model-form button").click()
+    sync_api.expect(page.locator("#model-notes")).to_contain_text("Check measurement timing")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors

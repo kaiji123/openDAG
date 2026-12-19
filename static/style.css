@@ -512,3 +512,15 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
   #net-filters #net-role { flex: 1 0 8.5rem; }
   #net-mode { flex: 1 0 100%; justify-content: space-between; }
 }
+
+/* Alternative diagrams */
+.model-grid {display:grid;grid-template-columns:minmax(0, 2fr) minmax(265px,1fr);gap:22px}
+.model-grid > *, #model-scenario:not(:empty) {padding:18px;border:1px solid #deded9;border-radius:12px;background:white;overflow-wrap:anywhere;min-width:0}
+.model-grid label {display:block;margin:0 0 12px}
+.model-grid label[hidden] {display:none}
+.model-grid :is(select,input,textarea) {display:block;width:100%;min-width:0;padding:8px;border-radius:6px;border:1px solid #bcc6cc;font:inherit}
+#model-graph {height:390px;margin:12px 0}
+#model-scenario {margin-top:20px}
+#model-scenario label {display:inline-block;margin:0 16px 12px 0}
+#model-scenario input {width:auto}
+@media(max-width:740px){.model-grid{grid-template-columns:minmax(0,1fr)}}

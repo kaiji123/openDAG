@@ -28,6 +28,10 @@ SCHEMA = """
         version INTEGER NOT NULL, snapshot TEXT NOT NULL,
         PRIMARY KEY(record_id, version)
     );
+    CREATE TABLE IF NOT EXISTS perspectives (
+        seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL,
+        record_id TEXT NOT NULL REFERENCES records(id), payload TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS cache (
         kind TEXT, key TEXT, value TEXT, created_at REAL,
         PRIMARY KEY (kind, key)

@@ -1,0 +1,522 @@
+{
+  "PMC7443131": {
+    "cohorts": {
+      "National Health Insurance Research Database": 7
+    },
+    "arrows": [],
+    "reviewed_edges": 23,
+    "unconfirmed_roles": [
+      "age",
+      "gender",
+      "cci",
+      "hypertension",
+      "stroke",
+      "chronic_renal_failure",
+      "use_of_anticoagulants",
+      "use_of_sedatives",
+      "use_of_statins"
+    ]
+  },
+  "PMC7451582": {
+    "cohorts": {
+      "NutriNet-Santé": 5
+    },
+    "arrows": [
+      {
+        "source": "sex",
+        "target": "outcome",
+        "section": "Methods / Statistical analysis",
+        "paragraph": 14,
+        "candidate": "variable, and as sex-specific quartiles) and BMI change over time using mixed models for repeated measures (PROC MIXED in SAS),",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "exposure",
+        "target": "outcome",
+        "section": "Results / UPF and BMI change",
+        "paragraph": 24,
+        "candidate": "BMI change over time by sex-specific quartiles of UPF proportion in the diet is shown in Fig 2, and results",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "sex",
+        "target": "exposure",
+        "section": "Results / UPF and BMI change",
+        "paragraph": 24,
+        "candidate": "over time by sex-specific quartiles of UPF proportion in the diet is shown in Fig 2, and results of mixed",
+        "paragraph_pmids": []
+      }
+    ],
+    "reviewed_edges": 26,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "education",
+      "marital_status",
+      "smoking",
+      "physical_activity",
+      "energy_intake",
+      "alcohol_intake",
+      "diet_quality",
+      "dietary_patterns",
+      "baseline_bmi"
+    ]
+  },
+  "PMC6777397": {
+    "cohorts": {
+      "Baltimore Longitudinal Study of Aging": 4
+    },
+    "arrows": [],
+    "reviewed_edges": 33,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "race_ethnicity",
+      "bmi",
+      "smoking",
+      "employment",
+      "self_reported_health",
+      "grip_strength",
+      "gait_speed",
+      "comorbidities",
+      "device_wear_time"
+    ]
+  },
+  "PMC7295199": {
+    "cohorts": {},
+    "arrows": [
+      {
+        "source": "plasma_magnesium",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "Adjustment for plasma magnesium and serum iron as potential mediators of the association between PPI use and mortality did not",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "serum_iron",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "plasma magnesium and serum iron as potential mediators of the association between PPI use and mortality did not materially alter",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "ppi",
+        "target": "mortality",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "the association between PPI use and all-cause mortality remained (HR 1.42, 95% CI 1.01–2.00, P = 0.04).",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "antihypertensive",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "and use of antihypertensive drugs), the association between PPI use and all-cause mortality remained (HR 1.42, 95% CI 1.01–2.00, P",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "antihypertensive",
+        "target": "mortality",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "and use of antihypertensive drugs), the association between PPI use and all-cause mortality remained (HR 1.42, 95% CI 1.01–2.00, P",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "platelet_inhibitors",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "vitamin K antagonists, platelet inhibitors, and use of antihypertensive drugs), the association between PPI use and all-cause mortality remained (HR",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "platelet_inhibitors",
+        "target": "mortality",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "vitamin K antagonists, platelet inhibitors, and use of antihypertensive drugs), the association between PPI use and all-cause mortality remained (HR",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "vitamin_k_antagonists",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "(except diabetic nephropathy, vitamin K antagonists, platelet inhibitors, and use of antihypertensive drugs), the association between PPI use and all-cause",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "age",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "were found between PPI use and age, sex, eGFR, diabetes, and medication for which significant baseline differences were present—including antihypertensive",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "sex",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "were found between PPI use and age, sex, eGFR, diabetes, and medication for which significant baseline differences were present—including antihypertensive",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "diabetes",
+        "target": "ppi",
+        "section": "3. Results / 3.1 PPI use and mortality risk",
+        "paragraph": 18,
+        "candidate": "were found between PPI use and age, sex, eGFR, diabetes, and medication for which significant baseline differences were present—including antihypertensive",
+        "paragraph_pmids": []
+      },
+      {
+        "source": "time_since_transplant",
+        "target": "ppi",
+        "section": "Supporting information",
+        "paragraph": 49,
+        "candidate": "Model 1: PPI use adjusted for age, sex, time since transplantation.",
+        "paragraph_pmids": []
+      }
+    ],
+    "reviewed_edges": 51,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "bmi",
+      "egfr",
+      "proteinuria",
+      "time_since_transplant",
+      "deceased_donor",
+      "primary_renal_disease",
+      "donor_age",
+      "hla_mismatches",
+      "induction_therapy",
+      "alcohol_use",
+      "smoking",
+      "antihypertensive",
+      "platelet_inhibitors",
+      "vitamin_k_antagonists",
+      "cnis",
+      "diabetes",
+      "cardiovascular_disease"
+    ]
+  },
+  "PMC6192564": {
+    "cohorts": {},
+    "arrows": [],
+    "reviewed_edges": 28,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "hypertension",
+      "diabetes",
+      "obesity",
+      "smoking",
+      "antihypertensive_treatment",
+      "nsaiids"
+    ]
+  },
+  "PMC6463641": {
+    "cohorts": {
+      "NutriNet-Santé": 6
+    },
+    "arrows": [],
+    "reviewed_edges": 39,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "bmi",
+      "marital_status",
+      "education",
+      "occupation",
+      "income",
+      "smoking",
+      "physical_activity",
+      "dietary_patterns",
+      "energy_intake",
+      "alcohol_consumption",
+      "number_of_records",
+      "baseline_cesd_score",
+      "use_of_antidepressants",
+      "cds_score"
+    ]
+  },
+  "PMC10584177": {
+    "cohorts": {
+      "Copenhagen Male Study": 5
+    },
+    "arrows": [],
+    "reviewed_edges": 23,
+    "unconfirmed_roles": [
+      "age",
+      "smoking_status",
+      "alcohol_intake",
+      "bmi",
+      "systolic_bp",
+      "socioeconomic_status",
+      "cups_per_day"
+    ]
+  },
+  "PMC5035025": {
+    "cohorts": {
+      "Ontario Drug Benefit": 2
+    },
+    "arrows": [],
+    "reviewed_edges": 35,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "history_self_harm",
+      "psychotropic_meds",
+      "alcohol_abuse",
+      "mental_health_admission",
+      "ses",
+      "charlson_comorbidity",
+      "physician_visits",
+      "ed_visits",
+      "psychiatrist_visits",
+      "past_psychotropic_use",
+      "psychiatric_comorbidities",
+      "total_drugs_dispensed"
+    ]
+  },
+  "PMC5626029": {
+    "cohorts": {
+      "Ontario Drug Benefit": 5
+    },
+    "arrows": [
+      {
+        "source": "conf_risk_index",
+        "target": "outc_death",
+        "section": "Methods / Identification of patients and outcomes",
+        "paragraph": 8,
+        "candidate": "we utilized a disease risk index to generate predicted probabilities of dying of an opioid-related death, using multiple demographic characteristics,",
+        "paragraph_pmids": [
+          "21482846",
+          "23318919"
+        ]
+      }
+    ],
+    "reviewed_edges": 43,
+    "unconfirmed_roles": [
+      "conf_age_sex",
+      "conf_ckd",
+      "conf_opioid_dose",
+      "conf_meds",
+      "conf_cancer",
+      "conf_alcohol",
+      "conf_cci",
+      "conf_lung",
+      "conf_diabetes",
+      "conf_pharmacy",
+      "conf_prescriber",
+      "conf_risk_index",
+      "med_methadone",
+      "med_ssri",
+      "med_benzodiazepines",
+      "med_other_psychotropic"
+    ]
+  },
+  "PMC8438896": {
+    "cohorts": {},
+    "arrows": [],
+    "reviewed_edges": 21,
+    "unconfirmed_roles": [
+      "sex",
+      "calendar_year",
+      "smoking_status",
+      "alcohol_consumption",
+      "physical_activity",
+      "marital_status",
+      "socioeconomic_index",
+      "education_level",
+      "area_socioeconomic_status"
+    ]
+  },
+  "PMC8704966": {
+    "cohorts": {
+      "National Health Insurance Research Database": 8
+    },
+    "arrows": [],
+    "reviewed_edges": 25,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "ckd",
+      "diabetes",
+      "cad",
+      "depression",
+      "obesity"
+    ]
+  },
+  "PMC8594796": {
+    "cohorts": {
+      "UK Biobank": 5
+    },
+    "arrows": [
+      {
+        "source": "income",
+        "target": "outcome",
+        "section": "Methods / Covariates",
+        "paragraph": 10,
+        "candidate": "education level, and income; and (2) a priori knowledge of potential confounding factors associated with incident stroke and dementia [30,31].",
+        "paragraph_pmids": [
+          "23680940",
+          "26746178",
+          "32653056",
+          "32738937"
+        ]
+      },
+      {
+        "source": "sex",
+        "target": "outcome",
+        "section": "Results / Sensitivity analyses",
+        "paragraph": 27,
+        "candidate": "coffee/tea intake with incident stroke and dementia did not meaningfully differ by sex (S13 and S14 Tables), smoking status (S15",
+        "paragraph_pmids": []
+      }
+    ],
+    "reviewed_edges": 39,
+    "unconfirmed_roles": [
+      "sex",
+      "age",
+      "ethnicity",
+      "qualification",
+      "income",
+      "bmi",
+      "physical_activity",
+      "alcohol_status",
+      "smoking_status",
+      "diet_pattern",
+      "cad",
+      "diabetes",
+      "cancer",
+      "hdl",
+      "ldl",
+      "hypertension"
+    ]
+  },
+  "PMC9672970": {
+    "cohorts": {
+      "Kaiser Permanente Southern California": 3
+    },
+    "arrows": [
+      {
+        "source": "age_baseline",
+        "target": "outcome",
+        "section": "Methods",
+        "paragraph": 2,
+        "candidate": "with risk of all-cause mortality, adjusted for age at baseline, breast cancer stage, fatigue, Charlson Comorbidity Index, years since cancer",
+        "paragraph_pmids": [
+          "9610214"
+        ]
+      },
+      {
+        "source": "cancer_stage",
+        "target": "outcome",
+        "section": "Methods",
+        "paragraph": 2,
+        "candidate": "with risk of all-cause mortality, adjusted for age at baseline, breast cancer stage, fatigue, Charlson Comorbidity Index, years since cancer",
+        "paragraph_pmids": [
+          "9610214"
+        ]
+      },
+      {
+        "source": "charlson_index",
+        "target": "outcome",
+        "section": "Methods",
+        "paragraph": 2,
+        "candidate": "with risk of all-cause mortality, adjusted for age at baseline, breast cancer stage, fatigue, Charlson Comorbidity Index, years since cancer",
+        "paragraph_pmids": [
+          "9610214"
+        ]
+      }
+    ],
+    "reviewed_edges": 23,
+    "unconfirmed_roles": [
+      "age_baseline",
+      "cancer_stage",
+      "fatigue",
+      "charlson_index",
+      "years_since_diagnosis",
+      "race_ethnicity",
+      "insomnia",
+      "depression",
+      "adjuvant_treatments"
+    ]
+  },
+  "PMC8442105": {
+    "cohorts": {
+      "National Health Insurance Research Database": 7
+    },
+    "arrows": [
+      {
+        "source": "septic_shock",
+        "target": "sepsis",
+        "section": "Introduction",
+        "paragraph": 5,
+        "candidate": "serious complication of sepsis and septic shock.",
+        "paragraph_pmids": [
+          "22194592",
+          "31408680"
+        ]
+      },
+      {
+        "source": "sepsis",
+        "target": "ohca",
+        "section": "Introduction",
+        "paragraph": 6,
+        "candidate": "(roughly 7%) survive out-of-hospital cardiac arrest (OHCA).4 5 No large national studies investigating the occurrence of in-hospital sepsis as a",
+        "paragraph_pmids": [
+          "11445675",
+          "28388526",
+          "30912843"
+        ]
+      },
+      {
+        "source": "age",
+        "target": "sepsis",
+        "section": "Methods / Construction of the 2 non-sepsis comparison cohorts",
+        "paragraph": 11,
+        "candidate": "select 100 non-sepsis patients for each sepsis case that were matched according to admission date, 5-year age group, sex and",
+        "paragraph_pmids": [
+          "28658023",
+          "3558716"
+        ]
+      },
+      {
+        "source": "sex",
+        "target": "sepsis",
+        "section": "Methods / Construction of the 2 non-sepsis comparison cohorts",
+        "paragraph": 11,
+        "candidate": "select 100 non-sepsis patients for each sepsis case that were matched according to admission date, 5-year age group, sex and",
+        "paragraph_pmids": [
+          "28658023",
+          "3558716"
+        ]
+      },
+      {
+        "source": "diabetes",
+        "target": "sepsis",
+        "section": "Results / Subgroup analysis",
+        "paragraph": 27,
+        "candidate": "age, cancer or diabetes and the risk of OHCA from sepsis.",
+        "paragraph_pmids": []
+      }
+    ],
+    "reviewed_edges": 21,
+    "unconfirmed_roles": [
+      "age",
+      "sex",
+      "charlson",
+      "cardiovascular_disease",
+      "diabetes",
+      "infection_source",
+      "septic_shock"
+    ]
+  }
+}

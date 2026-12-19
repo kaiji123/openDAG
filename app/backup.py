@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import time
 
-from . import canonical, db
+from . import canonical, db, quantum
 
 FORMAT = 2
 
@@ -19,6 +19,7 @@ def make() -> dict:
             "format": FORMAT,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "records": records,
+            "perspectives": quantum.entries(),
             "history": {r["id"]: db.revisions(r) for r in records},
             "mappings": [{"label": m["raw_label"], "canonical": m["canonical"], "mesh": m.get("mesh"),
                           "mesh_id": m.get("mesh_id"), "source": m.get("source"), "previous": m.get("previous")}
@@ -71,4 +72,5 @@ def restore(data: dict) -> dict:
         current = canonical.lookup_all()
         rows = [m for m in data["mappings"] if m.get("source") == "review" or canonical.key(m["label"]) not in current]
         canonical._save(rows)
+        quantum.restore(data.get("perspectives", []), data.get("history", {}), kept)
     return {"records": restored, "kept_newer_approval": kept, "mappings": len(rows)}

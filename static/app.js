@@ -36,12 +36,14 @@ function show(view) {
 
 async function route() {
   ++recordRequest;
+  closeModels();
   $("#r-quantum").hidden = true;
   $("#progress").hidden = true;
   if (net.graph) net.graph.pauseAnimation();  // stop rendering the 3D view when it's not on screen
   stopNetLabels();
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   try {
+    if (parts[0] === "models" && parts[1]) { show("models"); return await openModels(parts); }
     if (parts[0] === "record" && parts[1]) {
       show("record");
       await loadRecord(parts[1]);
@@ -341,6 +343,7 @@ function selectNode(id) {
     <dt>Role</dt><dd>${role}</dd>
     <dt>Adjusted</dt><dd>${n.adjusted ? "yes" : "no"}</dd>
     <dt>Source</dt><dd>${n.ai_suggested ? '<span class="tag">AI-suggested</span>' : n.role_origin === "review_edit" ? "Reviewer edit" : "Study diagram"}</dd></dl>`;
+  html += `<p>${modelLink(state.rec.id, id)}</p>`;
   if (canEditRole) html += '<p class="small muted">Changing a role leaves arrows and adjustment status unchanged. Review both before saving.</p>';
   if (state.comparisons?.has(id)) html += '<p><span class="tag quantum">Quantum Node</span></p>';
   const fix = state.rec.role_audit?.corrections.find((c) => c.node === id);
@@ -1891,6 +1894,7 @@ function selectNetNode(node) {
     ${node.quantum ? '<div class="qn-label">Quantum Node</div>' : ""}
     <h4 class="role-heading">${multiple ? "Multiple recorded roles" : "One recorded role"}</h4>
     ${chart}
+    ${roleHistory(node)}
     ${multiple ? '<p class="small">Roles depend on the study question.</p>' : ""}
     ${node.papers.some(p => p.roles.length > 1) ? '<p class="small">Some papers appear under more than one role.</p>' : ""}
     ${reverse ? '<h4>Arrows in both directions</h4><p class="small">Compare the source papers and timing before inferring disagreement.</p>' : ""}

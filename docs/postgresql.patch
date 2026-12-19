@@ -1,13 +1,13 @@
 diff --git a/app/backup.py b/app/backup.py
-index 18fc67c..a8c25b5 100644
+index 9898089..c098bc7 100644
 --- a/app/backup.py
 +++ b/app/backup.py
 @@ -6,13 +6,13 @@ from __future__ import annotations
 
  import time
 
--from . import canonical, db
-+from . import canonical, config, db
+-from . import canonical, db, quantum
++from . import canonical, config, db, quantum
 
  FORMAT = 2
 
@@ -18,7 +18,7 @@ index 18fc67c..a8c25b5 100644
          mappings = sorted(canonical.lookup_all().values(), key=lambda r: r["raw_key"])
          records = db.list_records()
          return {
-@@ -59,7 +59,9 @@ def _diagram(dag):
+@@ -60,7 +60,9 @@ def _diagram(dag):
  def restore(data: dict) -> dict:
      validate(data)
      restored, kept = 0, []
@@ -168,7 +168,7 @@ index 3cf8bd5..9898e0f 100644
  SCHEMA_VERSION = "1.1"
 +DATABASE_URL = _str("DATABASE_URL")
 diff --git a/app/db.py b/app/db.py
-index f274b08..adc3985 100644
+index d538f75..e1fc9e3 100644
 --- a/app/db.py
 +++ b/app/db.py
 @@ -1,4 +1,4 @@
@@ -187,39 +187,45 @@ index f274b08..adc3985 100644
  _local = threading.local()  # one connection per thread: sharing one across threads crashes SQLite
  _generation = 0             # bumped by reset_for_tests so threads reopen against the new path
 
-@@ -20,19 +21,24 @@ SCHEMA = """
+@@ -20,23 +21,28 @@ SCHEMA = """
          pmcid TEXT UNIQUE,
          status TEXT NOT NULL,
          data TEXT NOT NULL,
 -        created_at REAL NOT NULL,
 -        updated_at REAL NOT NULL
+-    );
+-    CREATE TABLE IF NOT EXISTS revisions (
+-        record_id TEXT NOT NULL REFERENCES records(id),
+-        version INTEGER NOT NULL, snapshot TEXT NOT NULL,
+-        PRIMARY KEY(record_id, version)
 +        created_at DOUBLE PRECISION NOT NULL,
 +        updated_at DOUBLE PRECISION NOT NULL
-+    );
-+    CREATE TABLE IF NOT EXISTS cache (
+     );
+     CREATE TABLE IF NOT EXISTS perspectives (
+         seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL,
+         record_id TEXT NOT NULL REFERENCES records(id), payload TEXT NOT NULL
+     );
+     CREATE TABLE IF NOT EXISTS cache (
+-        kind TEXT, key TEXT, value TEXT, created_at REAL,
 +        kind TEXT, key TEXT, value TEXT, created_at DOUBLE PRECISION,
-+        PRIMARY KEY (kind, key)
-+    );
+         PRIMARY KEY (kind, key)
+     );
+-    CREATE TABLE IF NOT EXISTS runs (ip TEXT, ts REAL);
 +    CREATE TABLE IF NOT EXISTS runs (ip TEXT, ts DOUBLE PRECISION, kind TEXT DEFAULT 'paper');
 +    CREATE TABLE IF NOT EXISTS spend (ts DOUBLE PRECISION, kind TEXT, usd DOUBLE PRECISION);
 +    CREATE TABLE IF NOT EXISTS canonical (
 +        raw_key TEXT PRIMARY KEY, raw_label TEXT, canonical TEXT,
 +        mesh TEXT, source TEXT, created_at DOUBLE PRECISION, mesh_id TEXT, previous TEXT
-     );
-     CREATE TABLE IF NOT EXISTS revisions (
-         record_id TEXT NOT NULL REFERENCES records(id),
-         version INTEGER NOT NULL, snapshot TEXT NOT NULL,
-         PRIMARY KEY(record_id, version)
-     );
--    CREATE TABLE IF NOT EXISTS cache (
--        kind TEXT, key TEXT, value TEXT, created_at REAL,
--        PRIMARY KEY (kind, key)
--    );
--    CREATE TABLE IF NOT EXISTS runs (ip TEXT, ts REAL);
++    );
++    CREATE TABLE IF NOT EXISTS revisions (
++        record_id TEXT NOT NULL REFERENCES records(id),
++        version INTEGER NOT NULL, snapshot TEXT NOT NULL,
++        PRIMARY KEY(record_id, version)
++    );
  """
 
 
-@@ -48,7 +54,21 @@ def _migrate(c: sqlite3.Connection) -> None:
+@@ -52,7 +58,21 @@ def _migrate(c: sqlite3.Connection) -> None:
                  raise
 
 
@@ -241,7 +247,7 @@ index f274b08..adc3985 100644
      c = getattr(_local, "conn", None)
      if c is None or getattr(_local, "gen", None) != _generation:
          c = sqlite3.connect(config.DB_PATH, timeout=15)
-@@ -58,28 +78,80 @@ def conn() -> sqlite3.Connection:
+@@ -62,28 +82,80 @@ def conn() -> sqlite3.Connection:
          c.execute("PRAGMA foreign_keys=ON")
          c.executescript(SCHEMA)
          _migrate(c)
@@ -277,7 +283,7 @@ index f274b08..adc3985 100644
 +            try:
 +                with pool.connection() as c:
 +                    c.execute("SELECT pg_advisory_xact_lock(27039184)")
-+                    c.execute(SCHEMA)
++                    c.execute(SCHEMA.replace("seq INTEGER PRIMARY KEY", "seq BIGSERIAL PRIMARY KEY"))
 +            except Exception:
 +                pool.close()
 +                raise
@@ -331,7 +337,7 @@ index f274b08..adc3985 100644
 
 
  class RevisionConflict(Exception):
-@@ -96,7 +168,7 @@ def _snapshot(rec):
+@@ -100,7 +172,7 @@ def _snapshot(rec):
 
  def revisions(rec):
      with transaction(write=False) as c:
@@ -340,7 +346,7 @@ index f274b08..adc3985 100644
                           (rec["id"], rec.get("revision", 1))).fetchall()
      return [json.loads(r[0]) for r in rows] + [_snapshot(rec)]
 
-@@ -104,8 +176,9 @@ def revisions(rec):
+@@ -108,8 +180,9 @@ def revisions(rec):
  def save_record(rec: dict, *, action="save", expected=None, history=None) -> None:
      """Atomically archive the previous DAG and save its successor."""
      now = time.time()
@@ -352,7 +358,7 @@ index f274b08..adc3985 100644
          current = json.loads(row[0]) if row else None
          version = current.get("revision", 1) if current else 0
          if expected is not None and version != expected:
-@@ -137,53 +210,43 @@ def save_record(rec: dict, *, action="save", expected=None, history=None) -> Non
+@@ -141,53 +214,43 @@ def save_record(rec: dict, *, action="save", expected=None, history=None) -> Non
          if not history:
              rec["revision_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
              rec["revision_action"] = action if current or action != "save" else "initial"
@@ -421,7 +427,7 @@ index f274b08..adc3985 100644
 
  def count_runs(since: float, ip: Optional[str] = None, kind: str = "paper") -> int:
      q = "SELECT COUNT(*) FROM runs WHERE ts>=? AND COALESCE(kind, 'paper')=?"
-@@ -191,10 +254,8 @@ def count_runs(since: float, ip: Optional[str] = None, kind: str = "paper") -> i
+@@ -195,10 +258,8 @@ def count_runs(since: float, ip: Optional[str] = None, kind: str = "paper") -> i
      if ip:
          q += " AND ip=?"
          args.append(ip)
@@ -435,10 +441,10 @@ index f274b08..adc3985 100644
 -        conn().commit()
 +    write("INSERT INTO runs (ip, ts, kind) VALUES (?, ?, ?)", (ip, time.time(), kind))
 diff --git a/app/main.py b/app/main.py
-index 2bdd538..1d05abb 100644
+index 447ee29..f771a54 100644
 --- a/app/main.py
 +++ b/app/main.py
-@@ -21,13 +21,19 @@ from .fetch import FetchError
+@@ -22,13 +22,19 @@ from .fetch import FetchError
  @asynccontextmanager
  async def lifespan(_app):
      # On hosts with ephemeral disks, rebuild the DB from the dataset committed to git.
@@ -461,6 +467,36 @@ index 2bdd538..1d05abb 100644
 
 
  app = FastAPI(title="OpenDAG", version=config.SCHEMA_VERSION, lifespan=lifespan)
+diff --git a/app/quantum.py b/app/quantum.py
+index a490067..75c5412 100644
+--- a/app/quantum.py
++++ b/app/quantum.py
+@@ -60,12 +60,14 @@ def apply(dag, change):
+
+ def entries(rid=None):
+     sql = "SELECT payload FROM perspectives"
+-    return [json.loads(row[0]) for row in db.conn().execute(
++    with db.transaction() as c:
++        return [json.loads(row[0]) for row in db.query(c,
+         sql + (" WHERE record_id=?" if rid else "") + " ORDER BY seq", (rid,) if rid else ())]
+
+
+ def insert(row):
+-    db.conn().execute("INSERT INTO perspectives(id,record_id,payload) VALUES(?,?,?)",
++    with db.transaction(write=True) as c:
++        db.query(c, "INSERT INTO perspectives(id,record_id,payload) VALUES(?,?,?)",
+                       (row["id"], row["record_id"], json.dumps(row)))
+
+
+@@ -98,7 +100,7 @@ def restore(rows, history, kept):
+
+
+ def submit(rid, change):
+-    with db.transaction():
++    with db.transaction(write=True):
+         record = db.get_record(rid)
+         if record.get("revision", 1) != change.revision:
+             raise ValueError("The source has changed. Reload before submitting.")
 diff --git a/requirements-postgres.txt b/requirements-postgres.txt
 new file mode 100644
 index 0000000..a2fdca3
@@ -501,7 +537,7 @@ index 06ce992..0c667be 100644
              raise ValueError("Destination already contains records or mappings. Import requires an empty database.")
          return backup.restore(data)
 diff --git a/tests/test_storage.py b/tests/test_storage.py
-index f2c47ce..ca2e6d6 100644
+index b74ee81..baad608 100644
 --- a/tests/test_storage.py
 +++ b/tests/test_storage.py
 @@ -1,5 +1,7 @@
@@ -542,12 +578,10 @@ index f2c47ce..ca2e6d6 100644
 
 
  def paper(key="a"):
-@@ -184,3 +204,18 @@ def test_concurrent_review_decisions_are_not_silently_replaced(store):
-     with pytest.raises(db.RevisionConflict):
-         backup.restore(saved)
+@@ -186,6 +206,19 @@ def test_concurrent_review_decisions_are_not_silently_replaced(store):
      assert db.get_record("a") == rec
-+
-+
+
+
 +def test_cross_engine_paths(store):
 +    db.cache_set("a", "b", "old")
 +    db.cache_set("a", "b", "100% '?'")
@@ -561,3 +595,6 @@ index f2c47ce..ca2e6d6 100644
 +    assert canonical.lookup_all()["x"]["canonical"] == "Exposure X"
 +    db.save_record(paper())
 +    assert db.find_by_pmcid("PMCa") == db.list_records("draft")[0]
+ def test_model_history_is_separate_and_portable(store, tmp_path):
+     from app import quantum
+     rec = paper()

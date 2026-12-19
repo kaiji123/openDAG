@@ -318,6 +318,9 @@ def network(records) -> dict:
                   "has_reverse": (v["target"], v["source"]) in links}
                  for v in links.values()]
     comparison.annotate(records, out_nodes, out_links)
+    from .quantum import timeline
+    for node in out_nodes:
+        node["timeline"] = timeline(node["papers"])
     out_nodes.sort(key=lambda n: -n["n_papers"])
     return {"n_papers": len(records), "nodes": out_nodes, "links": out_links}
 

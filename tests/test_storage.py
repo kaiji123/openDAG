@@ -184,3 +184,28 @@ def test_concurrent_review_decisions_are_not_silently_replaced(store):
     with pytest.raises(db.RevisionConflict):
         backup.restore(saved)
     assert db.get_record("a") == rec
+
+
+def test_model_history_is_separate_and_portable(store, tmp_path):
+    from app import quantum
+    rec = paper()
+    rec["dag"]["nodes"].append(dict(id="z", label="Z", role="confounder"))
+    rec["dag"]["edges"].extend(dict(source="z", target=k) for k in ("x", "y"))
+    db.save_record(rec)
+    change = quantum.Proposal(revision=1, action="role", node="z", role="unknown", reason="Check role")
+    fork = quantum.submit("a", change)
+    assert db.get_record("a")["dag"]["nodes"][-1]["role"] == "confounder"
+    assert quantum.common_adjustment([rec["dag"], fork["dag"]]).endswith(": Z")
+    with pytest.raises(ValueError, match="cycle"):
+        quantum.submit("a", quantum.Proposal(revision=1, action="add", node="y", target="z", reason="Cycle"))
+    note = quantum.submit("a", quantum.Proposal(revision=1, action="comment", node="z", target="y",
+                                               parent=fork["id"], reason="Check timing"))
+    snapshot = backup.make()
+    db.reset_for_tests(str(tmp_path / "recovered.db"))
+    backup.restore(snapshot)
+    backup.restore(snapshot)
+    assert quantum.entries("a") == [fork, note]
+    snapshot["perspectives"][0]["dag"]["edges"].clear()
+    with pytest.raises(ValueError):
+        backup.restore(snapshot)
+    assert quantum.entries("a") == [fork, note]

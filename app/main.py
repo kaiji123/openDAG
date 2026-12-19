@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import adjustment, ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
+from . import quantum
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -375,3 +376,38 @@ def index():
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.get("/api/records/{rec_id}/perspectives")
+def perspectives(rec_id: str):
+    with db.transaction(write=False):
+        rec = _record(rec_id)
+        rows = quantum.entries(rec_id)
+        review = quantum.source_review(rec)
+        if review:
+            rec["source_review"] = review
+        return {"record": rec, "entries": rows}
+
+
+@app.post("/api/records/{rec_id}/perspectives")
+def propose(rec_id: str, change: quantum.Proposal, request: Request):
+    _require_reviewer(request)
+    _record(rec_id)
+    try:
+        return quantum.submit(rec_id, change)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.post("/api/records/{rec_id}/common-adjustment")
+def common_adjustment(rec_id: str, models: List[str]):
+    if not 1 <= len(models) <= 20 or len(set(models)) != len(models):
+        raise HTTPException(400, "Select one to twenty distinct diagrams.")
+    with db.transaction(write=False):
+        rec = _record(rec_id)
+        dags = {"": rec["dag"]}
+        dags.update({e["id"]: e["dag"] for e in quantum.entries(rec_id)
+                     if e["revision"] == rec.get("revision", 1) and e["dag"]})
+    if any(key not in dags for key in models):
+        raise HTTPException(409, "Reload to see the latest diagrams.")
+    return {"result": quantum.common_adjustment([dags[k] for k in models])}
