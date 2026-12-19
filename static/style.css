@@ -493,3 +493,14 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
 .scope-fields select, #net-year { display: block; margin-top: .3rem; max-width: 100%; }
 #net-year { width: 14rem; padding: 0; accent-color: var(--accent); }
 #year-readout { font-weight: 600; }
+
+.case-entry { font-size: .95rem; }
+#view-case { max-width: 1040px; margin-inline: auto; }
+#view-case h2 { margin-top: 0; }
+.case-model { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+.case-model svg { width: 100%; }
+.case-model.conditioned #diabetes-box { stroke-width: 4; }
+.case-model.conditioned #case-mediated { stroke-dasharray: 3 5; opacity: .45; }
+.case-model.conditioned .selection-path { stroke: #285c90; stroke-width: 3; }
+@media (min-width: 601px) { .case-source { display: none; } }
+@media (max-width: 760px) { .case-model { grid-template-columns: 1fr; } }

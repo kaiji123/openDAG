@@ -54,6 +54,9 @@ async function route() {
       const focus = parts[1] ? decodeURIComponent(parts[1]) : "";
       if (focus) $("#n-drafts").checked = parts[2] === "drafts";
       await loadNetwork(focus);
+    } else if (parts[0] === "case" && parts[1] === "bmi") {
+      show("case");
+      await loadBmiCase();
     } else if (parts[0] === "about") {
       show("about");
       enter("#view-about > *", { stagger: 0.05 });
@@ -1925,7 +1928,11 @@ function wireSplit(node) {
 function showNetOverview() {
   showPerspectives(null);
   const d = net.visible;
-  if (!d || !d.nodes.length) { $("#net-detail").innerHTML = ""; return; }
+  if (!d || !d.nodes.length) {
+    $("#net-detail").innerHTML = $('[data-kind="contested"]').getAttribute("aria-pressed") === "true"
+      ? '<p class="small">Different research questions can yield different roles. Look for a comparable pair before interpreting disagreement.</p><a href="#/case/bmi">Explore the BMI example →</a>' : "";
+    return;
+  }
   const varied = d.nodes.filter(n => n.quantum);
   $("#net-detail").innerHTML = net.filtered ? `
     <h3>Matching variables</h3>
@@ -1947,6 +1954,47 @@ function showNetOverview() {
 }
 
 $("#n-drafts").onchange = () => reloadScope(true);
+
+// A separate worked example, never included in the network or saved records.
+async function loadBmiCase() {
+  const example = await api("/api/cases/bmi");
+  $("#case-question").textContent = example.question;
+  const link = p => `<a href="https://europepmc.org/articles/${encodeURIComponent(p.pmcid)}" target="_blank" rel="noopener">${esc(p.citation)}</a>`;
+  const controls = [$("#case-a"), $("#case-b")];
+  const options = example.studies.map((study,i) => `<option value="${i}">${esc(study.citation)}</option>`).join("");
+  function compare() {
+    const pair = controls.map(select => example.studies[Number(select.value)]);
+    const fields = [["Setting", "setting"], ["Population", "population"], ["Timing", "timing"],
+                    ["Comparison", "contrast"], ["Finding", "finding"], ["Question to check", "check"]];
+    $("#case-compare").innerHTML = `<div class="pair-scroll"><table class="pair-table">
+      <thead><tr><th>Source</th>${pair.map(p => `<th>${link(p)}</th>`).join("")}</tr></thead><tbody>
+      <tr class="case-source"><th scope="row">Source</th>${pair.map((p,i) => `<td data-paper="${"AB"[i]}">${link(p)}</td>`).join("")}</tr>
+      ${fields.map(([label,key]) => `<tr><th scope="row">${label}</th>${pair.map((p,i) =>
+        `<td data-paper="${"AB"[i]}">${esc(p[key])}</td>`).join("")}</tr>`).join("")}
+      </tbody></table></div>`;
+  }
+  controls.forEach((select,i) => {
+    select.innerHTML = options;
+    select.selectedIndex = i;
+    select.onchange = () => {
+      const other = controls[1-i];
+      if (select.value === other.value) other.selectedIndex = (select.selectedIndex + 1) % example.studies.length;
+      compare();
+    };
+  });
+  compare();
+  $("#case-method").innerHTML = link(example.methods) + " · " + esc(example.methods.finding);
+  const toggle = $("#case-select");
+  function illustrate() {
+    $(".case-model").classList.toggle("conditioned", toggle.checked);
+    $("#case-result").textContent = toggle.checked
+      ? "With diabetes fixed, the path through diabetes to mortality is blocked. Selection opens a second path through the other risk factor, which can bias the association."
+      : "In the full cohort, the path from body mass through diabetes to mortality is open. The two arrows meeting at diabetes block the path through the other risk factor.";
+  }
+  toggle.checked = false;
+  toggle.onchange = illustrate;
+  illustrate();
+}
 
 // ---------- boot ----------
 api("/api/config").then((c) => {

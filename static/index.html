@@ -215,6 +215,7 @@
       <div id="ask-out" class="ask-out" hidden></div>
     </div>
 
+    <p class="case-entry"><a href="#/case/bmi">Worked example · BMI, diabetes and mortality →</a></p>
     <details class="panel" id="citations">
       <summary>Shared references and direct citations</summary>
       <p class="small muted">A shared citation can point to a common method or dataset. Read the papers to check whether it supports the same causal assumption.</p>
@@ -249,7 +250,65 @@
     <p id="empty" class="muted" hidden>No DAGs match. Try another search, or add a paper to grow the dataset.</p>
   </section>
 
-  <!-- NETWORK -->
+  <!-- Worked example -->
+  <section id="view-case" class="view" hidden>
+    <a href="#/" class="back">← Back to dataset</a>
+    <p class="small muted">Worked example · The obesity paradox</p>
+    <h1 id="case-question">BMI, diabetes and mortality</h1>
+    <p class="intro">Some studies find lower mortality at higher BMI among people with diabetes. Could differences in who was included and what was measured explain the pattern?</p>
+    <div class="panel">
+      <h2>Compare the studies</h2>
+      <p class="small muted">These summaries come from three published abstracts. They are separate from the approved DAG dataset and its counts.</p>
+      <div class="row">
+        <label class="pair-pick">Paper A<select id="case-a"></select></label>
+        <label class="pair-pick">Paper B<select id="case-b"></select></label>
+      </div>
+      <div id="case-compare" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <h2>What changes when we select people with diabetes?</h2>
+      <p>Suppose earlier body mass affects diabetes risk, and another factor affects both diabetes and mortality. Trace the paths in this illustrative DAG.</p>
+      <div class="case-model">
+        <svg viewBox="0 0 410 258" role="img" aria-labelledby="case-diagram-title case-diagram-description">
+          <title id="case-diagram-title">Diabetes as a mediator and a collider</title>
+          <desc id="case-diagram-description">Earlier body mass affects diabetes and mortality. A second factor affects diabetes and mortality. Diabetes also affects mortality.</desc>
+          <defs>
+            <marker id="arrow-case" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path fill="#607283" d="M0 0 L10 5 L0 10 Z"/>
+            </marker>
+          </defs>
+          <g class="paths" fill="none" stroke="#607283" stroke-width="2" marker-end="url(#arrow-case)">
+            <path class="selection-path" d="M78 58 L165 109"/>
+            <path class="selection-path" d="M330 58 L246 109"/>
+            <path class="selection-path" d="M362 58 V178 Q362 226 268 226"/>
+            <path d="M48 58 V178 Q48 226 142 226"/>
+            <path id="case-mediated" d="M205 151 V205"/>
+          </g>
+          <g stroke-width="1.6">
+            <rect fill="#e3f5ef" stroke="#1b8a6b" x="5" y="15" width="163" height="43" rx="8"/>
+            <rect fill="#f7f9fb" stroke="#82919d" x="244" y="15" width="161" height="43" rx="8"/>
+            <rect id="diabetes-box" fill="#eef3fb" stroke="#396492" x="141" y="109" width="128" height="42" rx="8"/>
+            <rect fill="#fff1eb" stroke="#c4462f" x="143" y="205" width="124" height="42" rx="8"/>
+          </g>
+          <g text-anchor="middle" font-size="15" font-weight="600" fill="#1d2327">
+            <text x="87" y="42">Earlier body mass</text>
+            <text x="324" y="42">Another risk factor</text>
+            <text x="205" y="136">Diabetes</text>
+            <text x="205" y="232">Mortality</text>
+          </g>
+        </svg>
+        <div>
+          <label class="check"><input type="checkbox" id="case-select"> Restrict the cohort to people with diabetes</label>
+          <p id="case-result" aria-live="polite"></p>
+          <p class="small muted">Diabetes plays two roles in this graph. It mediates one path and is a collider on another. Selecting a cohort changes which paths are open.</p>
+          <p class="small" id="case-method"></p>
+        </div>
+      </div>
+    </div>
+    <p class="small muted">This teaching example makes its own timing assumptions. It cannot establish which explanation applies to a study or predict the effect of weight change.</p>
+  </section>
+
+  <!-- Network -->
   <section id="view-network" class="view" hidden>
     <div class="record-head">
       <div>

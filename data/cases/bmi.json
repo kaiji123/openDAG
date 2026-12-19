@@ -1,0 +1,45 @@
+{
+  "question": "How does body mass index relate to mortality in people with type 2 diabetes?",
+  "source": "Europe PMC abstracts",
+  "studies": [
+    {
+      "citation": "Badrick et al. (2017)",
+      "pmcid": "PMC5353321",
+      "doi": "10.1136/bmjdrc-2016-000369",
+      "setting": "Salford, United Kingdom",
+      "population": "10,464 adults with newly diagnosed type 2 diabetes and 31,020 matched people who never developed it.",
+      "timing": "Median follow-up of 8.7 years.",
+      "contrast": "The researchers examined the BMI–mortality association separately by smoking status.",
+      "finding": "Among never smokers with diabetes, mortality increased with BMI above 25 kg/m². The authors attributed much of the apparent paradox to differences by smoking status.",
+      "check": "Does combining smokers and never smokers obscure different associations?"
+    },
+    {
+      "citation": "Kowall et al. (2020)",
+      "pmcid": "PMC7305936",
+      "doi": "10.2147/dmso.s242553",
+      "setting": "Two regional cohorts in Germany",
+      "population": "1,187 people who had diabetes at baseline in the Heinz Nixdorf Recall and Study of Health in Pomerania cohorts.",
+      "timing": "Mortality follow-up of up to 17.7 years.",
+      "contrast": "The researchers fitted a curved relationship between BMI and mortality and tested the effect of excluding several groups, including ever smokers.",
+      "finding": "The estimated mortality curve reached its lowest point near a BMI of 31 kg/m². The pattern persisted across the sensitivity analyses reported in the abstract.",
+      "check": "Does including people who already had diabetes at baseline select a different population?"
+    },
+    {
+      "citation": "Zahir et al. (2019)",
+      "pmcid": "PMC6450848",
+      "doi": "10.1007/s00125-019-4830-4",
+      "setting": "AusDiab, Australia",
+      "population": "10,575 adults in the overall cohort, with analyses stratified by diabetes status.",
+      "timing": "Median follow-up of 14.6 years.",
+      "contrast": "The researchers compared BMI categories and tested whether the association differed by diabetes status.",
+      "finding": "In the diabetes subgroup, the hazard ratio for obesity versus normal weight was 0.91 (95% CI 0.62–1.33). The interval includes both lower and higher hazards.",
+      "check": "How does a category comparison differ from estimating the lowest point of a continuous curve?"
+    }
+  ],
+  "methods": {
+    "citation": "Sperrin et al. (2016)",
+    "pmcid": "PMC4890843",
+    "doi": "10.1097/ede.0000000000000493",
+    "finding": "In their model, collider bias could explain part of the pattern. They found it unlikely to account for a reversal on its own."
+  }
+}

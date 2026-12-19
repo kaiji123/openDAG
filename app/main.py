@@ -286,6 +286,11 @@ def dataset(include_drafts: bool = False):
     return [export.summary(r) for r in recs]
 
 
+@app.get("/api/cases/bmi")
+def bmi_case():
+    return json.loads((STATIC.parent / "data" / "cases" / "bmi.json").read_text())
+
+
 @app.get("/api/dataset/citations")
 def dataset_citations(include_drafts: bool = False):
     return ancestry.overview(db.list_records(None if include_drafts else "approved"))

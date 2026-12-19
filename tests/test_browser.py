@@ -367,3 +367,21 @@ def test_network_study_filters_and_export(server, browser):
     assert graph.number_of_edges() == page.evaluate("net.graph.graphData().links.length")
     assert all(json.loads(data["sources"]) for _, _, data in graph.edges(data=True))
     assert not errors, errors
+
+
+def test_worked_example_is_separate_and_read_only(server, browser):
+    page = new_page(browser, viewport={"width": 390, "height": 844})
+    writes = []
+    page.on("request", lambda r: r.method != "GET" and writes.append(r.url))
+    page.goto(f"{server}/#/case/bmi")
+    expect = sync_api.expect
+    expect(page.locator("#case-compare")).to_contain_text("Salford")
+    expect(page.locator("#case-compare")).to_contain_text("Germany")
+    page.select_option("#case-b", "2")
+    expect(page.locator("#case-compare")).to_contain_text("AusDiab")
+    page.check("#case-select")
+    expect(page.locator("#case-result")).to_contain_text("Selection opens")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.uncheck("#case-select")
+    expect(page.locator("#case-result")).to_contain_text("full cohort")
+    assert not writes

@@ -467,3 +467,18 @@ non-AI-suggested variables, including isolated ones. It draws an arrow only when
 In Highlight mode this means the full selected network. The `context` attribute identifies
 nonmatching nodes. Roles, paper identifiers and arrow sources are JSON strings in GraphML attributes.
 Combining different papers can produce cycles. Analyze causal paths only within individual DAGs.
+
+### Worked example · BMI, diabetes and mortality
+
+Open **Dataset → Worked example** or `#/case/bmi`. Compare two of three published abstracts and
+toggle selection on diabetes in a separate teaching diagram. The diagram illustrates how a variable
+can be both a mediator and a collider on different paths. The assumed temporal order belongs to
+the example. These papers are excluded from approved record counts and the disagreement screen.
+
+- [Badrick et al. (2017)](https://doi.org/10.1136/bmjdrc-2016-000369) examined smoking strata in Salford.
+- [Kowall et al. (2020)](https://doi.org/10.2147/dmso.s242553) estimated a BMI curve in two German cohorts.
+- [Zahir et al. (2019)](https://doi.org/10.1007/s00125-019-4830-4) compared BMI categories in AusDiab.
+- [Sperrin et al. (2016)](https://doi.org/10.1097/ede.0000000000000493) modelled collider bias.
+
+The [case file](data/cases/bmi.json) contains original summaries based on Europe PMC abstracts.
+Different contrasts, population definitions and follow-up times limit direct comparisons.
