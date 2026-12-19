@@ -1,0 +1,24 @@
+# OpenDAG TODO
+
+The next milestone is to help readers explain **why two papers give the same variable different roles** and trace each interpretation back to its source.
+
+## First — quick wins
+
+- [ ] Add a short legend beside the paper DAG explaining that a double border means other papers assign a different role or reverse an arrow. Include a keyboard-accessible way to select the variable.
+- [ ] Split the Network’s Quantum filter into **Multiple roles** and **Opposite arrows**. A variable can match both. Keep the existing option to see all Quantum Nodes.
+- [ ] Add a browser regression test using a fixed Physical activity fixture. Check that the record shows one DAG, **Explore Quantum Node** opens the variable and its direct neighbors, and Reset restores the full network.
+- [ ] Add a worked example to the [comparison guide](README.md#comparing-perspectives). Link to two records and show how each research question changes the role of Physical activity.
+
+## Next — compare the evidence
+
+- [ ] Let readers pick two papers in **Compare connections**. Show the study question, population, measurement timing, variable role and arrows side by side. Mark missing details as unknown.
+- [ ] Show the original variable label and supporting passage beside each role. Distinguish what the authors reported from AI suggestions and reviewer interpretations. Link each entry to its paper.
+- [ ] Audit version 1.0 records for roles inferred from adjustment alone. Preserve the original DAG and log each correction. Test that adjustment alone cannot create a second causal role.
+- [ ] Add a review action for incorrectly merged variables. Verify that splitting a merge recalculates affected paper counts and Quantum Node status without losing source references.
+- [ ] Test backup and restore across a Render redeploy using a disposable database. Verify that drafts, approved diagrams and pre-edit snapshots survive.
+
+## Later — explore alternative causal models
+
+- [ ] Let readers switch between paper-specific DAGs for the same variable. Keep opposite arrows in their respective diagrams and check each diagram for cycles.
+- [ ] Prototype a scenario slider in Network. Let readers assign hypothetical weights to two interpretations, inspect what changes and reset without editing the source records.
+- [ ] Before displaying a causal probability, define the event, study population, assumptions and validation method. Keep paper counts descriptive. One paper can contribute to multiple roles.
