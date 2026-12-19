@@ -529,11 +529,11 @@ function countUp(el) {
 }
 
 // Keep the paper DAG separate from the network across papers.
-let recordGraph, recordRequest = 0;
+let recordGraph, redrawNeighborhood, recordRequest = 0;
 const neighborhoodSize = new ResizeObserver(() => {
   if (!$("#r-quantum").hidden && $("#r-network").clientWidth &&
       ($("#r-network").clientWidth < 470) !== ($("#r-network").dataset.narrow === "true")) {
-    $("#r-focus [aria-pressed=true]")?.click();
+    redrawNeighborhood?.();
   }
 });
 neighborhoodSize.observe($("#r-network"));
@@ -567,10 +567,16 @@ function showComparison(data, record = null) {
   panel.hidden = false;
   $("#r-quantum h2").textContent = record ? "Quantum Nodes in this paper" : "Compare perspectives";
   $("#r-caption").textContent = (record ? "Dark arrows appear in this diagram. Gray arrows come from other diagrams. " : "All direct connections across papers, including filtered-out neighbors. ") + "Select an arrow to inspect its sources.";
-  const choices = data.nodes.map((n,i) =>
+  if (record) {
+    const jump = $("#r-quantum-jump");
+    jump.innerHTML = `<button class="mini secondary" aria-controls="r-quantum">Compare across papers ↓</button>
+      <span class="small muted">Double borders mark variables you can compare.</span>`;
+    jump.querySelector("button").onclick = () => panel.scrollIntoView({block:"start"});
+  }
+  const picker = $("#r-focus");
+  picker.hidden = data.nodes.length < 2;
+  picker.innerHTML = picker.hidden ? "" : data.nodes.map((n,i) =>
     `<button class="mini secondary" data-focus="${i}">${esc(n.label)}</button>`).join("");
-  if (record) $("#r-quantum-jump").innerHTML = "<b>Quantum Nodes</b> <span class=small>Double border in this diagram</span>" + choices;
-  $("#r-focus").innerHTML = choices;
   function focus(i) {
     const n = data.nodes[i];
     const paper = record && n.papers.find(p => p.id === record.id);
@@ -591,11 +597,11 @@ function showComparison(data, record = null) {
       <summary>${esc(l.source)} → ${esc(l.target)} (${l.n_papers})</summary>
       <ul class="net-papers">${arrowSources(l)}</ul></details>`).join("");
     if (!links.length) $("#r-sources").textContent = "No arrows recorded for this variable.";
-    drawNeighborhood(n, links, record?.id);
+    redrawNeighborhood = () => drawNeighborhood(n, links, record?.id);
+    redrawNeighborhood();
   }
-  for (const b of document.querySelectorAll("#r-quantum-jump [data-focus], #r-focus [data-focus]")) {
-    if (!record && !panel.contains(b)) continue;
-    b.onclick = e => { focus(+b.dataset.focus); if (e.isTrusted) panel.scrollIntoView({block:"start"}); };
+  for (const b of picker.querySelectorAll("[data-focus]")) {
+    b.onclick = () => focus(Number(b.dataset.focus));
   }
   focus(0);
 }
