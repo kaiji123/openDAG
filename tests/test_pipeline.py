@@ -597,6 +597,25 @@ def test_record_network_only_shows_local_multi_role_neighborhood(monkeypatch):
     assert result["links"][0]["paper_ids"] == ["one", "two"]
 
 
+def test_migration_tolerates_a_concurrent_first_connection(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "t.db")
+    winner = sqlite3.connect(path)
+    winner.executescript(db.SCHEMA)
+    db._migrate(winner)                       # the other thread got there first
+
+    class StaleView:                          # this thread read the schema before that happened
+        def __init__(self, c): self.c = c
+        def execute(self, sql, *a):
+            if sql.startswith("PRAGMA table_info"):
+                return iter([(0, "ip"), (1, "ts")])
+            return self.c.execute(sql, *a)
+        def commit(self): self.c.commit()
+
+    db._migrate(StaleView(sqlite3.connect(path)))   # must not raise "duplicate column name"
+    assert "kind" in {r[1] for r in winner.execute("PRAGMA table_info(runs)")}
+
+
 def test_adjustment_excerpt_is_not_causal_support():
     ex = Extraction.model_validate(EXTRACTION)
     text = "Age was not a confounder. We adjusted for age."
@@ -606,3 +625,195 @@ def test_adjustment_excerpt_is_not_causal_support():
     assert ex.nodes[2].role == "unknown"
     assert ex.nodes[2].adjusted
     assert not ex.edges
+
+
+def test_compare_two_papers_marks_unknowns_and_keeps_each_papers_arrows(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import export, main
+    monkeypatch.setattr(export, "_mapping", lambda: {})
+
+    def record(key, role, edges, **study):
+        nodes = [{"id": "pa", "label": "Physical activity level", "role": role, "adjusted": role == "confounder",
+                  "snippet": "active at baseline"},
+                 {"id": "e", "label": "Diet", "role": "exposure"}, {"id": "o", "label": "Mood", "role": "outcome"}]
+        return {"id": key, "status": "approved", "paper": {"title": key, "year": 2020},
+                "study": {"exposure": {"name": "Diet"}, "outcome": {"name": "Mood"}, "population": "Adults",
+                          "study_design": "cohort", **study},
+                "dag": {"nodes": nodes, "edges": [{"source": s, "target": t} for s, t in edges]}}
+
+    db.save_record(record("one", "confounder", [("pa", "e"), ("pa", "o"), ("e", "o")], follow_up="5 years"))
+    db.save_record(record("two", "exposure", [("o", "pa")], population="  ", follow_up="not reported"))
+    client = TestClient(main.app)
+    got = client.get("/api/compare", params={"variable": "Physical activity", "a": "one", "b": "two"}).json()
+    one, two = got["papers"]
+    assert [n["role"] for n in one["nodes"]] == ["confounder"] and one["nodes"][0]["adjusted"]
+    assert [n["role"] for n in two["nodes"]] == ["exposure"]
+    assert one["follow_up"] == "5 years" and two["follow_up"] is None and two["population"] is None
+    assert [(a["source"], a["target"], a["direction"]) for a in one["arrows"]] == [
+        ("Physical activity level", "Diet", "out"), ("Physical activity level", "Mood", "out")]
+    assert [(a["source"], a["direction"], a["origin"]) for a in two["arrows"]] == [("Mood", "in", "unknown")]
+    assert client.get("/api/compare", params={"variable": "X", "a": "one", "b": "one"}).status_code == 400
+    assert client.get("/api/compare", params={"variable": "X", "a": "one", "b": "nope"}).status_code == 404
+    missing = client.get("/api/compare", params={"variable": "Sleep", "a": "one", "b": "two"}).json()
+    assert not missing["papers"][0]["found"] and missing["papers"][0]["arrows"] == []
+
+
+def test_role_evidence_separates_paper_ai_and_reviewer(monkeypatch):
+    from app import export
+    monkeypatch.setattr(export, "_mapping", lambda: {})
+    before = [{"id": "pa", "label": "Physical activity", "role": "confounder", "adjusted": False, "snippet": "active"},
+              {"id": "age", "label": "Age", "role": "confounder", "adjusted": True, "snippet": "aged 40-70"}]
+    after = [dict(before[0], adjusted=True),                       # reviewer ticked "adjusted"
+             before[1],                                            # untouched: from the paper
+             {"id": "bmi", "label": "BMI", "role": "confounder"},  # added in review
+             {"id": "frailty", "label": "Frailty", "role": "confounder", "ai_suggested": True}]
+    rec = {"id": "r", "paper": {"title": "t"}, "review": {"by": "human"},
+           "original_dag": {"nodes": before, "edges": []}, "dag": {"nodes": after, "edges": []}}
+    assert [export.node_source(rec, n) for n in after] == ["review_edit", "paper", "review_edit", "ai_suggested"]
+    # A role the 1.0 audit changed is not a reviewer edit.
+    audited = {**rec, "dag": {"nodes": [dict(before[1], role="unknown")], "edges": []},
+               "role_audit": {"corrections": [{"node": "age", "from": "confounder", "to": "unknown"}]}}
+    assert export.node_source(audited, audited["dag"]["nodes"][0]) == "paper"
+    # Without a pre-edit snapshot nothing can be attributed to a reviewer.
+    assert export.node_source({**rec, "original_dag": None}, after[2]) == "paper"
+
+    paper = next(n for n in export.network([rec])["nodes"] if n["id"] == "Age")["papers"][0]
+    assert paper["reviewed_by"] == "human"
+    assert paper["evidence"] == [{"label": "Age", "role": "confounder", "snippet": "aged 40-70", "source": "paper"}]
+    frailty = next(n for n in export.network([rec])["nodes"] if n["id"] == "Frailty")["papers"][0]
+    assert frailty["evidence"][0]["source"] == "ai_suggested" and frailty["evidence"][0]["snippet"] is None
+
+
+def test_adjustment_alone_cannot_create_a_second_causal_role(monkeypatch):
+    import copy
+    from app import audit, export
+    monkeypatch.setattr(export, "_mapping", lambda: {})
+
+    def record(key, role, snippet, version="1.0", **extra):
+        node = {"id": "act", "label": "Activity", "role": role, "adjusted": role != "exposure", "snippet": snippet, **extra}
+        return {"id": key, "schema_version": version, "status": "approved", "paper": {"title": key},
+                "dag": {"nodes": [node, {"id": "y", "label": "Sleep", "role": "outcome"}],
+                        "edges": [{"source": "act", "target": "y"}]}}
+
+    def roles(records):
+        return next(n for n in export.network(records)["nodes"] if n["id"] == "Activity")["role_counts"]
+
+    exposure = record("one", "exposure", "activity measured at baseline")
+    adjusted_only = record("two", "confounder", "adjusted for Activity, age and sex")
+    original = copy.deepcopy(adjusted_only["dag"])
+    assert roles([exposure, adjusted_only]) == {"exposure": 1, "confounder": 1}   # the 1.0 artefact
+
+    fixes = audit.audit_roles(adjusted_only)
+    assert [(f["label"], f["from"], f["to"], f["reason"]) for f in fixes] == [
+        ("Activity", "confounder", "unknown", "adjustment only")]
+    assert roles([exposure, adjusted_only]) == {"exposure": 1, "unknown": 1}
+    assert adjusted_only["dag"]["nodes"][0]["adjusted"]                  # adjustment itself is kept
+    assert adjusted_only["role_audit"]["dag_before"] == original          # the original diagram is preserved
+    assert audit.audit_roles(adjusted_only) == []                         # running again changes nothing
+
+    # Kept: a passage that calls it a confounder, AI suggestions, and records already on schema 1.1.
+    for kept in (record("three", "confounder", "Activity was considered a confounder"),
+                 record("four", "confounder", "", ai_suggested=True),
+                 record("five", "confounder", "adjusted for Activity", version="1.1")):
+        assert audit.audit_roles(kept) == [] and "role_audit" not in kept
+        assert kept["dag"]["nodes"][0]["role"] == "confounder"
+    # A negated designation is not support.
+    assert audit.audit_roles(record("six", "confounder", "Activity was not a confounder"))
+
+
+def test_splitting_a_merge_recounts_papers_and_keeps_sources(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import canonical, config, export, main
+    monkeypatch.setattr(config, "ADMIN_TOKEN", "secret")
+
+    def record(key, label, role):
+        return {"id": key, "status": "approved", "paper": {"title": key},
+                "dag": {"nodes": [{"id": "pa", "label": label, "role": role},
+                                  {"id": "y", "label": "Mortality", "role": "outcome"}],
+                        "edges": [{"source": "pa", "target": "y", "origin": "extracted", "quote": "q " + key}]}}
+
+    for rec in (record("one", "Physical activity level", "exposure"), record("two", "Physical activity", "confounder")):
+        db.save_record(rec)
+
+    def state():
+        net = export.network(db.list_records("approved"))
+        nodes = {n["id"]: n for n in net["nodes"]}
+        sources = sorted((s["id"], s["source_label"]) for l in net["links"] for s in l["sources"])
+        return nodes, sources
+
+    nodes, sources_before = state()
+    merged = nodes["Physical activity"]   # the name rules merge both labels
+    assert merged["n_papers"] == 2 and set(merged["role_counts"]) == {"exposure", "confounder"}
+
+    client = TestClient(main.app)
+    body = {"label": "physical activity LEVEL", "canonical": "Physical activity level"}
+    assert client.post("/api/variables/split", json=body).status_code == 403
+    headers = {"x-admin-token": "secret"}
+    assert client.post("/api/variables/split", json={**body, "canonical": "x" * 41}, headers=headers).status_code == 400
+    assert client.post("/api/variables/split", json={**body, "label": "Sleep"}, headers=headers).status_code == 404
+    row = client.post("/api/variables/split", json=body, headers=headers).json()
+    assert row["previous"] == "Physical activity" and row["source"] == "review"
+
+    nodes, sources_after = state()
+    assert nodes["Physical activity"]["n_papers"] == 1 and nodes["Physical activity level"]["n_papers"] == 1
+    assert nodes["Physical activity"]["role_counts"] == {"confounder": 1}      # no longer multiple roles
+    assert nodes["Physical activity level"]["role_counts"] == {"exposure": 1}
+    assert sources_after == sources_before                                      # every arrow keeps its paper
+    assert canonical.lookup_all()[canonical.key("Physical activity level")]["source"] == "review"
+
+    # Splits survive a redeploy: exported with the dataset, imported into an empty table.
+    import json, tempfile, os
+    path = os.path.join(tempfile.mkdtemp(), "m.json")
+    canonical.export_mappings(path)
+    saved = [m for m in json.load(open(path)) if m.get("source") == "review"]
+    assert saved == [{"label": "Physical activity level", "canonical": "Physical activity level",
+                      "mesh": None, "mesh_id": None, "source": "review", "previous": "Physical activity"}]
+    db.conn().execute("DELETE FROM canonical"); db.conn().commit()
+    canonical.import_mappings(path)
+    assert canonical.lookup_all()[canonical.key("Physical activity level")]["source"] == "review"
+
+
+def test_backup_and_restore_survive_a_redeploy(tmp_path, monkeypatch):
+    """A Render redeploy, simulated with disposable databases: wipe the disk, start up, restore."""
+    import json
+    from fastapi.testclient import TestClient
+    from app import canonical, config, export, main
+    monkeypatch.setattr(config, "ADMIN_TOKEN", "secret")
+    admin = {"x-admin-token": "secret"}
+
+    def record(key, status, **extra):
+        return {"id": key, "status": status, "schema_version": "1.1", "paper": {"title": key, "pmcid": "PMC" + key},
+                "study": {}, "critique": {}, "dagitty": "dag {}",
+                "dag": {"nodes": [{"id": "x", "label": "Sleep", "role": "exposure"}], "edges": []}, **extra}
+
+    snapshot = {"nodes": [{"id": "x", "label": "Sleep", "role": "confounder"}], "edges": []}
+    db.save_record(record("1", "draft", original_dag=snapshot))
+    db.save_record(record("2", "approved", original_dag=snapshot))
+    db.save_record(record("3", "draft"))   # gets approved after the backup is taken
+    canonical.split("Sleep", "Sleep duration", "Sleep")
+
+    with TestClient(main.app) as client:
+        assert client.get("/api/admin/backup").status_code == 403
+        saved = client.get("/api/admin/backup", headers=admin).json()
+    assert {r["id"] for r in saved["records"]} == {"1", "2", "3"}
+    assert json.dumps(saved).count('"original_dag"') == 2
+
+    # What git keeps across the redeploy: the public dataset, approved records only, no snapshots.
+    later = record("3", "approved")
+    export.write_dataset([db.get_record("2"), later], out_dir=str(tmp_path / "repo"))
+    committed, real_import = str(tmp_path / "repo" / "opendag.jsonl"), export.import_dataset
+    monkeypatch.setattr(export, "import_dataset", lambda path=None: real_import(committed))
+
+    db.reset_for_tests(str(tmp_path / "after-redeploy.db"))   # the disk is wiped
+    with TestClient(main.app) as client:                       # startup re-imports the committed dataset
+        assert {r["id"] for r in db.list_records()} == {"2", "3"}
+        assert "original_dag" not in db.get_record("2")
+        assert client.post("/api/admin/restore", json=saved).status_code == 403
+        assert client.post("/api/admin/restore", json={"format": 99}, headers=admin).status_code == 400
+        result = client.post("/api/admin/restore", json=saved, headers=admin).json()
+
+    assert result["kept_newer_approval"] == ["3"]
+    assert db.get_record("1")["status"] == "draft" and db.get_record("1")["original_dag"] == snapshot
+    assert db.get_record("2")["status"] == "approved" and db.get_record("2")["original_dag"] == snapshot
+    assert db.get_record("3")["status"] == "approved"                     # not downgraded to the old draft
+    assert canonical.lookup_all()[canonical.key("Sleep")]["canonical"] == "Sleep duration"

@@ -33,8 +33,13 @@ SCHEMA = """
 def _migrate(c: sqlite3.Connection) -> None:
     cols = {r[1] for r in c.execute("PRAGMA table_info(runs)")}
     if "kind" not in cols:
-        c.execute("ALTER TABLE runs ADD COLUMN kind TEXT DEFAULT 'paper'")
-        c.commit()
+        try:
+            c.execute("ALTER TABLE runs ADD COLUMN kind TEXT DEFAULT 'paper'")
+            c.commit()
+        except sqlite3.OperationalError as e:
+            # Two threads opening their first connection can both see the old schema; one wins.
+            if "duplicate column" not in str(e):
+                raise
 
 
 def conn() -> sqlite3.Connection:

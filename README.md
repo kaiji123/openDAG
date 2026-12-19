@@ -177,7 +177,13 @@ See `.env.example`. Required: `NEBIUS_API_KEY`, `TAVILY_API_KEY`, `MODEL_FAST`, 
 ```bash
 pytest -q              # offline: models and Tavily mocked
 pytest -q -m network   # also hits the real Europe PMC API
+pytest -q -m browser   # only the frontend checks in headless Chromium
 ```
+
+The browser tests drive the record and Network pages against a frozen six-paper fixture
+(`tests/fixtures/physical_activity.jsonl`). They are skipped unless Playwright is installed:
+`pip install playwright==1.60.0 && playwright install chromium`. The page loads its graph libraries
+from public CDNs, so these tests need internet access.
 
 ### Seeding the dataset
 
@@ -250,6 +256,17 @@ docker run -p 8000:8000 --env-file .env -v opendag_data:/data opendag
 **Render (free tier).** Push to GitHub, then *New → Blueprint* and pick this repo (`render.yaml`).
 Set the secret env vars in the dashboard. The free tier's disk is ephemeral, so approved DAGs since the
 last deploy are lost on restart; run `scripts/export_dataset.py` and commit regularly, or add a disk.
+Drafts and pre-edit snapshots are not in the committed dataset. To keep them across a redeploy, take a
+full backup first and restore it once the new deploy is up (both need `ADMIN_TOKEN`):
+
+```bash
+ADMIN_TOKEN=... python -m scripts.backup download https://opendag.onrender.com backup.json
+# deploy, wait for /api/health
+ADMIN_TOKEN=... python -m scripts.backup restore  https://opendag.onrender.com backup.json
+```
+
+The restore never turns an approved record back into a draft. Backups are git-ignored because they can
+hold unreviewed drafts.
 
 **Fly.io (persistent volume).**
 
@@ -323,23 +340,74 @@ Nodes with `ai_suggested: true` came from the critique model, not the paper, eve
 
 ## Comparing perspectives
 
-In Network, select Quantum and then Compare connections for a variable. Include neighbors
-keeps direct connections visible when filtering. In a paper, select a double-bordered variable and
+In Network, select Quantum and then Compare connections for a variable. Multiple roles and
+Opposite arrows narrow the Quantum list to one reason; a variable can match both. Include neighbors
+keeps direct connections visible when filtering. In a paper, select a variable with a blue ring and
 choose **Explore Quantum Node** to open its direct neighbors in Network. The comparison uses the last
 saved diagram. Each row counts papers containing the indicated role or arrow direction.
 A paper can contribute to multiple rows. Color sectors show categories, not probabilities.
 A role change or a reversed arrow can reflect a different research question or time frame.
 
+Compare connections has four parts below the cross-paper neighborhood:
+
+- **Roles with their sources.** Each paper under a role shows the variable's name in that paper, the
+  supporting passage, and who stands behind the role: *Reported in the paper*, *AI suggestion* (and who
+  accepted it), or *Reviewer edit*. Reviewer edits are only detectable for records that kept a pre-edit
+  snapshot.
+- **Compare two papers.** Pick any two papers that use the variable to see their research question,
+  population, design, follow-up, the variable's role, its name and passage, and its arrows side by side.
+  Details a record does not contain show as *Unknown*, which is not a negative finding.
+- **Paper diagrams.** Step through each paper's own DAG with the variable ringed. Opposite arrows from
+  different papers are never drawn in one diagram, and each diagram is checked for cycles.
+- **Scenario.** A what-if slider between two interpretations re-weights the arrows each one carries.
+  The weights are the reader's assumption, not probabilities; nothing is saved, and Reset restores the
+  recorded view.
+
+A variable merged by mistake can be split in its Network panel (*Split a wrongly merged name*, needs
+the admin token). Papers keep their original names; counts, roles and Quantum Node status are
+recalculated, and the split is exported with `data/variable_mappings.json` by `scripts/export_dataset.py`.
+
+### Worked example: Physical activity
+
+Physical activity appears in six papers. Five treat it as a confounder (one of them only as an AI
+suggestion) and one as the exposure,
+so it is a Quantum Node with multiple roles. Two of those papers show why:
+
+| | [Ultra-processed food and depressive symptoms](https://opendag.onrender.com/#/record/2f50ed8247) | [Physical activity and mortality after breast cancer](https://opendag.onrender.com/#/record/2efbc1e830) |
+|---|---|---|
+| Research question | Does eating more ultra-processed food raise the risk of depressive symptoms? | Do more active breast cancer survivors live longer? |
+| Population | French adults, NutriNet-Santé cohort | Postmenopausal breast cancer survivors, California health plan |
+| Role of Physical activity | **Confounder**, adjusted for | **Exposure** |
+| Why | It can shape diet and mood, so it is held constant to isolate the effect of food | It is the effect the study measures |
+| Arrows | Physical activity → UPF proportion, Physical activity → depressive symptoms | Physical activity level → all-cause mortality; age, cancer stage, fatigue, depression history and others → Physical activity level |
+
+Neither paper is wrong. The role follows from the question each one asks. Physical activity is the
+cause under study in the second paper and a nuisance variable in the first.
+
+Two things to check before reading more into it:
+
+- **Look-alike arrows are not opposite arrows.** In the first paper, Physical activity points to
+  depressive symptoms. In the second, lifetime history of depression points to Physical activity.
+  These are different variables, so OpenDAG does not flag them as Opposite arrows. Whether they
+  measure the same thing is a judgement for the reader.
+- **Check where each arrow came from.** Both records use schema 1.0, and their arrows have no
+  recorded origin. Click an arrow on the record page: "Origin unrecorded" means OpenDAG may have
+  inferred it from an adjustment list rather than from a diagram in the paper.
+
 ## Limitations
 
 - Adjustment alone leaves the causal role unknown. Version 1.0 records retain their original
   roles and may include arrows generated from adjustment lists. Recheck these before reuse.
+  `python -m scripts.audit_roles` lists every 1.0 confounder role whose passage only shows adjustment
+  (dry run by default; `--apply` sets them to `unknown`, keeping the pre-audit diagram and a log of each
+  change in `role_audit`).
 - Select an arrow in a paper or the global network to inspect its sources. An `extracted` arrow
   has a matching excerpt, which cannot establish that the model interpreted it correctly.
   `reconstructed` marks the study question, `ai_suggested` a critique proposal, `review_edit`
   a review addition and `unknown` missing provenance. DAGitty carries structure only.
 - A first review save keeps the pre-edit DAG in SQLite as `original_dag`. Public JSONL includes
-  only the current diagram. This snapshot has the same lifetime as the database.
+  only the current diagram. This snapshot has the same lifetime as the database, unless you keep a
+  backup (`scripts/backup.py`, see Deployment).
 - AI-suggested confounders and bias risks can be wrong or generic; that's why approval requires a person to
   accept or reject each one.
 - The backdoor screen is a simple check, not a full adjustment-set analysis. Use DAGitty for that.

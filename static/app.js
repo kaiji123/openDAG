@@ -238,7 +238,10 @@ function drawGraph() {
       { selector: "node.mediator", style: { "background-color": "#efe6f6", "border-color": "#7b4fa0" } },
       { selector: "node.ai", style: { "border-style": "dashed", "border-color": "#d08a00", "border-width": 3, "background-color": "#fffaf0" } },
       { selector: "node.ai-accepted", style: { "border-color": "#d08a00", "border-width": 3 } },
-      { selector: "node.cross-paper", style: { "border-style":"double", "border-width":5 } },
+      // Cross-paper status gets its own ring outside the node, so the fill (role) and
+      // border (adjusted, AI-suggested) keep meaning what they mean in this paper.
+      { selector: "node.cross-paper", style: {
+          "outline-width": 3, "outline-offset": 3, "outline-color": "#5b8fd0", "outline-style": "solid" } },
       { selector: "edge", style: {
           width: 1.6, "line-color": "#a6b0b7", "target-arrow-color": "#a6b0b7",
           "target-arrow-shape": "triangle", "curve-style": "bezier", "arrow-scale": 1.1 } },
@@ -255,6 +258,20 @@ function drawGraph() {
   state.cy.on("tap", "edge", (ev) => select({ type: "edge", source: ev.target.data("source"), target: ev.target.data("target") }));
   state.cy.on("tap", (ev) => { if (ev.target === state.cy) select(null); });
   fillEdgeSelects(nodes);
+  fillVariablePicker();
+}
+
+// Who stands behind a role: the paper (with its passage), an AI suggestion, or a reviewer's edit.
+const SOURCE_LABEL = {paper: "Reported in the paper", ai_suggested: "AI suggestion", review_edit: "Reviewer edit"};
+function sourceTag(source, reviewedBy) {
+  let text = SOURCE_LABEL[source] || "Source unrecorded";
+  if (source === "ai_suggested" && reviewedBy) text += reviewedBy === "ai" ? ", accepted by Nemotron Super" : ", accepted by a reviewer";
+  return `<span class="src src-${esc(source)}">${esc(text)}</span>`;
+}
+function evidenceFor(paper, role) {
+  return (paper.evidence || []).filter(e => !role || e.role === role).map(e => `<div class="evidence">
+    <span class="ev-label">“${esc(e.label)}”</span> ${sourceTag(e.source, paper.reviewed_by)}
+    ${e.snippet ? `<q>${esc(e.snippet)}</q>` : e.source === "paper" ? '<span class="unknown">No passage recorded</span>' : ""}</div>`).join("");
 }
 
 function arrowEvidence(edge) {
@@ -294,6 +311,7 @@ function selectNetLink(link) {
 
 function select(sel) {
   state.selected = sel;
+  $("#var-pick").value = sel?.type === "node" ? sel.id : "";
   const editable = isEditable(state.rec);
   $("#delete-selected").disabled = !sel || !editable;
   $("#toggle-adjusted").disabled = !sel || sel.type !== "node" || !editable;
@@ -317,7 +335,13 @@ function selectNode(id) {
     <dt>Role</dt><dd>${esc(n.role.replace("_", " "))}</dd>
     <dt>Adjusted</dt><dd>${n.adjusted ? "yes" : "no"}</dd>
     <dt>Source</dt><dd>${n.ai_suggested ? '<span class="tag">AI-suggested</span>' : "Study diagram"}</dd></dl>`;
-  if (n.adjusted && n.role === "confounder" && state.rec.schema_version === "1.0")
+  if (state.comparisons?.has(id)) html += '<p><span class="tag quantum">Quantum Node</span></p>';
+  const fix = state.rec.role_audit?.corrections.find((c) => c.node === id);
+  if (fix && n.role === fix.to)
+    html += `<p class="small audit-note">Role changed from <b>${esc(fix.from)}</b> to <b>${esc(fix.to)}</b> in a data audit:
+      the recorded passage ${fix.adjusted ? "only shows that the authors adjusted for it" : "does not call it a confounder"}.
+      Adjusting for a variable does not say what causal role it plays.</p>`;
+  else if (n.adjusted && n.role === "confounder" && state.rec.schema_version === "1.0" && !state.rec.role_audit)
     html += '<p class="small">Older diagrams may label adjusted variables as confounders by default. Check the original paper.</p>';
   if (n.snippet) html += `<p class="small"><b>Recorded snippet:</b> “${esc(n.snippet)}”</p>`;
   if (s) {
@@ -337,6 +361,26 @@ function selectNode(id) {
   $("#node-detail").hidden = false;
   $(".side-scroll").scrollTo({ top: 0, behavior: "smooth" });
 }
+
+// Keyboard route into the graph: Cytoscape draws on a canvas, so a native select lists the same variables.
+function fillVariablePicker() {
+  const picker = $("#var-pick");
+  const nodes = state.cy ? state.cy.nodes().map((n) => state.rec.dag.nodes.find((x) => x.id === n.id())).filter(Boolean) : [];
+  const quantum = nodes.filter((n) => state.comparisons?.has(n.id));
+  const option = (n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`;
+  picker.innerHTML = `<option value="">Choose a variable…</option>` +
+    (quantum.length ? `<optgroup label="Quantum Nodes">${quantum.map(option).join("")}</optgroup>` +
+      `<optgroup label="Other variables">${nodes.filter((n) => !quantum.includes(n)).map(option).join("")}</optgroup>`
+      : nodes.map(option).join(""));
+  picker.value = state.selected?.type === "node" ? state.selected.id : "";
+}
+$("#var-pick").onchange = (ev) => {
+  const id = ev.target.value;
+  state.cy.elements(":selected").unselect();
+  if (!id) return select(null);
+  state.cy.getElementById(id).select();
+  selectNode(id);
+};
 
 function fillEdgeSelects(nodes) {
   const opts = nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`).join("");
@@ -515,6 +559,7 @@ function renderRecord({ entrance = false } = {}) {
   $("#ai-review-note").hidden = reviewedBy(r) !== "ai";
   $("#edit-msg").textContent = "";
   state.comparisons = new Map();
+  $("#legend-quantum").hidden = true;
   renderSuggestions();
   drawGraph();
   select(null);
@@ -562,6 +607,8 @@ async function loadRecordNetwork(record) {
         state.cy.getElementById(id).addClass("cross-paper");
       }
     }
+    $("#legend-quantum").hidden = !state.comparisons.size;
+    fillVariablePicker();
     if (state.selected?.type === "node" && state.comparisons.has(state.selected.id))
       selectNode(state.selected.id);
   } catch (e) {
@@ -578,7 +625,8 @@ function showComparison(n) {
     ${items.map(item => `<details class="role-row">
       <summary><strong>${item.papers.length} of ${n.n_papers}</strong>${esc(item.name)}
       <span class="role-track"><span style="background:${item.color};width:${100*item.papers.length/n.n_papers}%"></span></span></summary>
-      <ul class="net-papers">${item.papers.map(p=>`<li><a href="#/record/${encodeURIComponent(p.id)}">${esc(p.title)}</a>${p.ai ? " · AI suggestion" : ""}</li>`).join("")}</ul>
+      <ul class="net-papers">${item.papers.map(p=>`<li><a href="#/record/${encodeURIComponent(p.id)}">${esc(p.title)}</a>${
+        item.role ? evidenceFor(p, item.role) : p.ai ? " · AI suggestion" : ""}</li>`).join("")}</ul>
     </details>`).join("")}
     <p class="small muted">Older diagrams may infer confounding from adjustment alone.</p>`;
   $("#r-sources").innerHTML = links.map((l) => `<details>
@@ -587,6 +635,245 @@ function showComparison(n) {
   if (!links.length) $("#r-sources").textContent = "No arrows recorded for this variable.";
   redrawNeighborhood = () => drawNeighborhood(n, links);
   redrawNeighborhood();
+  showPair(n, items);
+  showPaperDags(n);
+  showScenario(n, items, links);
+}
+
+// ---- Scenario: a reader's what-if weighting of two interpretations. Never saved, never a probability. ----
+let scenario = null;   // {weightOf(link) -> 0..1} while active; null means "as recorded"
+function showScenario(node, items, links) {
+  const box = $("#r-scenario");
+  scenario = null;
+  scenarioLinks = links;
+  box.hidden = items.length < 2;
+  if (box.hidden) return;
+  const options = items.map((item, i) => `<option value="${i}">${esc(item.name)} (${item.papers.length})</option>`).join("");
+  $("#sc-a").innerHTML = options;
+  $("#sc-b").innerHTML = options;
+  $("#sc-a").value = "0";
+  $("#sc-b").value = "1";
+  const slider = $("#sc-weight");
+  const update = () => {
+    const A = items[+$("#sc-a").value], B = items[+$("#sc-b").value];
+    const wB = +slider.value / 100, wA = 1 - wB;
+    const inA = new Set(A.papers.map(p => p.id)), inB = new Set(B.papers.map(p => p.id));
+    const groupOf = (l) => {
+      const a = l.paper_ids.some(id => inA.has(id)), b = l.paper_ids.some(id => inB.has(id));
+      return a && b ? "both" : a ? "a" : b ? "b" : "neither";
+    };
+    const weight = {a: wA, b: wB, both: Math.max(wA, wB), neither: 1};
+    $("#sc-a-weight").textContent = `${A.name} ${Math.round(wA * 100)}`;
+    $("#sc-b-weight").textContent = `${Math.round(wB * 100)} ${B.name}`;
+    slider.setAttribute("aria-valuetext", `${A.name} ${Math.round(wA * 100)}, ${B.name} ${Math.round(wB * 100)}`);
+    if (A === B) {
+      $("#sc-readout").textContent = "Choose two different interpretations.";
+      $("#sc-changes").innerHTML = "";
+      scenario = null;
+      applyScenario();
+      return;
+    }
+    scenario = { weightOf: (l) => weight[groupOf(l)] };
+    const groups = {a: [], b: [], both: [], neither: []};
+    links.forEach(l => groups[groupOf(l)].push(l));
+    const lean = Math.abs(wA - wB) < 0.01 ? "Both readings weighted equally."
+      : `Leaning towards <b>${esc((wA > wB ? A : B).name)}</b>.`;
+    $("#sc-readout").innerHTML = `${lean} ${A.papers.length} ${A.papers.length === 1 ? "paper reads" : "papers read"} it as ${esc(A.name)},
+      ${B.papers.length} as ${esc(B.name)}; a paper can be in both.`;
+    const row = (key, title) => groups[key].length ? `<details class="role-row"><summary><strong>${groups[key].length}</strong>${title}
+        <span class="role-track" aria-hidden="true"><span style="width:${100 * weight[key]}%;background:#5b8fd0"></span></span>
+        <small>your weight: ${Math.round(100 * weight[key])}</small></summary>
+        <ul class="net-papers">${groups[key].map(l => `<li>${esc(l.source)} → ${esc(l.target)}</li>`).join("")}</ul></details>` : "";
+    $("#sc-changes").innerHTML =
+      row("a", `arrows only ${esc(A.name)} papers draw`) + row("b", `arrows only ${esc(B.name)} papers draw`) +
+      row("both", "arrows both draw") + row("neither", "arrows from papers with neither reading (unchanged)");
+    applyScenario();
+  };
+  const asRecorded = () => {   // 50/50 with the default pair, arrows drawn as the papers recorded them
+    slider.value = 50; $("#sc-a").value = "0"; $("#sc-b").value = "1";
+    update();
+    scenario = null;
+    applyScenario();
+  };
+  slider.oninput = update;
+  $("#sc-a").onchange = $("#sc-b").onchange = update;
+  $("#sc-reset").onclick = asRecorded;
+  asRecorded();
+}
+
+let scenarioLinks = [];
+function applyScenario() {
+  if (!recordGraph) return;
+  recordGraph.edges().forEach(e => {
+    const link = scenarioLinks[e.data("index")];
+    if (!scenario || !link) { e.removeStyle("width opacity"); return; }
+    const w = scenario.weightOf(link);
+    e.style({ width: 0.6 + 4.4 * w, opacity: 0.12 + 0.88 * w });
+  });
+}
+
+// ---- One paper's own DAG at a time (Network › Compare perspectives) ----
+const recordCache = new Map();
+async function fetchRecord(id) {
+  if (!recordCache.has(id)) recordCache.set(id, api(`/api/records/${encodeURIComponent(id)}`).catch((e) => { recordCache.delete(id); throw e; }));
+  return recordCache.get(id);
+}
+
+// Returns the ids along one directed cycle, or null if the diagram is acyclic.
+function findCycle(nodes, edges) {
+  const next = new Map(nodes.map((n) => [n.id, []]));
+  edges.forEach((e) => next.get(e.source)?.push(e.target));
+  const mark = new Map(), path = [];
+  const visit = (v) => {
+    mark.set(v, 1); path.push(v);
+    for (const w of next.get(v) || []) {
+      if (mark.get(w) === 1) return [...path.slice(path.indexOf(w)), w];
+      if (!mark.get(w)) { const c = visit(w); if (c) return c; }
+    }
+    path.pop(); mark.set(v, 2);
+    return null;
+  };
+  for (const n of nodes) if (!mark.get(n.id)) { const c = visit(n.id); if (c) return c; }
+  return null;
+}
+
+let paperDag, paperDagRequest = 0;
+function showPaperDags(node) {
+  recordCache.clear();   // a draft may have been edited since the last comparison
+  const papers = [...node.papers].sort((x, y) => (y.year || 0) - (x.year || 0) || x.title.localeCompare(y.title));
+  const pick = $("#dag-pick");
+  pick.innerHTML = papers.map((p) => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title.length > 70 ? p.title.slice(0, 69) + "…" : p.title)}</option>`).join("");
+  const go = (step) => { pick.selectedIndex = (pick.selectedIndex + step + papers.length) % papers.length; drawPaperDag(node, papers[pick.selectedIndex]); };
+  pick.onchange = () => go(0);
+  $("#dag-prev").onclick = () => go(-1);
+  $("#dag-next").onclick = () => go(1);
+  $("#dag-prev").disabled = $("#dag-next").disabled = papers.length < 2;
+  go(0);
+}
+
+async function drawPaperDag(variable, paper) {
+  const request = ++paperDagRequest;
+  const check = $("#dag-check");
+  check.textContent = "Loading diagram…";
+  let rec;
+  try { rec = await fetchRecord(paper.id); } catch (e) { if (request === paperDagRequest) check.textContent = e.message; return; }
+  if (request !== paperDagRequest) return;
+  const rejected = new Set((rec.critique?.missing_confounders || []).filter((m) => m.status === "rejected").map((m) => slug(m.label)));
+  const nodes = rec.dag.nodes.filter((n) => !(n.ai_suggested && rejected.has(n.id)));
+  const ids = new Set(nodes.map((n) => n.id));
+  const edges = rec.dag.edges.filter((e) => ids.has(e.source) && ids.has(e.target));
+  const focus = new Set(paper.node_ids);
+  const cycle = findCycle(nodes, edges);
+  const label = (id) => nodes.find((n) => n.id === id)?.label || id;
+  const roles = nodes.filter((n) => focus.has(n.id)).map((n) => n.role.replaceAll("_", " "));
+  check.innerHTML = `${esc(variable.label)} is <b>${esc(roles.join(" and ") || "absent")}</b> in this paper ·
+    <a href="#/record/${encodeURIComponent(rec.id)}">open the paper</a> · ` + (cycle
+    ? `<span class="cycle-bad">Cycle found: ${cycle.map((id) => esc(label(id))).join(" → ")}</span>`
+    : `<span class="cycle-ok">Checked: no cycles</span>`);
+  paperDag?.destroy();
+  const box = $("#r-dag");
+  paperDag = cytoscape({
+    container: box,
+    elements: [
+      ...nodes.map((n) => ({ data: { id: n.id, label: n.label }, classes: [n.role, n.adjusted ? "adjusted" : "", n.ai_suggested ? "ai" : "", focus.has(n.id) ? "focus" : ""].join(" ") })),
+      ...edges.map((e, i) => ({ data: { id: `pe${i}`, source: e.source, target: e.target },
+        classes: [e.ai_suggested ? "ai" : "", focus.has(e.source) || focus.has(e.target) ? "touch" : ""].join(" ") })),
+    ],
+    userZoomingEnabled: false, autoungrabify: true,
+    style: [
+      { selector: "node", style: { label: "data(label)", "text-wrap": "wrap", "text-max-width": 110, "font-size": 10, "text-valign": "center",
+          shape: "round-rectangle", width: "label", height: "label", padding: 8, "background-color": "#fff", "border-width": 1.5, "border-color": "#9aa7b1", color: "#1d2327" } },
+      { selector: "node.exposure", style: { "background-color": "#1b8a6b", "border-color": "#1b8a6b", color: "#fff" } },
+      { selector: "node.outcome", style: { "background-color": "#c4462f", "border-color": "#c4462f", color: "#fff" } },
+      { selector: "node.adjusted", style: { shape: "rectangle", "background-color": "#2f5d8a", "border-color": "#1b3a59", color: "#fff" } },
+      { selector: "node.ai", style: { "border-style": "dashed", "border-color": "#d08a00", "background-color": "#fffaf0", color: "#1d2327" } },
+      { selector: "node.focus", style: { "outline-width": 3, "outline-offset": 3, "outline-color": "#5b8fd0", "font-weight": 700 } },
+      { selector: "edge", style: { width: 1.2, "line-color": "#c9d1d7", "target-arrow-color": "#c9d1d7", "target-arrow-shape": "triangle", "curve-style": "bezier" } },
+      { selector: "edge.touch", style: { width: 2.4, "line-color": "#5b8fd0", "target-arrow-color": "#5b8fd0" } },
+      { selector: "edge.ai", style: { "line-style": "dashed" } },
+    ],
+    layout: epiLayout(nodes, box) || { name: "breadthfirst", directed: true, padding: 12 },
+  });
+}
+
+// Two papers side by side for one variable. Defaults to two that disagree, so the difference shows first.
+let pairRequest = 0;
+function showPair(node, items) {
+  const papers = [...node.papers].sort((x, y) => (y.year || 0) - (x.year || 0) || x.title.localeCompare(y.title));
+  $("#r-pair").hidden = papers.length < 2;
+  if (papers.length < 2) return;
+  const a = items[0]?.papers[0] || papers[0];
+  const b = items.slice(1).flatMap(i => i.papers).find(p => p.id !== a.id) || papers.find(p => p.id !== a.id);
+  const options = papers.map(p => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title.length > 70 ? p.title.slice(0, 69) + "…" : p.title)} (${esc(p.roles.join(", ").replaceAll("_", " "))})</option>`).join("");
+  $("#pair-a").innerHTML = options;
+  $("#pair-b").innerHTML = options;
+  $("#pair-a").value = a.id;
+  $("#pair-b").value = b.id;
+  $("#pair-a").onchange = $("#pair-b").onchange = () => loadPair(node);
+  loadPair(node);
+}
+
+const ORIGIN_SHORT = {extracted: "paper excerpt", ai_suggested: "AI suggestion", review_edit: "added in review",
+                      reconstructed: "study question", unknown: "origin unrecorded"};
+async function loadPair(node) {
+  const a = $("#pair-a").value, b = $("#pair-b").value, request = ++pairRequest;
+  const box = $("#pair-table");
+  if (a === b) { box.innerHTML = `<p class="small muted">Choose two different papers.</p>`; return; }
+  box.setAttribute("aria-busy", "true");
+  try {
+    const data = await api(`/api/compare?variable=${encodeURIComponent(node.id)}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+    if (request !== pairRequest) return;
+    box.innerHTML = pairTable(data);
+  } catch (e) {
+    if (request === pairRequest) box.innerHTML = `<p class="small">Couldn't load the comparison: ${esc(e.message)}</p>`;
+  } finally {
+    if (request === pairRequest) box.removeAttribute("aria-busy");
+  }
+}
+
+function pairTable({variable, papers}) {
+  const unknown = '<span class="unknown">Unknown</span>';
+  const val = v => v == null ? unknown : esc(v);
+  const role = p => !p.found ? `<span class="unknown">Not in this paper's diagram</span>` : p.nodes.map(n =>
+    `<b>${esc(n.role.replaceAll("_", " "))}</b>${n.adjusted ? " · adjusted for" : ""} ${sourceTag(n.source, p.reviewed_by)}`).join("<br>");
+  const labels = p => !p.found ? unknown : p.nodes.map(n => `“${esc(n.label)}”`).join("<br>");
+  const passage = p => {
+    const quotes = p.nodes.filter(n => n.snippet);
+    return quotes.length ? quotes.map(n => `“${esc(n.snippet)}”`).join("<br>") : unknown;
+  };
+  const origin = o => esc(ORIGIN_SHORT[o] || o.replaceAll("_", " "));
+  const arrows = p => {
+    if (!p.arrows.length) return p.found ? `<span class="muted">None recorded</span>` : unknown;
+    // Name the variable once per group; state the origin once when every arrow shares it.
+    const origins = new Set(p.arrows.map(x => x.origin));
+    const same = origins.size === 1;
+    const group = (dir, title) => {
+      const list = p.arrows.filter(x => x.direction === dir);
+      return list.length ? `<div class="pair-dir">${title} (${list.length})</div><ul class="pair-arrows">${list.map(x =>
+        `<li>${esc(dir === "in" ? x.source : x.target)}${same ? "" : ` <small class="muted">${origin(x.origin)}</small>`}</li>`).join("")}</ul>` : "";
+    };
+    const name = esc(p.nodes[0]?.label || variable);
+    return group("in", `Into ${name}`) + group("out", `From ${name}`) +
+      (same ? `<small class="muted">All arrows: ${origin([...origins][0])}</small>` : "");
+  };
+  const rows = [
+    ["Paper", p => `<a href="#/record/${encodeURIComponent(p.id)}">${esc(p.title)}</a> <small class="muted">${val(p.year)}${p.status === "draft" ? " · draft" : ""}</small>`],
+    ["Research question", p => `${val(p.exposure)} → ${val(p.outcome)}`],
+    ["Population", p => val(p.population)],
+    ["Design", p => val(p.design)],
+    ["Timing", p => p.follow_up == null ? unknown : `Follow-up: ${esc(p.follow_up)}`],
+    [`Role of ${esc(variable)}`, role],
+    ["Label in the paper", labels],
+    ["Supporting passage", passage],
+    ["Arrows", arrows],
+  ];
+  const older = papers.some(p => p.schema_version === "1.0");
+  return `<div class="pair-scroll"><table class="pair-table">
+    <thead><tr><th scope="col"><span class="sr-only">Detail</span></th><th scope="col">Paper A</th><th scope="col">Paper B</th></tr></thead>
+    <tbody>${rows.map(([name, cell]) => `<tr><th scope="row">${name}</th>${papers.map((p, i) => `<td data-paper="${"AB"[i]}">${cell(p)}</td>`).join("")}</tr>`).join("")}</tbody>
+  </table></div>
+  <p class="small muted">“Unknown” means the record does not say; it is not a negative finding.
+    ${older ? "Schema 1.0 records may have inferred some roles and arrows from adjustment lists, so check the paper." : ""}</p>`;
 }
 
 function drawNeighborhood(node, links, page = 0) {
@@ -631,6 +918,7 @@ function drawNeighborhood(node, links, page = 0) {
         {selector:"edge:selected",style:{"line-color":"#b36416","target-arrow-color":"#b36416",width:5}}
     ]
   });
+  applyScenario();
   recordGraph.on("tap","edge", e => {
     const row = document.querySelectorAll("#r-sources details")[e.target.data("index")];
     row.open = true;
@@ -949,7 +1237,7 @@ function knownRoles(node) {
 function nodePerspectives(node, links) {
   const roles = knownRoles(node);
   const items = roles.length > 1 ? roles.map(role => ({
-    name: role.replaceAll("_", " "), color: NET_COLORS[role] || NET_COLORS.other,
+    name: role.replaceAll("_", " "), role, color: NET_COLORS[role] || NET_COLORS.other,
     papers: node.papers.filter(p => p.roles.includes(role)).map(p => ({...p, ai: p.ai_roles.includes(role)}))
   })) : [];
   for (const l of links) {
@@ -1074,6 +1362,21 @@ function setNodeKind(kind) {
   filterNetwork();
 }
 
+// A variable can be in both "roles" and "reverse"; "quantum" is either.
+const NODE_KINDS = {
+  all: () => true,
+  quantum: (n) => n.quantum,
+  roles: (n) => n.multiRole,
+  reverse: (n) => n.hasReverse,
+  regular: (n) => !n.quantum,
+};
+function countNodeKinds() {
+  for (const b of netFilters.querySelectorAll("[data-kind]")) {
+    const count = b.querySelector(".kind-n");
+    if (count) count.textContent = `(${net.data.nodes.filter(NODE_KINDS[b.dataset.kind]).length})`;
+  }
+}
+
 function filterNetwork() {
   if (!net.graph || !net.data) return;
   const kind = $('#net-filters [aria-pressed="true"]').dataset.kind;
@@ -1081,7 +1384,7 @@ function filterNetwork() {
   const query = $("#net-search").value.trim().toLowerCase();
   const matches = net.data.nodes.filter(n =>
     (!net.focusId || n.id === net.focusId) &&
-    (kind === "all" || n.quantum === (kind === "quantum")) &&
+    NODE_KINDS[kind](n) &&
     (!role || n.role_counts[role]) &&
     (!query || net.focusId || [n.label, ...n.aliases, n.mesh].some(s => s?.toLowerCase().includes(query))));
   const ids = new Set(matches.map(n => n.id));
@@ -1148,8 +1451,10 @@ async function loadNetwork(focus = "") {
   for (const n of data.nodes) {
     n.perspectives = nodePerspectives(n, reversed);
     n.hasReverse = reversed.some(l => l.source === n.id || l.target === n.id);
-    n.quantum = n.hasReverse || knownRoles(n).length > 1;
+    n.multiRole = knownRoles(n).length > 1;
+    n.quantum = n.hasReverse || n.multiRole;
   }
+  countNodeKinds();
   const el = $("#net3d");
   await loadScript("https://unpkg.com/3d-force-graph@1.80.0/dist/3d-force-graph.min.js");
   if (!net.graph) {
@@ -1253,8 +1558,7 @@ function selectNetNode(node) {
         ${suggested ? `<small>AI suggested this role in ${suggested} ${suggested === 1 ? "diagram" : "diagrams"}</small>` : ""}
       </summary>
       <ul class="net-papers">${papers.map(p => `<li><a href="#/record/${encodeURIComponent(p.id)}">${esc(p.title || p.id)}</a>
-        ${p.ai_roles.includes(role) ? '<span class="net-role ai">AI suggestion</span>' : ""}
-        ${p.adjusted ? '<span class="net-role">Adjusted</span>' : ""}</li>`).join("")}</ul>
+        ${p.adjusted ? '<span class="net-role">Adjusted</span>' : ""}${evidenceFor(p, role)}</li>`).join("")}</ul>
     </details>`;
   }).join("");
   $(".net-side").scrollTop = 0;
@@ -1271,11 +1575,55 @@ function selectNetNode(node) {
       ${sources || "<p>No connected arrows.</p>"}</details>
     ${node.mesh ? `<p class="small">MeSH: <a href="https://meshb.nlm.nih.gov/record/ui?ui=${esc(node.mesh_id)}" target="_blank" rel="noopener">${esc(node.mesh)}</a> <span class="muted">(${esc(node.mesh_id)})</span></p>` : ""}
     ${node.aliases.length > 1 ? `<p class="small"><b>Merged names</b> <span class="tag">${node.merged_by === "nemotron" ? "by Nemotron Nano" : "by name rules"}</span><br>
-      ${node.aliases.map((a) => `<span class="alias">${esc(a)}</span>`).join(" ")}</p>` : ""}`;
+      ${node.aliases.map((a) => `<span class="alias">${esc(a)}</span>`).join(" ")}</p>
+      <details class="split-merge"><summary>Split a wrongly merged name</summary>
+        <form id="split-form" class="split-form">
+          <label>Name in the papers <select id="split-label">${[...new Map(node.aliases.map(a => [a.trim().toLowerCase(), a])).values()]
+            .map(a => `<option>${esc(a)}</option>`).join("")}</select></label>
+          <label>Move it to the variable <input id="split-name" maxlength="40" required></label>
+          <label>Admin token <input id="split-token" type="password" autocomplete="off" required></label>
+          <button type="submit" class="mini">Split</button>
+          <p class="small muted">Papers keep their original names. Counts, roles and Quantum Node status are recalculated.</p>
+        </form></details>` : ""}`;
+  wireSplit(node);
   showPerspectives(node);
   if (window.matchMedia("(max-width: 900px)").matches)
     $(node.quantum ? "#net3d" : ".net-side").scrollIntoView({block: "nearest"});
   $("#net-back").onclick = () => { net.selected = null; net.neighbours.clear(); refreshNetStyles(); showNetOverview(); fitCore(800); };
+}
+
+// Reviewer action: move one original name out of a wrong merge. Needs the admin token.
+function wireSplit(node) {
+  const form = $("#split-form");
+  if (!form) return;
+  const name = $("#split-name"), label = $("#split-label"), token = $("#split-token");
+  const suggest = () => {   // the server stores names in sentence case without parentheses
+    const clean = label.value.replace(/\s*\(.*?\)/g, "").trim().slice(0, 40);
+    name.value = clean.charAt(0).toUpperCase() + clean.slice(1);
+  };
+  label.onchange = suggest;
+  suggest();
+  token.value = sessionStorage.getItem("opendag-admin") || "";
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const row = await api("/api/variables/split", { method: "POST", headers: {
+        "Content-Type": "application/json", "X-Admin-Token": token.value }, body: JSON.stringify({ label: label.value, canonical: name.value }) });
+      sessionStorage.setItem("opendag-admin", token.value);
+      await loadNetwork(net.focusId);
+      const moved = net.graph.graphData().nodes.find(n => n.id === row.canonical);
+      if (moved) selectNetNode(moved);
+      $("#net-detail").insertAdjacentHTML("afterbegin", `<p class="small split-done" role="status">Moved “${esc(row.label)}”
+        from ${esc(row.previous)} to ${esc(row.canonical)}.</p>`);
+    } catch (err) {
+      form.querySelector(".split-error")?.remove();
+      form.insertAdjacentHTML("beforeend", `<p class="small split-error" role="alert">${esc(err.message)}</p>`);
+    } finally {
+      button.disabled = false;
+    }
+  };
 }
 
 function showNetOverview() {

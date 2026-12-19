@@ -6,7 +6,7 @@ from pathlib import Path
 
 PUBLIC_KEYS = [
     "id", "schema_version", "status", "created_at", "approved_at", "paper", "study",
-    "dag", "dagitty", "open_backdoors", "critique", "models", "review",
+    "dag", "dagitty", "open_backdoors", "critique", "models", "review", "role_audit",
 ]
 
 
@@ -210,12 +210,35 @@ def canonical_for(label: str, role: str, table: dict, rules=None) -> str:
     return (rules or canonical_variable)(label, role)
 
 
+def node_source(record: dict, node: dict) -> str:
+    """Who stands behind a variable's role: the paper, an AI suggestion, or a reviewer's edit.
+
+    "paper" means the extraction found it in the paper (its snippet is the supporting passage).
+    A node a reviewer added, relabelled, re-roled or re-adjusted counts as "review_edit"; this needs
+    the pre-edit snapshot (original_dag), so records without one fall back to "paper".
+    """
+    if node.get("ai_suggested"):
+        return "ai_suggested"
+    original = record.get("original_dag")
+    if original:
+        before = next((n for n in original.get("nodes", []) if n.get("id") == node.get("id")), None)
+        # A role the data audit changed is the audit's doing, not a reviewer's.
+        audited = {c["node"]: c for c in (record.get("role_audit") or {}).get("corrections", [])}
+        fix = audited.get(node.get("id"))
+        role = lambda n: fix["to"] if fix and n is before and n.get("role") == fix["from"] else n.get("role")
+        key = lambda n: (n.get("label"), role(n), bool(n.get("adjusted")))
+        if before is None or key(before) != key(node):
+            return "review_edit"
+    return "paper"
+
+
 def network(records) -> dict:
     """Variables merged across papers, and the causal links papers assume between them."""
     table = _mapping()
     nodes, links = {}, {}
     for r in records:
         ref = {"id": r["id"], "title": r["paper"].get("title", ""), "year": r["paper"].get("year")}
+        reviewed_by = (r.get("review") or {}).get("by")
         by_id, labels = {}, {}
         for n in r["dag"]["nodes"]:
             raw = n.get("label") or n.get("id")
@@ -233,7 +256,10 @@ def network(records) -> dict:
             role = n.get("role", "other")
             paper = node["papers"].setdefault(r["id"], {
                 **ref, "role": role, "roles": [], "node_ids": [], "ai_roles": [], "adjusted": False, "ai_suggested": False,
+                "reviewed_by": reviewed_by, "evidence": [],
             })
+            paper["evidence"].append({"label": raw, "role": role, "snippet": _known(n.get("snippet")),
+                                      "source": node_source(r, n)})
             # Several aliases can resolve to one concept in the same paper.
             paper["node_ids"].append(n["id"])
             if role not in paper["roles"]:
@@ -279,6 +305,51 @@ def network(records) -> dict:
                  for v in links.values()]
     out_nodes.sort(key=lambda n: -n["n_papers"])
     return {"n_papers": len(records), "nodes": out_nodes, "links": out_links}
+
+
+def _known(value):
+    """None for anything a reader should see as "unknown" rather than as an empty answer."""
+    if isinstance(value, str):
+        value = value.strip()
+        return value if value and value.lower() not in ("n/a", "na", "not reported", "unknown") else None
+    return value if value not in (None, [], {}) else None
+
+
+def paper_perspective(variable: str, record: dict, table=None) -> dict:
+    """How one paper treats one merged variable: its question, setting, the role and the arrows.
+
+    Missing details stay None so the reader sees "unknown" instead of a guess.
+    """
+    table = _mapping() if table is None else table
+    paper, study = record["paper"], record.get("study") or {}
+    nodes = record["dag"]["nodes"]
+    label = {n["id"]: n.get("label") or n["id"] for n in nodes}
+    mine = [n for n in nodes if canonical_for(label[n["id"]], n.get("role", "other"), table) == variable]
+    ids = {n["id"] for n in mine}
+    arrows = []
+    for e in record["dag"]["edges"]:
+        if e["source"] not in label or e["target"] not in label or (e["source"] in ids) == (e["target"] in ids):
+            continue
+        arrows.append({"source": label[e["source"]], "target": label[e["target"]],
+                       "direction": "out" if e["source"] in ids else "in",
+                       "origin": "ai_suggested" if e.get("ai_suggested") else e.get("origin") or "unknown"})
+    arrows.sort(key=lambda a: (a["direction"], a["source"].lower(), a["target"].lower()))
+    effect = study.get("reported_effect") or {}
+    return {
+        "id": record["id"], "status": record.get("status"), "schema_version": record.get("schema_version"),
+        "title": paper.get("title") or record["id"], "year": _known(paper.get("year")),
+        "exposure": _known((study.get("exposure") or {}).get("name")),
+        "outcome": _known((study.get("outcome") or {}).get("name")),
+        "design": _known(study.get("study_design")), "population": _known(study.get("population")),
+        "follow_up": _known(study.get("follow_up")), "sample_size": _known(study.get("sample_size")),
+        "effect": _known(" ".join(str(x) for x in (effect.get("measure"), effect.get("value")) if x)),
+        "found": bool(mine),
+        "reviewed_by": (record.get("review") or {}).get("by"),
+        "nodes": [{"label": label[n["id"]], "role": n.get("role") or "unknown", "adjusted": bool(n.get("adjusted")),
+                   "ai_suggested": bool(n.get("ai_suggested")), "snippet": _known(n.get("snippet")),
+                   "source": node_source(record, n)} for n in mine],
+        "arrows": arrows,
+    }
 
 
 def record_network(record, approved):

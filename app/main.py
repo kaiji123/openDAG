@@ -1,6 +1,7 @@
 """FastAPI app: JSON API + the single-page frontend in /static."""
 from __future__ import annotations
 
+import hmac
 import json
 import threading
 import time
@@ -14,7 +15,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ask, budget, canonical, config, db, export, monitor, pipeline
+from . import ask, backup, budget, canonical, config, db, export, monitor, pipeline
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -150,6 +151,63 @@ def get_record(rec_id: str):
 @app.get("/api/records/{rec_id}/network")
 def record_network(rec_id: str):
     return export.record_network(_record(rec_id), db.list_records("approved"))
+
+
+@app.get("/api/compare")
+def compare(variable: str, a: str, b: str):
+    """Two papers side by side for one merged variable (Network › Compare connections)."""
+    if a == b:
+        raise HTTPException(400, "Choose two different papers.")
+    table = export._mapping()
+    return {"variable": variable,
+            "papers": [export.paper_perspective(variable, _record(rec_id), table) for rec_id in (a, b)]}
+
+
+class Split(BaseModel):
+    label: str
+    canonical: str
+
+
+def _require_admin(request: Request, action: str) -> None:
+    given = request.headers.get("x-admin-token") or ""
+    if not config.ADMIN_TOKEN or not hmac.compare_digest(given.encode(), config.ADMIN_TOKEN.encode()):
+        raise HTTPException(403, f"{action} needs the admin token.")
+
+
+@app.get("/api/admin/backup")
+def make_backup(request: Request):
+    """Every record in full (drafts and pre-edit snapshots too) and the name mappings."""
+    _require_admin(request, "Downloading a backup")
+    return backup.make()
+
+
+@app.post("/api/admin/restore")
+async def restore_backup(request: Request):
+    _require_admin(request, "Restoring a backup")
+    try:
+        data = await request.json()
+    except ValueError:
+        raise HTTPException(400, "The backup is not valid JSON.")
+    try:
+        return backup.restore(data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/variables/split")
+def split_variable(body: Split, request: Request):
+    """Reviewer action: move one original label out of a wrongly merged variable."""
+    _require_admin(request, "Splitting a merge changes the shared dataset, so it")
+    k = canonical.key(body.label)
+    used = next(((n.get("label"), n.get("role", "other")) for r in db.list_records() for n in r["dag"]["nodes"]
+                 if canonical.key(n.get("label") or "") == k), None)
+    if not used:
+        raise HTTPException(404, "No paper uses that variable name.")
+    previous = export.canonical_for(used[0], used[1], export._mapping())
+    try:
+        return canonical.split(used[0], body.canonical, previous)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.put("/api/records/{rec_id}")

@@ -58,6 +58,18 @@ def validate(nodes: List[Node], edges: List[Edge]) -> Tuple[List[Node], List[Edg
     return clean_nodes, clean_edges, issues
 
 
+def confounder_supported(label: str, quote: str) -> bool:
+    """A passage supports a confounder role only if it names the variable and calls it a confounder.
+
+    An adjustment list ("adjusted for age, sex, ...") is not enough: adjusting for a variable is a
+    modelling choice, not a causal claim.
+    """
+    quote = quote or ""
+    return bool(re.search(r"(?<!\w)" + re.escape(label or "") + r"(?!\w)", quote, re.I)
+                and not re.search(r"\b(?:not|never|no)\b", quote, re.I)
+                and re.search(r"\bconfounders?\b", quote, re.I))
+
+
 def ground_extraction(ex: Extraction, paper_text: str) -> List[str]:
     """Check text presence only. Reviewers still need to check the interpretation."""
     text = " ".join(paper_text.split())
@@ -65,10 +77,7 @@ def ground_extraction(ex: Extraction, paper_text: str) -> List[str]:
     for n in ex.nodes:
         n.ai_suggested = False
         if n.role == "confounder":
-            quote = n.snippet
-            if not (quote in text and re.search(r"(?<!\w)" + re.escape(n.label) + r"(?!\w)", quote, re.I)
-                    and not re.search(r"\b(?:not|never|no)\b", quote, re.I)
-                    and re.search(r"\bconfounders?\b", quote, re.I)):
+            if not (n.snippet in text and confounder_supported(n.label, n.snippet)):
                 n.role = "unknown"
                 issues.append(f"{n.label}: confounder designation not confirmed. Review role.")
     kept = []

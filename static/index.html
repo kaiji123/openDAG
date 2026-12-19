@@ -75,13 +75,18 @@
             <span><i class="sw unadjusted"></i>Not adjusted for</span>
             <span><i class="sw mediator"></i>Mediator</span>
             <span><i class="sw ai"></i>Suggested by AI (dashed)</span>
+            <span id="legend-quantum" hidden><i class="sw quantum"></i>Quantum Node: different role or arrow direction in other papers (blue ring)</span>
           </div>
           <div class="legend-group">
             <span class="legend-title">Arrows</span>
             <span><i class="ln main"></i>Main effect studied</span>
             <span><i class="ln"></i>Assumed cause → effect</span>
             <span><i class="ln ai"></i>Suggested by AI</span>
-            <span class="muted">Click a variable or arrow for its source.</span>
+          </div>
+          <div class="legend-group">
+            <label class="legend-title" for="var-pick">Select</label>
+            <select id="var-pick" aria-describedby="var-pick-hint"></select>
+            <span class="muted" id="var-pick-hint">or click a variable or arrow for its source.</span>
           </div>
         </div>
 
@@ -238,8 +243,13 @@
     <form id="net-filters" class="row" role="search" aria-label="Network variables">
       <div role="group" aria-label="Node type">
         <button type="button" data-kind="all" aria-pressed="true">All</button>
-        <button type="button" data-kind="quantum" aria-pressed="false">Quantum</button>
-        <button type="button" data-kind="regular" aria-pressed="false">Regular</button>
+        <button type="button" data-kind="quantum" aria-pressed="false"
+          title="Variables with more than one causal role, opposite arrows, or both">Quantum <span class="kind-n"></span></button>
+        <button type="button" data-kind="roles" aria-pressed="false"
+          title="Papers give this variable more than one causal role">Multiple roles <span class="kind-n"></span></button>
+        <button type="button" data-kind="reverse" aria-pressed="false"
+          title="Papers draw arrows in both directions between this variable and another">Opposite arrows <span class="kind-n"></span></button>
+        <button type="button" data-kind="regular" aria-pressed="false">Regular <span class="kind-n"></span></button>
       </div>
       <input id="net-search" type="search" aria-label="Search variables and aliases" placeholder="Search variables or aliases">
       <select id="net-role" aria-label="Causal role">
@@ -286,6 +296,43 @@
         </div>
         <div id="r-roles"></div>
       </div>
+      <section id="r-scenario" aria-labelledby="r-scenario-title" hidden>
+        <h3 id="r-scenario-title">Scenario <span class="tag">what-if</span></h3>
+        <p class="small muted">Give two interpretations hypothetical weights and watch which arrows above each one
+          carries. Weights are your assumption, not probabilities, and nothing is saved.</p>
+        <div class="scenario-pick row">
+          <label class="pair-pick">Interpretation A <select id="sc-a"></select></label>
+          <label class="pair-pick">Interpretation B <select id="sc-b"></select></label>
+        </div>
+        <div class="scenario-row">
+          <span id="sc-a-weight" class="sc-weight"></span>
+          <input type="range" id="sc-weight" min="0" max="100" step="5" value="50" aria-describedby="sc-readout">
+          <span id="sc-b-weight" class="sc-weight"></span>
+        </div>
+        <p id="sc-readout" class="small" aria-live="polite"></p>
+        <div id="sc-changes"></div>
+        <button type="button" class="secondary mini" id="sc-reset">Reset</button>
+      </section>
+      <section id="r-pair" aria-labelledby="r-pair-title">
+        <h3 id="r-pair-title">Compare two papers</h3>
+        <div class="row">
+          <label class="pair-pick">Paper A <select id="pair-a"></select></label>
+          <label class="pair-pick">Paper B <select id="pair-b"></select></label>
+        </div>
+        <div id="pair-table" aria-live="polite"></div>
+      </section>
+      <section id="r-dags" aria-labelledby="r-dags-title">
+        <h3 id="r-dags-title">Paper diagrams</h3>
+        <p class="small muted">One paper at a time. Each diagram keeps only that paper's arrows, so opposite
+          directions from different papers are never drawn together.</p>
+        <div class="row dag-nav">
+          <button type="button" class="secondary mini" id="dag-prev" aria-label="Previous paper">←</button>
+          <select id="dag-pick" aria-label="Paper"></select>
+          <button type="button" class="secondary mini" id="dag-next" aria-label="Next paper">→</button>
+        </div>
+        <p id="dag-check" class="small" role="status"></p>
+        <div id="r-dag"></div>
+      </section>
       <div id="r-sources" aria-live="polite"></div>
     </section>
   </section>

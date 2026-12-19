@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 import time
 from typing import Dict, Iterable, List, Optional, Tuple
 
@@ -89,13 +90,18 @@ def _ensure_table() -> None:
                mesh TEXT, source TEXT, created_at REAL)"""
     )
     cols = {r[1] for r in db.conn().execute("PRAGMA table_info(canonical)")}
-    if "mesh_id" not in cols:
-        db.conn().execute("ALTER TABLE canonical ADD COLUMN mesh_id TEXT")
+    for col in ("mesh_id", "previous"):
+        if col not in cols:
+            try:
+                db.conn().execute(f"ALTER TABLE canonical ADD COLUMN {col} TEXT")
+            except sqlite3.OperationalError as e:   # another thread added it first
+                if "duplicate column" not in str(e):
+                    raise
 
 
 def lookup_all() -> Dict[str, dict]:
     _ensure_table()
-    rows = db.conn().execute("SELECT raw_key, raw_label, canonical, mesh, mesh_id, source FROM canonical").fetchall()
+    rows = db.conn().execute("SELECT raw_key, raw_label, canonical, mesh, mesh_id, source, previous FROM canonical").fetchall()
     return {r["raw_key"]: dict(r) for r in rows}
 
 
@@ -103,10 +109,27 @@ def _save(rows: List[dict]) -> None:
     _ensure_table()
     with db._lock:
         db.conn().executemany(
-            "INSERT OR REPLACE INTO canonical (raw_key, raw_label, canonical, mesh, mesh_id, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [(key(r["label"]), r["label"], r["canonical"], r.get("mesh"), r.get("mesh_id"), "nemotron", time.time()) for r in rows],
+            "INSERT OR REPLACE INTO canonical (raw_key, raw_label, canonical, mesh, mesh_id, source, previous, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [(key(r["label"]), r["label"], r["canonical"], r.get("mesh"), r.get("mesh_id"),
+              r.get("source") or "nemotron", r.get("previous"), time.time()) for r in rows],
         )
         db.conn().commit()
+
+
+def split(label: str, name: str, previous: str) -> dict:
+    """A reviewer moves one original label out of a wrong merge, into a variable of its own (or another one).
+
+    Stored as a mapping with source "review", which wins over both Nemotron's mapping and the name rules;
+    Nemotron never remaps a label that already has a row. Records are untouched: they keep their original
+    labels, so paper counts, roles and arrow sources are recalculated from them on the next request.
+    """
+    clean = _clean_name(name)
+    if not clean:
+        raise ValueError("Give a short variable name (up to 40 characters, no parentheses).")
+    row = {"label": label.strip(), "canonical": clean, "source": "review", "previous": previous}
+    _save([row])
+    return row
 
 
 def _clean_name(name: str) -> Optional[str]:
@@ -159,8 +182,12 @@ def export_mappings(path: str = "data/variable_mappings.json") -> int:
     from pathlib import Path
 
     rows = sorted(lookup_all().values(), key=lambda r: r["raw_key"])
-    out = [{"label": r["raw_label"], "canonical": r["canonical"], "mesh": r.get("mesh"),
-            "mesh_id": r.get("mesh_id")} for r in rows]
+    out = []
+    for r in rows:
+        row = {"label": r["raw_label"], "canonical": r["canonical"], "mesh": r.get("mesh"), "mesh_id": r.get("mesh_id")}
+        if r.get("source") == "review":   # keep reviewer splits, and what they undid, across deploys
+            row.update(source="review", previous=r.get("previous"))
+        out.append(row)
     Path(path).write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     return len(out)
 
@@ -172,8 +199,8 @@ def import_mappings(path: str = "data/variable_mappings.json") -> int:
     p = Path(path)
     if not p.exists() or lookup_all():
         return 0
-    rows = [{"label": m["label"], "canonical": m["canonical"], "mesh": m.get("mesh"), "mesh_id": m.get("mesh_id")}
-            for m in json.loads(p.read_text())]
+    rows = [{"label": m["label"], "canonical": m["canonical"], "mesh": m.get("mesh"), "mesh_id": m.get("mesh_id"),
+             "source": m.get("source"), "previous": m.get("previous")} for m in json.loads(p.read_text())]
     _save(rows)
     return len(rows)
 
