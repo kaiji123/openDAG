@@ -506,3 +506,31 @@ def test_unhandled_error_is_reported_not_leaked(monkeypatch):
     r = TestClient(main.app, raise_server_exceptions=False).get("/api/dataset")
     assert r.status_code == 500 and "exploded" not in r.text
     assert box == ["Unexpected error in GET /api/dataset"]
+
+
+def test_quantum_node_sources_and_roles(monkeypatch):
+    from app import export
+    monkeypatch.setattr(export, "_mapping", lambda: {})
+
+    def record(key, a, b):
+        return {"id": key, "paper": {"title": key}, "dag": {
+            "nodes": [{"id": "a", "label": a, "role": "exposure"},
+                      {"id": "b", "label": b, "role": "outcome"}],
+            "edges": [{"source": "a", "target": "b"}]}}
+
+    first = record("one", "X", "Y")
+    first["dag"]["nodes"].extend([
+        {"id": "c", "label": "X", "role": "confounder", "ai_suggested": True},
+        {"id": "d", "label": "X", "role": "exposure"}])
+    first["dag"]["edges"][0]["ai_suggested"] = True
+    assert not export.network([first])["links"][0]["has_reverse"]
+    result = export.network([first, record("two", "Y", "X")])
+    x = next(n for n in result["nodes"] if n["id"] == "X")
+    assert x["role_counts"] == {"exposure": 1, "confounder": 1, "outcome": 1}
+    assert x["n_papers"] == 2
+    assert x["papers"][0]["ai_suggested"]
+    assert x["papers"][0]["ai_roles"] == ["confounder"]
+    assert result["links"][0]["ai_paper_ids"] == ["one"]
+    assert all(link["has_reverse"] for link in result["links"])
+    assert {link["source"]: link["paper_ids"] for link in result["links"]} == {
+        "X": ["one"], "Y": ["two"]}

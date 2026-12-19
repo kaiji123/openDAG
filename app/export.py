@@ -221,7 +221,7 @@ def network(records) -> dict:
             raw = n.get("label") or n.get("id")
             name = canonical_for(raw, n.get("role", "other"), table)
             by_id[n["id"]] = name
-            node = nodes.setdefault(name, {"id": name, "papers": {}, "roles": {}, "adjusted": 0, "ai": 0,
+            node = nodes.setdefault(name, {"id": name, "papers": {}, "roles": {}, "adjusted": 0, "all_ai": True,
                                            "aliases": set(), "mesh": None, "mesh_id": None, "by_model": False})
             node["aliases"].add(raw)
             hit = table.get(_re.sub(r"\s+", " ", raw.strip().lower()))
@@ -229,18 +229,28 @@ def network(records) -> dict:
                 node["by_model"] = True
                 if hit.get("mesh") and not node["mesh"]:
                     node["mesh"], node["mesh_id"] = hit["mesh"], hit.get("mesh_id")
-            role = "ai" if n.get("ai_suggested") else n.get("role", "other")
-            if r["id"] not in node["papers"]:
-                node["papers"][r["id"]] = {**ref, "role": role, "adjusted": bool(n.get("adjusted"))}
+            role = n.get("role", "other")
+            paper = node["papers"].setdefault(r["id"], {
+                **ref, "role": role, "roles": [], "ai_roles": [], "adjusted": False, "ai_suggested": False,
+            })
+            # Several aliases can resolve to one concept in the same paper.
+            if role not in paper["roles"]:
+                paper["roles"].append(role)
                 node["roles"][role] = node["roles"].get(role, 0) + 1
-                node["adjusted"] += bool(n.get("adjusted"))
-                node["ai"] += bool(n.get("ai_suggested"))
+            if n.get("ai_suggested") and role not in paper["ai_roles"]:
+                paper["ai_roles"].append(role)
+            paper["adjusted"] |= bool(n.get("adjusted"))
+            paper["ai_suggested"] |= bool(n.get("ai_suggested"))
+            node["adjusted"] += bool(n.get("adjusted"))
+            node["all_ai"] &= bool(n.get("ai_suggested"))
         for e in r["dag"]["edges"]:
             s, t = by_id.get(e["source"]), by_id.get(e["target"])
             if not s or not t or s == t:
                 continue
-            link = links.setdefault((s, t), {"source": s, "target": t, "papers": set(), "ai_only": True})
+            link = links.setdefault((s, t), {"source": s, "target": t, "papers": set(), "ai_papers": set(), "ai_only": True})
             link["papers"].add(r["id"])
+            if e.get("ai_suggested"):
+                link["ai_papers"].add(r["id"])
             link["ai_only"] = link["ai_only"] and bool(e.get("ai_suggested"))
 
     def main_role(n):
@@ -250,15 +260,17 @@ def network(records) -> dict:
                 return role
         if n["adjusted"]:
             return "confounder"
-        if roles.get("ai") and len(roles) == 1:
+        if n["all_ai"]:
             return "ai"
         return max(roles, key=roles.get)
 
-    out_nodes = [{"id": k, "label": k, "group": main_role(v), "n_papers": len(v["papers"]),
+    out_nodes = [{"id": k, "label": k, "group": main_role(v), "role_counts": v["roles"], "n_papers": len(v["papers"]),
                   "papers": list(v["papers"].values()), "aliases": sorted(v["aliases"], key=str.lower),
                   "mesh": v["mesh"], "mesh_id": v["mesh_id"], "merged_by": "nemotron" if v["by_model"] else "rules"}
                  for k, v in nodes.items()]
-    out_links = [{"source": v["source"], "target": v["target"], "n_papers": len(v["papers"]), "ai": v["ai_only"]}
+    out_links = [{"source": v["source"], "target": v["target"], "n_papers": len(v["papers"]), "ai": v["ai_only"],
+                  "paper_ids": sorted(v["papers"]), "ai_paper_ids": sorted(v["ai_papers"]),
+                  "has_reverse": (v["target"], v["source"]) in links}
                  for v in links.values()]
     out_nodes.sort(key=lambda n: -n["n_papers"])
     return {"n_papers": len(records), "nodes": out_nodes, "links": out_links}

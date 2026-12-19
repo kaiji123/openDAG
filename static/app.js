@@ -843,6 +843,7 @@ async function loadNetwork() {
         }
         return l.ai ? "rgba(240,185,70,0.75)" : "rgba(190,205,220,0.6)";
       })
+      .linkCurvature((l) => l.has_reverse ? 0.22 : 0)
       .linkWidth((l) => Math.min(2.2, 0.35 + l.n_papers * 0.35))
       .linkOpacity(0.9)
       .linkDirectionalArrowLength(3.5)
@@ -894,13 +895,29 @@ function selectNetNode(node) {
   const dist = 170, r = 1 + dist / Math.hypot(node.x || 1, node.y || 1, node.z || 1);   // far enough to see its links
   net.graph.cameraPosition({ x: node.x * r, y: node.y * r, z: node.z * r }, node, 900);
   const roleLabel = { exposure: "exposure", outcome: "outcome", confounder: "confounder", mediator: "mediator", ai: "AI-suggested", other: "other", collider: "collider", effect_modifier: "effect modifier" };
+  const titles = new Map(node.papers.map(p => [p.id, p.title || p.id]));
+  const links = net.data.links.filter(l => l.source === node.id || l.target === node.id)
+    .sort((a, b) => Number(b.has_reverse) - Number(a.has_reverse) || b.n_papers - a.n_papers);
+  const sources = links.map(l => `<details>
+    <summary>${esc(l.source)} → ${esc(l.target)} (${l.n_papers})${l.has_reverse ? " · both directions" : ""}</summary>
+    <ul class="net-papers">${l.paper_ids.map(id =>
+      `<li><a href="#/record/${encodeURIComponent(id)}">${esc(titles.get(id) || id)}</a>${l.ai_paper_ids.includes(id) ? " · AI-suggested" : ""}</li>`).join("")}</ul>
+    </details>`).join("");
   $("#net-detail").innerHTML = `<h3>${esc(node.label)}</h3>
     <p class="small">In <b>${node.n_papers}</b> of ${net.data.n_papers} papers · linked to ${net.neighbours.size} other variables</p>
     ${node.mesh ? `<p class="small">MeSH: <a href="https://meshb.nlm.nih.gov/record/ui?ui=${esc(node.mesh_id)}" target="_blank" rel="noopener">${esc(node.mesh)}</a> <span class="muted">(${esc(node.mesh_id)})</span></p>` : ""}
     ${node.aliases.length > 1 ? `<p class="small"><b>Merged names</b> <span class="tag">${node.merged_by === "nemotron" ? "by Nemotron Nano" : "by name rules"}</span><br>
       ${node.aliases.map((a) => `<span class="alias">${esc(a)}</span>`).join(" ")}</p>` : ""}
+    <h4>Quantum Node</h4>
+    <p>${Object.entries(node.role_counts).map(([role, count]) =>
+      `${esc(roleLabel[role] || role)}: <b>${count}</b>`).join(" · ")}</p>
+    <p class="small">Paper counts by role, not probabilities. One paper can contribute several roles.</p>
+    <h4>Arrow sources</h4>
+    ${links.some(l => l.has_reverse) ? '<p class="small">Both directions appear. Compare study questions and timing before concluding that papers disagree.</p>' : ""}
+    ${sources || "<p>No connected arrows.</p>"}
+    <h4>Roles by paper</h4>
     <ul class="net-papers">${node.papers.map((p) => `<li><a href="#/record/${esc(p.id)}">${esc(p.title.length > 80 ? p.title.slice(0, 79) + "…" : p.title)}</a>
-      <span class="net-role ${esc(p.role)}">${esc(roleLabel[p.role] || p.role)}${p.adjusted ? ", adjusted" : ""}</span></li>`).join("")}</ul>
+      <span class="net-role ${esc(p.role)}">${esc(p.roles.map(r => (roleLabel[r] || r) + (p.ai_roles.includes(r) ? " (AI-suggested)" : "")).join(", "))}${p.adjusted ? ", adjusted" : ""}</span></li>`).join("")}</ul>
     <button class="mini secondary" id="net-back">← All variables</button>`;
   $("#net-back").onclick = () => { net.selected = null; net.neighbours.clear(); refreshNetStyles(); showNetOverview(); fitCore(800); };
 }
