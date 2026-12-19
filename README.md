@@ -324,8 +324,8 @@ Nodes with `ai_suggested: true` came from the critique model, not the paper, eve
 ## Comparing perspectives
 
 In Network, select Quantum and then Compare connections for a variable. Include neighbors
-keeps direct connections visible when filtering. In a paper, select **Compare across papers** above
-the diagram to compare that record with approved records. The comparison uses the last
+keeps direct connections visible when filtering. In a paper, select a double-bordered variable and
+choose **Explore Quantum Node** to open its direct neighbors in Network. The comparison uses the last
 saved diagram. Each row counts papers containing the indicated role or arrow direction.
 A paper can contribute to multiple rows. Color sectors show categories, not probabilities.
 A role change or a reversed arrow can reflect a different research question or time frame.

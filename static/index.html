@@ -63,7 +63,6 @@
 
     <div id="keyfacts" class="keyfacts"></div>
 
-    <div id="r-quantum-jump" class="row" hidden></div>
     <div class="record-grid">
       <div class="graph-col">
         <div id="cy"></div>
@@ -137,21 +136,6 @@
         </div>
       </aside>
     </div>
-
-    <div id="paper-comparison"></div>
-    <section class="panel" id="r-quantum" hidden aria-label="Compare Quantum Nodes">
-      <h2>Quantum Nodes in this paper</h2>
-      <div id="r-focus" class="row"></div>
-      <div class="record-grid">
-        <div class="graph-col">
-          <div id="r-network-pages" class="row" hidden></div>
-          <div id="r-network"></div>
-          <p id="r-caption" class="small muted">Dark arrows appear in this diagram. Gray arrows come from other diagrams. Select an arrow to inspect its sources.</p>
-        </div>
-        <div id="r-roles"></div>
-      </div>
-      <div id="r-sources" aria-live="polite"></div>
-    </section>
 
     <!-- Reference panels: two balanced columns across the full width -->
     <div class="record-lower">
@@ -292,7 +276,18 @@
         <div id="net-detail"></div>
       </aside>
     </div>
-    <div id="network-comparison"></div>
+    <section class="panel" id="r-quantum" hidden aria-label="Compare Quantum Nodes">
+      <h2>Compare perspectives</h2>
+      <div class="record-grid">
+        <div class="graph-col">
+          <div id="r-network-pages" class="row" hidden></div>
+          <div id="r-network"></div>
+          <p id="r-caption" class="small muted">All direct connections across papers, including filtered-out neighbors. Select an arrow to inspect its sources.</p>
+        </div>
+        <div id="r-roles"></div>
+      </div>
+      <div id="r-sources" aria-live="polite"></div>
+    </section>
   </section>
 
   <!-- ABOUT -->

@@ -368,8 +368,7 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
   #net-filters [data-kind] { flex:1; }
 }
 #r-network { height:440px; background:#f7f9fb; border-radius:8px; }
-#r-quantum [aria-pressed=true] { background:var(--accent); color:white; }
-#r-quantum button, #r-quantum-jump button { white-space:normal; overflow-wrap:anywhere; }
+#r-quantum button { white-space:normal; overflow-wrap:anywhere; }
 #r-sources { max-height:220px; overflow:auto; }
 #r-sources summary { cursor:pointer; padding:.35rem; font-size:.88rem; }
 .record-grid > * { min-width:0; }
