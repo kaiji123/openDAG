@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import comparison
+
 PUBLIC_KEYS = [
     "id", "schema_version", "status", "created_at", "approved_at", "paper", "study",
     "dag", "dagitty", "open_backdoors", "critique", "models", "review", "role_audit",
@@ -303,6 +305,7 @@ def network(records) -> dict:
                   "paper_ids": sorted(v["papers"]), "ai_paper_ids": sorted(v["ai_papers"]),
                   "has_reverse": (v["target"], v["source"]) in links}
                  for v in links.values()]
+    comparison.annotate(records, out_nodes, out_links)
     out_nodes.sort(key=lambda n: -n["n_papers"])
     return {"n_papers": len(records), "nodes": out_nodes, "links": out_links}
 
@@ -332,6 +335,7 @@ def paper_perspective(variable: str, record: dict, table=None) -> dict:
             continue
         arrows.append({"source": label[e["source"]], "target": label[e["target"]],
                        "direction": "out" if e["source"] in ids else "in",
+                       "quote": e.get("quote") if e.get("origin") == "extracted" and not e.get("ai_suggested") else None,
                        "origin": "ai_suggested" if e.get("ai_suggested") else e.get("origin") or "unknown"})
     arrows.sort(key=lambda a: (a["direction"], a["source"].lower(), a["target"].lower()))
     effect = study.get("reported_effect") or {}

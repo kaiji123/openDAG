@@ -344,8 +344,9 @@ Nodes with `ai_suggested: true` came from the critique model, not the paper, eve
 ## Comparing perspectives
 
 In Network, select Quantum and then Compare connections for a variable. Multiple roles and
-Opposite arrows narrow the Quantum list to one reason; a variable can match both. Include neighbors
-keeps direct connections visible when filtering. In a paper, select a variable with a blue ring and
+Opposite arrows narrow the Quantum list to one reason. A variable can match both.
+**Isolate** keeps only matches. **Highlight** dims other variables in the full graph.
+**Neighborhood** adds direct neighbors and the arrows connecting them to matches. In a paper, select a variable with a blue ring and
 choose **Explore Quantum Node** to open its direct neighbors in Network. The comparison uses the last
 saved diagram. Each row counts papers containing the indicated role or arrow direction.
 A paper can contribute to multiple rows. Color sectors show categories, not probabilities.
@@ -420,3 +421,14 @@ Two things to check before reading more into it:
 ## Licence
 
 Code: [MIT](LICENSE). Dataset (`data/`): [CC BY 4.0](DATA_LICENSE).
+
+### Screening potential disagreements
+
+The **Potential disagreement** filter looks for approved papers with the same recorded exposure,
+outcome, definitions, population, design and follow-up after case and whitespace normalization.
+It flags different named roles (confounder, mediator or collider) with supporting snippets, or
+opposing extracted arrows with quotations. Drafts, repeated paper identifiers, review edits,
+unquoted arrows and AI suggestions cannot create a flag. Open **Compare connections** to check the
+papers, their context and **View both diagrams**. Missing metadata or differences in wording can
+hide comparable studies. A shared description can also conceal important differences. Always
+verify comparability, direction and timing before drawing a scientific conclusion.

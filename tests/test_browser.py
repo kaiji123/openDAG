@@ -175,6 +175,14 @@ def test_compare_two_papers_side_by_side(server, browser):
     role_row = table.locator("tr", has=page.locator("th", has_text=f"Role of {VARIABLE}"))
     roles = sorted(role_row.locator("td b").all_inner_texts())
     assert roles == ["confounder", "exposure"], roles
+    expect(page.locator(".pair-context")).to_contain_text("The studies differ")
+    page.click("#pair-graphs summary")
+    for side in ("a", "b"):
+        expect(page.locator(f"#pair-graph-{side} canvas").first).to_be_visible()
+        expect(page.locator(f"#pair-check-{side}")).to_contain_text("no cycles")
+    expect(page.locator("#r-dags")).to_be_hidden()
+    page.click("#pair-graphs summary")
+    expect(page.locator("#r-dags")).to_be_visible()
     expect(role_row.locator(".src")).to_have_count(2)   # each role says who stands behind it
     expect(table.locator("tr", has=page.locator("th", has_text="Research question")).locator("td")).to_have_count(2)
 
@@ -280,3 +288,33 @@ def test_scenario_reweights_arrows_and_resets_without_saving(server, browser):
     expect(page.locator("#sc-weight")).to_have_value("50")
     assert page.evaluate(styled) == as_recorded
     assert writes == []   # nothing was saved
+
+
+def test_network_display_modes(server, browser):
+    page = new_page(browser, viewport={"width": 1280, "height": 850})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{server}/#/network")
+    page.wait_for_function("net.graph && net.visible")
+    totals = page.evaluate("[net.data.nodes.length, net.data.links.length]")
+    page.locator("#net-search").fill(VARIABLE)
+    counts = """() => {
+        const g = net.graph.graphData();
+        return [g.nodes.length, g.links.length, g.nodes.filter(n => !n.contextOnly).length];
+    }"""
+    assert page.evaluate(counts) == [1, 0, 1]
+    page.check("#net-highlight")
+    assert page.evaluate(counts) == [*totals, 1]
+    assert page.evaluate("net.graph.graphData().links.some(dimLink)")
+    page.locator("#net-search").fill("no-such-variable")
+    assert page.evaluate(counts) == [*totals, 0]
+    sync_api.expect(page.locator("#net-empty")).to_be_visible()
+    page.locator("#net-search").fill(VARIABLE)
+    page.check("#net-neighbors")
+    nodes, links, matches = page.evaluate(counts)
+    assert 1 < nodes < totals[0] and links and matches == 1
+    assert page.evaluate("net.graph.graphData().links.every(l => !l.source.contextOnly || !l.target.contextOnly)")
+    page.click("#net-reset")
+    assert page.evaluate(counts) == [*totals, totals[0]]
+    assert page.is_checked("#net-isolate")
+    assert not errors, errors

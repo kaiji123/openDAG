@@ -761,6 +761,11 @@ async function drawPaperDag(variable, paper) {
   let rec;
   try { rec = await fetchRecord(paper.id); } catch (e) { if (request === paperDagRequest) check.textContent = e.message; return; }
   if (request !== paperDagRequest) return;
+  paperDag?.destroy();
+  paperDag = renderPaperDag(variable, paper, rec, check, $("#r-dag"));
+}
+
+function renderPaperDag(variable, paper, rec, check, box) {
   const rejected = new Set((rec.critique?.missing_confounders || []).filter((m) => m.status === "rejected").map((m) => slug(m.label)));
   const nodes = rec.dag.nodes.filter((n) => !(n.ai_suggested && rejected.has(n.id)));
   const ids = new Set(nodes.map((n) => n.id));
@@ -773,16 +778,14 @@ async function drawPaperDag(variable, paper) {
     <a href="#/record/${encodeURIComponent(rec.id)}">open the paper</a> · ` + (cycle
     ? `<span class="cycle-bad">Cycle found: ${cycle.map((id) => esc(label(id))).join(" → ")}</span>`
     : `<span class="cycle-ok">Checked: no cycles</span>`);
-  paperDag?.destroy();
-  const box = $("#r-dag");
-  paperDag = cytoscape({
+  return cytoscape({
     container: box,
     elements: [
       ...nodes.map((n) => ({ data: { id: n.id, label: n.label }, classes: [n.role, n.adjusted ? "adjusted" : "", n.ai_suggested ? "ai" : "", focus.has(n.id) ? "focus" : ""].join(" ") })),
       ...edges.map((e, i) => ({ data: { id: `pe${i}`, source: e.source, target: e.target },
         classes: [e.ai_suggested ? "ai" : "", focus.has(e.source) || focus.has(e.target) ? "touch" : ""].join(" ") })),
     ],
-    userZoomingEnabled: false, autoungrabify: true,
+    userZoomingEnabled: box.id !== "r-dag", autoungrabify: true,
     style: [
       { selector: "node", style: { label: "data(label)", "text-wrap": "wrap", "text-max-width": 110, "font-size": 10, "text-valign": "center",
           shape: "round-rectangle", width: "label", height: "label", padding: 8, "background-color": "#fff", "border-width": 1.5, "border-color": "#9aa7b1", color: "#1d2327" } },
@@ -799,14 +802,50 @@ async function drawPaperDag(variable, paper) {
   });
 }
 
-// Two papers side by side for one variable. Defaults to two that disagree, so the difference shows first.
+// Render only on demand. Keep both diagrams separate even when their combined edges form a cycle.
+const pairGraphs = new Map();
+let pairGraphRequest = 0;
+function refreshPairGraphs(node) {
+  const request = ++pairGraphRequest;
+  pairGraphs.forEach(graph => graph.destroy());
+  pairGraphs.clear();
+  const same = $("#pair-a").value === $("#pair-b").value;
+  const section = $("#pair-graphs");
+  section.hidden = same;
+  $("#r-dags").hidden = section.open && !same;
+  if (!section.open || same) {
+    paperDag?.resize().fit(undefined, 12);
+    return;
+  }
+  for (const side of ["a", "b"]) {
+    const selected = node.papers.find(p => p.id === $("#pair-" + side).value);
+    const check = $("#pair-check-" + side);
+    check.textContent = "Loading diagram…";
+    fetchRecord(selected.id).then(rec => {
+      if (request !== pairGraphRequest) return;
+      pairGraphs.set(side, renderPaperDag(node, selected, rec, check, $("#pair-graph-" + side)));
+    }).catch(error => {
+      if (request === pairGraphRequest) check.textContent = error.message;
+    });
+  }
+}
+
+// Prefer a screened pair, otherwise show two distinct perspectives when possible.
 let pairRequest = 0;
 function showPair(node, items) {
+  ++pairRequest;
+  ++pairGraphRequest;
+  pairGraphs.forEach(graph => graph.destroy());
+  pairGraphs.clear();
+  $("#pair-graphs").open = false;
+  $("#r-dags").hidden = false;
+  $("#pair-graphs").ontoggle = () => refreshPairGraphs(node);
   const papers = [...node.papers].sort((x, y) => (y.year || 0) - (x.year || 0) || x.title.localeCompare(y.title));
   $("#r-pair").hidden = papers.length < 2;
   if (papers.length < 2) return;
-  const a = items[0]?.papers[0] || papers[0];
-  const b = items.slice(1).flatMap(i => i.papers).find(p => p.id !== a.id) || papers.find(p => p.id !== a.id);
+  const flagged = node.disagreements?.[0];
+  const a = papers.find(p => p.id === flagged?.a) || items[0]?.papers[0] || papers[0];
+  const b = papers.find(p => p.id === flagged?.b) || items.slice(1).flatMap(i => i.papers).find(p => p.id !== a.id) || papers.find(p => p.id !== a.id);
   const options = papers.map(p => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title.length > 70 ? p.title.slice(0, 69) + "…" : p.title)} (${esc(p.roles.join(", ").replaceAll("_", " "))})</option>`).join("");
   $("#pair-a").innerHTML = options;
   $("#pair-b").innerHTML = options;
@@ -821,7 +860,8 @@ const ORIGIN_SHORT = {extracted: "paper excerpt", ai_suggested: "AI suggestion",
 async function loadPair(node) {
   const a = $("#pair-a").value, b = $("#pair-b").value, request = ++pairRequest;
   const box = $("#pair-table");
-  if (a === b) { box.innerHTML = `<p class="small muted">Choose two different papers.</p>`; return; }
+  refreshPairGraphs(node);
+  if (a === b) { box.removeAttribute("aria-busy"); box.innerHTML = `<p class="small muted">Choose two different papers.</p>`; return; }
   box.setAttribute("aria-busy", "true");
   try {
     const data = await api(`/api/compare?variable=${encodeURIComponent(node.id)}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
@@ -834,7 +874,21 @@ async function loadPair(node) {
   }
 }
 
-function pairTable({variable, papers}) {
+function contextSummary(context, differences) {
+  if (!context) return "";
+  const parts = [];
+  if (context.duplicate) parts.push("These records appear to describe the same paper.");
+  if (!context.approved) parts.push("Drafts are excluded from disagreement screening.");
+  if (context.different.length) parts.push("The studies differ in " + context.different.join(", ") + ".");
+  if (context.missing.length) parts.push("Missing details include " + context.missing.join(", ") + ".");
+  if (!parts.length && !differences.length) parts.push("The study details match, but the recorded excerpts do not establish opposing roles or directions.");
+  if (differences.length) parts.push("Matching study details and differing excerpts warrant a closer look. Check the definitions and timing in both papers.");
+  return `<div class="pair-context"><strong>${differences.length ? "Potential disagreement" : "Study context"}</strong>
+    ${differences.map(d => `<div>${esc(d)}</div>`).join("")}
+    <div class="small">${esc(parts.join(" "))}</div></div>`;
+}
+
+function pairTable({variable, papers, context, differences = []}) {
   const unknown = '<span class="unknown">Unknown</span>';
   const val = v => v == null ? unknown : esc(v);
   const role = p => !p.found ? `<span class="unknown">Not in this paper's diagram</span>` : p.nodes.map(n =>
@@ -853,7 +907,7 @@ function pairTable({variable, papers}) {
     const group = (dir, title) => {
       const list = p.arrows.filter(x => x.direction === dir);
       return list.length ? `<div class="pair-dir">${title} (${list.length})</div><ul class="pair-arrows">${list.map(x =>
-        `<li>${esc(dir === "in" ? x.source : x.target)}${same ? "" : ` <small class="muted">${origin(x.origin)}</small>`}</li>`).join("")}</ul>` : "";
+        `<li>${esc(dir === "in" ? x.source : x.target)}${same ? "" : ` <small class="muted">${origin(x.origin)}</small>`}${x.quote ? `<q class="pair-quote">${esc(x.quote)}</q>` : ""}</li>`).join("")}</ul>` : "";
     };
     const name = esc(p.nodes[0]?.label || variable);
     return group("in", `Into ${name}`) + group("out", `From ${name}`) +
@@ -871,7 +925,7 @@ function pairTable({variable, papers}) {
     ["Arrows", arrows],
   ];
   const older = papers.some(p => p.schema_version === "1.0");
-  return `<div class="pair-scroll"><table class="pair-table">
+  return `${contextSummary(context, differences)}<div class="pair-scroll"><table class="pair-table">
     <thead><tr><th scope="col"><span class="sr-only">Detail</span></th><th scope="col">Paper A</th><th scope="col">Paper B</th></tr></thead>
     <tbody>${rows.map(([name, cell]) => `<tr><th scope="row">${name}</th>${papers.map((p, i) => `<td data-paper="${"AB"[i]}">${cell(p)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div>
@@ -1324,6 +1378,7 @@ function showPerspectives(node) {
     <div class="qn-hub"><i class="qn-ball" style="--fill:${sphereFill(items)}"></i></div>
     <div class="qn-choices ${items.length === 2 ? "paired" : ""}">${items.map(item =>
       `<button style="--tone:${item.color}">${esc(item.name)} <b>${item.papers.length}</b></button>`).join("")}</div>
+    ${node.disagreements?.length ? `<p class="small">${node.disagreements.length} potentially conflicting paper pair${node.disagreements.length === 1 ? "" : "s"}</p>` : ""}
     <button id="qn-compare" class="mini secondary">Compare connections</button>
     <div class="qn-caption">Source papers</div><div class="qn-list" aria-live="polite"></div>`;
   const choices = [...box.querySelectorAll(".qn-choices button")];
@@ -1422,6 +1477,7 @@ const NODE_KINDS = {
   quantum: (n) => n.quantum,
   roles: (n) => n.multiRole,
   reverse: (n) => n.hasReverse,
+  contested: (n) => Boolean(n.disagreements?.length),
   regular: (n) => !n.quantum,
 };
 function countNodeKinds() {
@@ -1443,7 +1499,9 @@ function filterNetwork() {
     (!query || net.focusId || [n.label, ...n.aliases, n.mesh].some(s => s?.toLowerCase().includes(query))));
   const ids = new Set(matches.map(n => n.id));
   const visible = new Set(ids);
-  const neighbors = $("#net-neighbors").checked;
+  const mode = netFilters.elements.mode.value;
+  const neighbors = mode === "neighborhood";
+  const highlight = mode === "highlight";
   const links = net.data.links.filter(l => {
     const from = ids.has(l.source), to = ids.has(l.target);
     if (neighbors && (from || to)) {
@@ -1451,21 +1509,34 @@ function filterNetwork() {
       visible.add(l.target);
       return true;
     }
-    return from && to;
+    return highlight || (from && to);
   });
-  const nodes = net.data.nodes.filter(n => visible.has(n.id));
+  const nodes = highlight ? net.data.nodes : net.data.nodes.filter(n => visible.has(n.id));
   net.filtered = Boolean(query || role || kind !== "all");
-  net.visible = {nodes: matches, links, neighbors};
+  const wasHighlight = net.visible?.highlight;
+  net.visible = {nodes: matches, links, neighbors, highlight};
   net.selected = null;
   net.neighbours.clear();
   $(".net-side").scrollTop = 0;
   $("#net-count").textContent = `${matches.length} of ${net.data.nodes.length} nodes` +
-    (visible.size > ids.size ? ` + ${visible.size - ids.size} neighbors` : "");
-  $("#net-empty").hidden = nodes.length > 0;
-  $("#net-empty").textContent = net.data.nodes.length
+    (highlight && ids.size < nodes.length ? ` · ${nodes.length - ids.size} dimmed` :
+     visible.size > ids.size ? ` + ${visible.size - ids.size} neighbors` : "");
+  $("#net-empty").hidden = matches.length > 0;
+  $("#net-empty").textContent = kind === "contested" && !net.data.nodes.some(NODE_KINDS.contested)
+    ? "No pairs with matching study details and conflicting excerpts. Different roles alone are common."
+    : net.data.nodes.length
     ? "No matching variables. Try a different search or reset the filters."
     : "No papers available. Try showing drafts.";
   // The renderer mutates endpoints. Keep the full dataset intact for sources and resets.
+  const previous = net.graph.graphData().nodes;
+  const keepLayout = highlight && wasHighlight && nodes.length === previous.length && nodes.every((n,i) => n.id === previous[i].id);
+  if (keepLayout) {
+    // Keep the camera and simulation stable while typing in Highlight.
+    for (const n of previous) n.contextOnly = !ids.has(n.id);
+    refreshNetStyles();
+    showNetOverview();
+    return;
+  }
   const graphData = {nodes: nodes.map(n => ({...n, contextOnly: !ids.has(n.id)})), links: links.map(l => ({...l}))};
   net.needsFit = nodes.length > 0;
   net.graph.graphData(graphData);
@@ -1480,7 +1551,7 @@ function clearNetworkFocus() {
 }
 $("#net-search").oninput = () => { clearNetworkFocus(); filterNetwork(); };
 $("#net-role").onchange = filterNetwork;
-$("#net-neighbors").onchange = filterNetwork;
+$("#net-mode").onchange = filterNetwork;
 $("#net-reset").onclick = () => { clearNetworkFocus(); netFilters.reset(); setNodeKind("all"); };
 netFilters.onsubmit = e => {
   e.preventDefault();
@@ -1496,11 +1567,12 @@ async function loadNetwork(focus = "") {
     for (const b of netFilters.querySelectorAll("[data-kind]"))
       b.setAttribute("aria-pressed", String(b.dataset.kind === "all"));
     $("#net-search").value = focus;
-    $("#net-neighbors").checked = Boolean(focus);
+    if (focus) $("#net-neighbors").checked = true;
   }
   net.focusId = focus;
   const data = await api(`/api/dataset/network?include_drafts=${$("#n-drafts").checked}`);
   net.data = data;
+  net.visible = null;
   const reversed = data.links.filter(l => l.has_reverse);
   for (const n of data.nodes) {
     n.perspectives = nodePerspectives(n, reversed);
@@ -1523,7 +1595,7 @@ async function loadNetwork(focus = "") {
       .nodeOpacity(1)
       .nodeLabel((n) => `<div class="net-tip"><b>${esc(n.label)}</b><br>${n.n_papers} of ${net.data.n_papers} papers · ${n.quantum ? "Quantum Node" : esc(n.group)}</div>`)
       .nodeColor(n => {
-        if (n.contextOnly && !net.selected) return "#697882";
+        if (n.contextOnly && !net.selected) return net.visible.highlight ? "#344455" : "#697882";
         if (n.quantum) return "#ffffff";
         return net.selected && n !== net.selected && !net.neighbours.has(n.id)
           ? "#2a3642" : NET_COLORS[n.group] || NET_COLORS.other;
@@ -1533,13 +1605,14 @@ async function loadNetwork(focus = "") {
           const touches = l.source.id === net.selected.id || l.target.id === net.selected.id;
           return touches ? (l.ai ? "#f0c060" : "#e8eef4") : "rgba(120,135,150,0.08)";
         }
+        if (dimLink(l)) return "rgba(120,135,150,0.09)";
         return l.ai ? "rgba(240,185,70,0.75)" : "rgba(190,205,220,0.6)";
       })
       .linkCurvature((l) => l.has_reverse ? 0.22 : 0)
       .linkWidth((l) => Math.min(2.2, 0.35 + l.n_papers * 0.35))
       .linkOpacity(0.9)
       .linkDirectionalArrowLength(3.5)
-      .linkDirectionalArrowColor((l) => (l.ai ? "#f0b946" : "#c8d4df"))
+      .linkDirectionalArrowColor(l => dimLink(l) ? "#283442" : (l.ai ? "#f0b946" : "#c8d4df"))
       .linkDirectionalArrowRelPos(1)
       .linkLabel(l => `${esc(l.source.id)} → ${esc(l.target.id)} · Click for sources`)
       .onLinkClick(selectNetLink)
@@ -1576,9 +1649,15 @@ function fitCore(ms) {
   net.graph.zoomToFit(ms, 40, (n) => Math.hypot(n.x - c[0], n.y - c[1], n.z - c[2]) <= cut);
 }
 
+function dimLink(link) {
+  if (net.selected) return link.source.id !== net.selected.id && link.target.id !== net.selected.id;
+  return net.visible?.highlight && link.source.contextOnly && link.target.contextOnly;
+}
+
 function refreshNetStyles() {
   // re-applying the accessors makes the library recolour everything
-  net.graph.nodeColor(net.graph.nodeColor()).linkColor(net.graph.linkColor());
+  net.graph.nodeColor(net.graph.nodeColor()).linkColor(net.graph.linkColor())
+    .linkDirectionalArrowColor(net.graph.linkDirectionalArrowColor());
 }
 
 function selectNetNode(node) {
@@ -1687,9 +1766,9 @@ function showNetOverview() {
   const varied = d.nodes.filter(n => n.quantum);
   $("#net-detail").innerHTML = net.filtered ? `
     <h3>Matching variables</h3>
-    <p class="small muted">${d.links.length} links ${d.neighbors ? "including direct neighbors" : "between matches"}. Select a variable for all sources.</p>
+    <p class="small muted">${d.links.length} links ${d.highlight ? "in the full network" : d.neighbors ? "including direct neighbors" : "between matches"}. Select a variable for all sources.</p>
     ${d.nodes.map(n => `<button class="linklike qn-pick" data-node="${esc(n.id)}">${esc(n.label)}
-      <small>${n.quantum ? "Quantum" : esc(n.group.replaceAll("_", " "))}</small></button>`).join("")}` : `
+      <small>${n.disagreements?.length ? "Check disagreement" : n.quantum ? "Quantum" : esc(n.group.replaceAll("_", " "))}</small></button>`).join("")}` : `
     ${varied.length ? `<h3>Quantum Nodes</h3>
       <p class="small">Split colors mark different roles or arrow directions. Sectors show categories, not probabilities.</p>
       ${varied.map(n => `<button class="linklike qn-pick" data-node="${esc(n.id)}">${esc(n.label)}

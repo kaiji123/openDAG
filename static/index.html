@@ -256,6 +256,8 @@
           title="Papers give this variable more than one causal role">Multiple roles <span class="kind-n"></span></button>
         <button type="button" data-kind="reverse" aria-pressed="false"
           title="Papers draw arrows in both directions between this variable and another">Opposite arrows <span class="kind-n"></span></button>
+        <button type="button" data-kind="contested" aria-pressed="false"
+          title="Matching study context with different quoted roles or opposite quoted arrows">Potential disagreement <span class="kind-n"></span></button>
         <button type="button" data-kind="regular" aria-pressed="false">Regular <span class="kind-n"></span></button>
       </div>
       <input id="net-search" type="search" aria-label="Search variables and aliases" placeholder="Search variables or aliases">
@@ -270,7 +272,12 @@
         <option value="unknown">Unknown role</option>
         <option value="other">Other role</option>
       </select>
-      <label class="check"><input type="checkbox" id="net-neighbors"> Include neighbors</label>
+      <fieldset id="net-mode">
+        <legend class="sr-only">How to display search results</legend>
+        <label><input type="radio" name="mode" value="isolate" id="net-isolate" checked> Isolate</label>
+        <label><input type="radio" name="mode" value="highlight" id="net-highlight"> Highlight</label>
+        <label><input type="radio" name="mode" value="neighborhood" id="net-neighbors"> Neighborhood</label>
+      </fieldset>
       <button type="button" class="secondary" id="net-reset">Reset</button>
       <span class="small muted" id="net-count" role="status"></span>
     </form>
@@ -326,6 +333,13 @@
           <label class="pair-pick">Paper A <select id="pair-a"></select></label>
           <label class="pair-pick">Paper B <select id="pair-b"></select></label>
         </div>
+        <details id="pair-graphs">
+          <summary>View both diagrams</summary>
+          <div class="pair-graphs-grid">
+            <section><h4>Paper A</h4><div class="small" id="pair-check-a"></div><div id="pair-graph-a"></div></section>
+            <section><h4>Paper B</h4><div class="small" id="pair-check-b"></div><div id="pair-graph-b"></div></section>
+          </div>
+        </details>
         <div id="pair-table" aria-live="polite"></div>
       </section>
       <section id="r-dags" aria-labelledby="r-dags-title">

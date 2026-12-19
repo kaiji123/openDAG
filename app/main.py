@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ask, backup, budget, canonical, config, db, export, monitor, pipeline
+from . import ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -166,8 +166,12 @@ def compare(variable: str, a: str, b: str):
     if a == b:
         raise HTTPException(400, "Choose two different papers.")
     table = export._mapping()
-    return {"variable": variable,
-            "papers": [export.paper_perspective(variable, _record(rec_id), table) for rec_id in (a, b)]}
+    records = [_record(a), _record(b)]
+    context = comparison.compare_context(*records)
+    network = export.network(records)
+    signal = next((n["disagreements"] for n in network["nodes"] if n["id"] == variable), [])
+    return {"variable": variable, "context": context, "differences": signal[0]["differences"] if signal else [],
+            "papers": [export.paper_perspective(variable, r, table) for r in records]}
 
 
 class Split(BaseModel):
