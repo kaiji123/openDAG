@@ -755,57 +755,6 @@ $("#f-drafts").onchange = loadDataset;
 const NET_COLORS = { exposure: "#2bb38a", outcome: "#e2654b", confounder: "#5b8fd0", ai: "#e0a320", mediator: "#a57fc9", collider: "#ec83ae", effect_modifier: "#58c9d9", other: "#8a96a0" };
 const net = { graph: null, data: null, selected: null, neighbours: new Set(), labels: new Map(), raf: null, labelMin: 3 };
 
-// Camera-facing markers keep every role visible as the 3D graph rotates.
-// Equal sectors indicate distinct roles. Paper counts belong in the detail view.
-function nodePerspectives(node, links) {
-  const roles = Object.keys(node.role_counts);
-  const items = roles.length > 1 ? roles.map(role => ({
-    name: role.replaceAll("_", " "), color: NET_COLORS[role] || NET_COLORS.other,
-    papers: node.papers.filter(p => p.roles.includes(role)).map(p => ({...p, ai: p.ai_roles.includes(role)}))
-  })) : [];
-  for (const l of links) {
-    if (!l.has_reverse || (l.source !== node.id && l.target !== node.id)) continue;
-    items.push({
-      name: l.source + " → " + l.target,
-      color: l.source === node.id ? "#ae92fb" : "#efaa56",
-      papers: node.papers.filter(p => l.paper_ids.includes(p.id)).map(p => ({...p, ai: l.ai_paper_ids.includes(p.id)}))
-    });
-  }
-  return items;
-}
-
-function sphereFill(items) {
-  const colors = [...new Set(items.map(item => item.color))];
-  if (colors.length === 1) return colors[0];
-  return "conic-gradient(from 25deg, " + colors.map((color, i) =>
-    color + " " + (100*i/colors.length) + "% " + (100*(i+1)/colors.length) + "%").join(",") + ")";
-}
-
-function showPerspectives(node) {
-  const box = $("#perspectives");
-  const items = node?.perspectives;
-  box.hidden = !items?.length;
-  box.replaceChildren();
-  if (box.hidden) return;
-  box.innerHTML = `<button class="qn-close">← Network</button>
-    <div class="qn-title">${esc(node.label)}</div>
-    <div class="qn-hub"><i class="qn-ball" style="--fill:${sphereFill(items)}"></i></div>
-    <div class="qn-choices ${items.length === 2 ? "paired" : ""}">${items.map(item =>
-      `<button style="--tone:${item.color}">${esc(item.name)} <b>${item.papers.length}</b></button>`).join("")}</div>
-    <div class="qn-caption">Source papers</div><div class="qn-list" aria-live="polite"></div>`;
-  const choices = [...box.querySelectorAll(".qn-choices button")];
-  function choose(i) {
-    choices.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
-    $(".qn-list").innerHTML = items[i].papers.map(p =>
-      `<a href="#/record/${encodeURIComponent(p.id)}"><small>${esc(p.year || "Paper")}${p.ai ? " · AI suggestion" : ""}</small>${esc(p.title || p.id)}</a>`).join("");
-  }
-  choices.forEach((b,i) => b.onclick = () => choose(i));
-  $(".qn-close").onclick = () => { $("#net-back").click(); };
-  choose(0);
-  box.scrollTop = 0;
-
-}
-
 // Text labels as HTML over the canvas: crisp at any zoom, and no extra 3D text library needed.
 function buildNetLabels(nodes) {
   const box = $("#net-labels");
@@ -813,12 +762,8 @@ function buildNetLabels(nodes) {
   net.labels.clear();
   nodes.forEach((n) => {
     const el = document.createElement("div");
-    el.className = `net-label ${n.group}`;
+    el.className = `net-label ${n.quantum ? "quantum" : n.group}`;
     el.textContent = n.label;
-    if (n.perspectives.length) {
-      el.classList.add("multi");
-      el.style.setProperty("--fill", sphereFill(n.perspectives));
-    }
     el.style.fontSize = `${11 + Math.min(5, n.n_papers * 0.45)}px`;
     box.appendChild(el);
     net.labels.set(n.id, el);
@@ -838,7 +783,7 @@ function drawNetLabels() {
   net.graph.graphData().nodes.forEach((n) => {
     const el = net.labels.get(n.id);
     if (!el || n.x === undefined) return;
-    const wanted = net.selected ? n === net.selected || net.neighbours.has(n.id) : n.perspectives.length || n.n_papers >= net.labelMin;
+    const wanted = net.selected ? n === net.selected || net.neighbours.has(n.id) : n.quantum || n.n_papers >= net.labelMin;
     const depth = -(m[2] * n.x + m[6] * n.y + m[10] * n.z + m[14]);  // distance in front of the camera
     el.hidden = !wanted || depth <= 0;
     if (!wanted || depth <= 0) { el.style.opacity = 0; return; }
@@ -853,12 +798,6 @@ function drawNetLabels() {
     const r = depth / centre;                                   // <1 = in front of the centre, >1 = behind
     const fade = Math.min(1, Math.max(0, (r - 0.85) / 0.4));    // solid until slightly in front, faint by 1.25x
     const scale = Math.min(1.6, Math.max(0.55, 1 / r));         // nearer = bigger, like real perspective
-    if (el.classList.contains("multi")) {
-      el.style.opacity = 1;
-      el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, 0) scale(${Math.max(.9,scale)})`;
-      el.style.zIndex = "110000";
-      return;
-    }
     el.style.opacity = sel ? 1 : (1 - fade * 0.85).toFixed(2);
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, 9px) scale(${scale.toFixed(3)})`;
     el.style.zIndex = String(100000 - Math.round(depth * 10));  // nearer labels on top
@@ -880,8 +819,11 @@ function loadScript(src) {
 async function loadNetwork() {
   const data = await api(`/api/dataset/network?include_drafts=${$("#n-drafts").checked}`);
   net.data = data;
-  const reversed = data.links.filter(l => l.has_reverse);
-  data.nodes.forEach(n => n.perspectives = nodePerspectives(n, reversed));
+  const reciprocal = new Set(data.links.filter(l => l.has_reverse).flatMap(l => [l.source, l.target]));
+  for (const n of data.nodes) {
+    n.hasReverse = reciprocal.has(n.id);
+    n.quantum = n.hasReverse || Object.keys(n.role_counts).length > 1;
+  }
   const el = $("#net3d");
   $("#net-empty").hidden = data.nodes.length > 0;
   $("#net-empty").innerHTML = `<p>No approved papers yet. Tick “show drafts” to explore the drafts.</p>`;
@@ -898,8 +840,8 @@ async function loadNetwork() {
       .nodeRelSize(2.6)
       .nodeResolution(28)          // smooth spheres (default is 8 segments)
       .nodeOpacity(1)
-      .nodeLabel((n) => `<div class="net-tip"><b>${esc(n.label)}</b><br>${n.n_papers} of ${net.data.n_papers} papers · ${esc(n.group)}</div>`)
-      .nodeColor((n) => (net.selected && n !== net.selected && !net.neighbours.has(n.id) ? "#2a3642" : NET_COLORS[n.group] || NET_COLORS.other))
+      .nodeLabel((n) => `<div class="net-tip"><b>${esc(n.label)}</b><br>${n.n_papers} of ${net.data.n_papers} papers · ${n.quantum ? "Quantum Node" : esc(n.group)}</div>`)
+      .nodeColor((n) => (net.selected && n !== net.selected && !net.neighbours.has(n.id) ? "#2a3642" : n.quantum ? "#a290ce" : NET_COLORS[n.group] || NET_COLORS.other))
       .linkColor((l) => {
         if (net.selected) {
           const touches = l.source.id === net.selected.id || l.target.id === net.selected.id;
@@ -928,9 +870,6 @@ async function loadNetwork() {
   net.needsFit = true;
   net.graph.graphData(graphData).width(el.clientWidth).height(el.clientHeight).resumeAnimation();
   buildNetLabels(graphData.nodes);
-  for (const n of graphData.nodes) {
-    if (n.perspectives.length) net.labels.get(n.id).onclick = () => selectNetNode(n);
-  }
   stopNetLabels();
   drawNetLabels();
 }
@@ -1002,32 +941,26 @@ function selectNetNode(node) {
     ${node.mesh ? `<p class="small">MeSH: <a href="https://meshb.nlm.nih.gov/record/ui?ui=${esc(node.mesh_id)}" target="_blank" rel="noopener">${esc(node.mesh)}</a> <span class="muted">(${esc(node.mesh_id)})</span></p>` : ""}
     ${node.aliases.length > 1 ? `<p class="small"><b>Merged names</b> <span class="tag">${node.merged_by === "nemotron" ? "by Nemotron Nano" : "by name rules"}</span><br>
       ${node.aliases.map((a) => `<span class="alias">${esc(a)}</span>`).join(" ")}</p>` : ""}`;
-  showPerspectives(node);
+  if (window.matchMedia("(max-width: 900px)").matches) $(".net-side").scrollIntoView({block: "nearest"});
   $("#net-back").onclick = () => { net.selected = null; net.neighbours.clear(); refreshNetStyles(); showNetOverview(); fitCore(800); };
 }
 
 function showNetOverview() {
-  showPerspectives(null);
   const d = net.data;
   if (!d || !d.nodes.length) { $("#net-detail").innerHTML = ""; return; }
-  const reciprocal = new Set(d.links.filter(l => l.has_reverse).flatMap(l => [l.source, l.target]));
-  const varied = d.nodes.filter(n => n.perspectives.length);
+  const varied = d.nodes.filter(n => n.quantum);
   $("#net-detail").innerHTML = `
     ${varied.length ? `<h3>Quantum Nodes</h3>
-      <p class="small">Select a split sphere to compare roles or arrow directions. Colors show categories, not probabilities.</p>
+      <p class="small">Select a purple node to compare roles or arrow directions.</p>
       ${varied.map(n => `<button class="linklike qn-pick" data-node="${esc(n.id)}">${esc(n.label)}
-        <small>${reciprocal.has(n.id) ? "Both directions" : Object.keys(n.role_counts).length + " roles"}</small></button>`).join("")}` : ""}
+        <small>${n.hasReverse ? "Both directions" : Object.keys(n.role_counts).length + " roles"}</small></button>`).join("")}` : ""}
     <h3>Most shared variables</h3>
     <p class="small muted">${d.nodes.length} variables and ${d.links.length} causal links from ${d.n_papers} papers.</p>
     <ol class="net-top">${d.nodes.slice(0, 10).map((n) => `<li><button class="linklike" data-node="${esc(n.id)}">${esc(n.label)}</button>
       <span class="muted small">${n.n_papers} papers</span></li>`).join("")}</ol>`;
   document.querySelectorAll("[data-node]").forEach((b) => (b.onclick = () => {
     const node = net.graph?.graphData().nodes.find((n) => n.id === b.dataset.node);
-    if (node) {
-      selectNetNode(node);
-      if (node.perspectives.length && window.matchMedia("(max-width: 900px)").matches)
-        $("#net3d").scrollIntoView({block: "center"});
-    }
+    if (node) selectNetNode(node);
   }));
 }
 
