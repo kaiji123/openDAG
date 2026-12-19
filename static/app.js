@@ -265,7 +265,7 @@ function drawGraph() {
 }
 
 // Who stands behind a role: the paper (with its passage), an AI suggestion, or a reviewer's edit.
-const SOURCE_LABEL = {paper: "Reported in the paper", ai_suggested: "AI suggestion", review_edit: "Reviewer edit"};
+const SOURCE_LABEL = {paper: "Paper extraction", legacy: "Legacy role · unverified", audit_preview: "Role unconfirmed · preview", ai_suggested: "AI suggestion", review_edit: "Reviewer edit"};
 function sourceTag(source, reviewedBy) {
   let text = SOURCE_LABEL[source] || "Source unrecorded";
   if (source === "ai_suggested" && reviewedBy) text += reviewedBy === "ai" ? ", accepted by Nemotron Super" : ", accepted by a reviewer";
@@ -334,10 +334,14 @@ function selectNode(id) {
   const n = state.rec.dag.nodes.find((x) => x.id === id);
   if (!n) return;
   const s = n.ai_suggested ? suggestionFor(id) : null;
+  const canEditRole = isEditable(state.rec) && !n.ai_suggested && !["exposure", "outcome"].includes(n.role);
+  const role = canEditRole ? '<select id="edit-role" aria-label="Review causal role">' + $("#new-role").innerHTML + '</select>'
+    : esc(n.role.replaceAll("_", " "));
   let html = `<h3>${esc(n.label)}</h3><dl>
-    <dt>Role</dt><dd>${esc(n.role.replace("_", " "))}</dd>
+    <dt>Role</dt><dd>${role}</dd>
     <dt>Adjusted</dt><dd>${n.adjusted ? "yes" : "no"}</dd>
-    <dt>Source</dt><dd>${n.ai_suggested ? '<span class="tag">AI-suggested</span>' : "Study diagram"}</dd></dl>`;
+    <dt>Source</dt><dd>${n.ai_suggested ? '<span class="tag">AI-suggested</span>' : n.role_origin === "review_edit" ? "Reviewer edit" : "Study diagram"}</dd></dl>`;
+  if (canEditRole) html += '<p class="small muted">Changing a role leaves arrows and adjustment status unchanged. Review both before saving.</p>';
   if (state.comparisons?.has(id)) html += '<p><span class="tag quantum">Quantum Node</span></p>';
   const fix = state.rec.role_audit?.corrections.find((c) => c.node === id);
   if (fix && n.role === fix.to)
@@ -364,6 +368,19 @@ function selectNode(id) {
   }
   $("#node-detail").innerHTML = html;
   $("#node-detail").hidden = false;
+  if (canEditRole) {
+    const select = $("#edit-role");
+    select.value = n.role;
+    select.onchange = () => {
+      n.role = select.value;
+      n.role_origin = "review_edit";
+      n.snippet = "";
+      drawGraph();
+      dirty();
+      selectNode(id);
+      $("#edit-role").focus({preventScroll:true});
+    };
+  }
   $(".side-scroll").scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -951,7 +968,7 @@ function pairTable({variable, papers, context, differences = [], citations}) {
     ["Arrows", arrows],
   ];
   const older = papers.some(p => p.schema_version === "1.0");
-  return `${contextSummary(context, differences)}${pairCitations(citations)}<div class="pair-scroll"><table class="pair-table">
+  return `${net.data.scope?.audit_legacy ? '<p class="small audit-note">These two papers show their original saved roles. The network preview leaves these records unchanged.</p>' : ""}${contextSummary(context, differences)}${pairCitations(citations)}<div class="pair-scroll"><table class="pair-table">
     <thead><tr><th scope="col"><span class="sr-only">Detail</span></th><th scope="col">Paper A</th><th scope="col">Paper B</th></tr></thead>
     <tbody>${rows.map(([name, cell]) => `<tr><th scope="row">${name}</th>${papers.map((p, i) => `<td data-paper="${"AB"[i]}">${cell(p)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div>
@@ -1025,7 +1042,7 @@ $("#add-node").onclick = () => {
   if (!label) return;
   const id = slug(label);
   if (state.rec.dag.nodes.some((n) => n.id === id)) { $("#edit-msg").textContent = "That variable already exists."; return; }
-  state.rec.dag.nodes.push({ id, label, role: $("#new-role").value, adjusted: $("#new-adjusted").checked, snippet: "", ai_suggested: false });
+  state.rec.dag.nodes.push({ id, label, role: $("#new-role").value, role_origin: "review_edit", adjusted: $("#new-adjusted").checked, snippet: "", ai_suggested: false });
   const exp = state.rec.dag.nodes.find((n) => n.role === "exposure");
   const out = state.rec.dag.nodes.find((n) => n.role === "outcome");
   const role = $("#new-role").value;
@@ -1693,8 +1710,12 @@ function renderScope(data) {
     designs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
   $("#net-design").value = design;
   $("#net-evidence").value = evidence;
+  $("#net-audit").checked = data.scope.audit_legacy;
+  $("#net-audit-note").hidden = !data.scope.audit_legacy;
+  $("#net-audit-note").textContent = `Preview only. ${data.scope.reclassified} legacy role assignments are shown as unknown because the excerpt does not explicitly name the variable as a confounder. Adjustment status, arrows and saved records are unchanged.`;
   const filters = [data.n_papers + " of " + total + " papers", through && "through " + through, design,
-    evidence !== "all" && $("#net-evidence").selectedOptions[0].textContent];
+    evidence !== "all" && $("#net-evidence").selectedOptions[0].textContent,
+    data.scope.audit_legacy && "Legacy roles rechecked"];
   $("#scope-count").textContent = filters.filter(Boolean).join(" · ");
 }
 
@@ -1705,6 +1726,7 @@ function reloadScope(reset = false) {
     if (year && $("#net-year").value !== $("#net-year").max) params.set("through", year);
     if ($("#net-design").value) params.set("design", $("#net-design").value);
     params.set("evidence", $("#net-evidence").value);
+    if ($("#net-audit").checked) params.set("audit_legacy", "true");
   }
   return loadNetwork(net.focusId, params).catch(error => {
     $("#scope-error").textContent = "Could not update the graph. " + error.message;
@@ -1717,6 +1739,7 @@ $("#net-year").oninput = yearLabel;
 $("#net-year").onchange = () => reloadScope();
 $("#net-design").onchange = () => reloadScope();
 $("#net-evidence").onchange = () => reloadScope();
+$("#net-audit").onchange = () => reloadScope();
 
 async function loadNetwork(focus = "", scope = null) {
   const request = ++networkRequest;

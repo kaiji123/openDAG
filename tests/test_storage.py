@@ -141,3 +141,21 @@ def test_reviewer_permissions_and_history(store, monkeypatch):
         assert [v["action"] for v in versions] == ["initial", "human review", "human approval"]
         assert versions[0]["dag"] == rec["dag"]
         assert client.put(url, json=dict(body, revision=3), headers=auth).status_code == 409
+
+
+def test_manual_role_edit_survives_public_export(store):
+    from app import export
+
+    rec = paper()
+    rec["dag"]["nodes"].append({"id": "z", "label": "Z", "role": "unknown", "adjusted": True,
+                               "snippet": "We adjusted for Z."})
+    db.save_record(rec)
+    changed = copy.deepcopy(rec["dag"]["nodes"])
+    changed[-1].update(role="mediator", role_origin="paper", snippet="Z mediates the effect.")
+    reviewed = pipeline.update(rec, changed, rec["dag"]["edges"], {})
+    pub = export.public_record(reviewed)
+    z = pub["dag"]["nodes"][-1]
+    assert "original_dag" not in pub and export.node_source(pub, z) == "review_edit"
+    assert z["adjusted"] and not z["snippet"]
+    assert reviewed["original_dag"]["nodes"][-1]["role"] == "unknown"
+    assert reviewed["dag"]["edges"][0]["origin"] == "reconstructed"

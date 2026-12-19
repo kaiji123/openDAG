@@ -131,6 +131,7 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
     # Provenance belongs to a particular saved variable, never to a client-supplied label.
     old_nodes = {n["id"]: n for n in rec["dag"]["nodes"]}
     n_objs = []
+    edited_roles = set()
     for row in nodes:
         n = Node(**row)
         before = old_nodes.get(graph.slug(n.id))
@@ -138,7 +139,10 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
         n.ai_suggested = bool(same and before.get("ai_suggested"))
         if n.ai_suggested and graph.slug(n.id) in rejected:
             continue
-        n.snippet = before.get("snippet", "") if same and before.get("role") == n.role else ""
+        unchanged_role = same and before.get("role") == n.role
+        if not unchanged_role or before.get("role_origin") == "review_edit":
+            edited_roles.add(graph.slug(n.id))
+        n.snippet = before.get("snippet", "") if unchanged_role else ""
         n.timing = before.get("timing", "unknown") if same else "unknown"
         n.timing_quote = before.get("timing_quote", "") if same else ""
         n_objs.append(n)
@@ -157,6 +161,10 @@ def update(rec: dict, nodes: List[dict], edges: List[dict], suggestion_status: d
     rec.setdefault("original_dag", rec["dag"])
     rec["critique"] = crit.model_dump()
     rec["dag"] = {"nodes": [n.model_dump() for n in n_objs], "edges": [e.model_dump() for e in e_objs]}
+    # The public export omits original_dag. Retain explicit reviewer attribution there too.
+    for node in rec["dag"]["nodes"]:
+        if node["id"] in edited_roles:
+            node["role_origin"] = "review_edit"
     rec["validation_issues"] = issues
     _refresh_derived(rec)
     db.save_record(rec, action=f"{actor} review", expected=rec.get("revision", 1))

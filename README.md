@@ -482,3 +482,15 @@ the example. These papers are excluded from approved record counts and the disag
 
 The [case file](data/cases/bmi.json) contains original summaries based on Europe PMC abstracts.
 Different contrasts, population definitions and follow-up times limit direct comparisons.
+
+### Reviewing a role without changing adjustment
+
+In **Network → Study filters**, enable **Recheck legacy confounders** to preview how the network
+changes when older confounder labels lack explicit support. These assignments become unknown for
+the current view. The record, adjustment flag and arrows are preserved. Try combining this with
+**Exclude AI suggestions** to see how much of the role diversity depends on proposed explanations.
+
+On an editable paper, select an ordinary covariate and use **Review causal role**. The editor leaves
+its adjustment flag and arrows unchanged. A saved role change carries reviewer attribution, clears
+the previous role's excerpt and appears in **Diagram history**. Use the separate accept/reject
+controls for AI suggestions. A concurrent edit prompts the second reviewer to reload.

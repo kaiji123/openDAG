@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import comparison
+from . import comparison, graph
 
 PUBLIC_KEYS = [
     "id", "schema_version", "status", "created_at", "approved_at", "paper", "study",
@@ -221,6 +221,10 @@ def node_source(record: dict, node: dict) -> str:
     """
     if node.get("ai_suggested"):
         return "ai_suggested"
+    if node.get("role_origin") == "review_edit":
+        return "review_edit"
+    if node.get("_preview_role"):
+        return "audit_preview"
     original = record.get("original_dag")
     if original:
         before = next((n for n in original.get("nodes", []) if n.get("id") == node.get("id")), None)
@@ -231,7 +235,15 @@ def node_source(record: dict, node: dict) -> str:
         key = lambda n: (n.get("label"), role(n), bool(n.get("adjusted")))
         if before is None or key(before) != key(node):
             return "review_edit"
+    if _unsupported_legacy_role(record, node):
+        return "legacy"
     return "paper"
+
+
+def _unsupported_legacy_role(record, node):
+    return (record.get("schema_version") == "1.0" and node.get("role") == "confounder"
+            and not node.get("ai_suggested") and not record.get("role_audit")
+            and not graph.confounder_supported(node.get("label"), node.get("snippet")))
 
 
 def network(records) -> dict:
@@ -371,7 +383,7 @@ def record_network(record, approved):
     return {"focus": focus, "nodes": [n for n in data["nodes"] if n["id"] in focus], "links": links}
 
 
-def scoped_network(records, *, through=None, design="", evidence="all"):
+def scoped_network(records, *, through=None, design="", evidence="all", audit_legacy=False):
     """Apply study and provenance filters before merging, counting roles or screening disagreements."""
     def year(rec):
         value = str(rec["paper"].get("year") or "")
@@ -383,6 +395,7 @@ def scoped_network(records, *, through=None, design="", evidence="all"):
     years = {year(r) for r in records}
     designs = sorted({study_type(r) for r in records})
     selected = []
+    reclassified = 0
     for r in records:
         if through is not None and (year(r) is None or year(r) > through):
             continue
@@ -397,7 +410,16 @@ def scoped_network(records, *, through=None, design="", evidence="all"):
             if evidence == "quoted":
                 edges = [e for e in edges if e.get("origin") == "extracted" and (e.get("quote") or "").strip()]
             r = {**r, "dag": {"nodes": nodes, "edges": edges}}
+        if audit_legacy:
+            nodes = []
+            for n in r["dag"]["nodes"]:
+                if node_source(r, n) == "legacy":
+                    n = {**n, "role": "unknown", "_preview_role": True}
+                    reclassified += 1
+                nodes.append(n)
+            r = {**r, "dag": {**r["dag"], "nodes": nodes}}
         selected.append(r)
     return {**network(selected), "scope": {"designs": designs, "years": sorted(years - {None}),
             "undated": None in years, "total": len(records), "evidence": evidence,
-            "design": design, "through": through}}
+            "design": design, "through": through, "audit_legacy": audit_legacy,
+            "reclassified": reclassified}}

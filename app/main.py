@@ -303,9 +303,9 @@ def dataset_insights(include_drafts: bool = False):
 
 @app.get("/api/dataset/network")
 def dataset_network(include_drafts: bool = False, through: Optional[int] = None, design: str = "",
-                    evidence: Literal["all", "no_ai", "quoted"] = "all"):
+                    evidence: Literal["all", "no_ai", "quoted"] = "all", audit_legacy: bool = False):
     return export.scoped_network(db.list_records(None if include_drafts else "approved"),
-                                 through=through, design=design, evidence=evidence)
+                                 through=through, design=design, evidence=evidence, audit_legacy=audit_legacy)
 
 
 @app.post("/api/ask")

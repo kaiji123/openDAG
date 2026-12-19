@@ -88,3 +88,20 @@ def test_scope_recalculates_before_merging():
     quoted = export.scoped_network([a, b, c], evidence="quoted")
     assert quoted["links"][0]["paper_ids"] == ["a"]
     assert len(export.network([a, b, c])["links"]) == 2
+
+
+def test_legacy_preview_preserves_the_published_record_and_adjustment():
+    import copy
+
+    a, b = paper("a"), paper("b", "mediator")
+    a["schema_version"] = "1.0"
+    a["dag"]["nodes"][-1].update(snippet="Adjusted for sleep", adjusted=True)
+    before = copy.deepcopy(a)
+    result = export.scoped_network([a, b], audit_legacy=True)
+    node = next(n for n in result["nodes"] if n["id"] == "Sleep")
+    assert node["role_counts"] == {"unknown": 1, "mediator": 1}
+    assert node["papers"][0]["adjusted"] and node["papers"][0]["evidence"][0]["source"] == "audit_preview"
+    assert result["scope"]["reclassified"] == 1 and before == a
+    assert export.scoped_network([a, b])["scope"]["reclassified"] == 0
+    a["dag"]["nodes"][-1]["snippet"] = "Sleep was a confounder."
+    assert export.scoped_network([a, b], audit_legacy=True)["scope"]["reclassified"] == 0

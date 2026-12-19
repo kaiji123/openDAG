@@ -348,6 +348,10 @@ def test_network_study_filters_and_export(server, browser):
     expect = sync_api.expect
     expect(page.locator("#scope-count")).to_contain_text("6 of 6 papers")
     page.click("#net-scope summary")
+    page.check("#net-audit")
+    page.wait_for_function("net.data.scope.audit_legacy")
+    assert page.evaluate("net.data.scope.reclassified > 0")
+    expect(page.locator("#net-audit-note")).to_be_visible()
     page.locator("#net-year").press("Home")
     first_year = page.locator("#year-readout").inner_text()
     expect(page.locator("#scope-count")).to_contain_text("through " + first_year)
@@ -385,3 +389,29 @@ def test_worked_example_is_separate_and_read_only(server, browser):
     page.uncheck("#case-select")
     expect(page.locator("#case-result")).to_contain_text("full cohort")
     assert not writes
+
+
+def test_edit_role_preserves_adjustment_and_history(server, browser, monkeypatch):
+    from app import config, db
+
+    monkeypatch.setattr(config, "REVIEW_TOKEN", "test-review")
+    draft = db.get_record(RECORD)
+    draft.update(id="review-test", status="draft", review=None, approved_at=None)
+    draft["paper"]["pmcid"] = "test-pmcid"
+    draft["dag"]["nodes"].append({"id": "test_role", "label": "Example covariate",
+                                  "adjusted": True, "role": "unknown", "snippet": "Adjusted for example covariate"})
+    db.save_record(draft)
+    page = new_page(browser, viewport={"width": 1180, "height": 860})
+    page.goto(f"{server}/#/record/review-test")
+    page.select_option("#var-pick", "test_role")
+    page.select_option("#edit-role", "mediator")
+    page.fill("#review-token", "test-review")
+    page.click("#save")
+    expect = sync_api.expect
+    expect(page.locator("#edit-msg")).to_have_text("Saved.")
+    page.click("#history summary")
+    expect(page.locator("#revisions")).to_contain_text("Example covariate (unknown, adjusted) changed to Example covariate (mediator, adjusted)")
+    saved = db.get_record("review-test")
+    assert saved["revision"] == 2
+    node = next(n for n in saved["dag"]["nodes"] if n["id"] == "test_role")
+    assert node["role_origin"] == "review_edit" and node["adjusted"] and not node["snippet"]

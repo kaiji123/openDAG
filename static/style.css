@@ -504,3 +504,11 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
 .case-model.conditioned .selection-path { stroke: #285c90; stroke-width: 3; }
 @media (min-width: 601px) { .case-source { display: none; } }
 @media (max-width: 760px) { .case-model { grid-template-columns: 1fr; } }
+
+#edit-role { max-width: 100%; }
+@media (min-width: 601px) { .pair-table thead th:first-child { width: 9.5rem; } }
+@media (max-width: 640px) {
+  #net-filters #net-search { flex: 1 1 9rem; }
+  #net-filters #net-role { flex: 1 0 8.5rem; }
+  #net-mode { flex: 1 0 100%; justify-content: space-between; }
+}
