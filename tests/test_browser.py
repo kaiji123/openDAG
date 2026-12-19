@@ -359,6 +359,7 @@ def test_network_study_filters_and_export(server, browser):
     assert page.evaluate("net.data.nodes.every(n => n.papers.every(p => +p.year <= net.data.scope.through))")
     page.select_option("#net-evidence", "quoted")
     page.wait_for_function("net.data.scope.evidence === 'quoted'")
+    expect(page.locator("#no-quotes")).to_be_visible()
     assert page.evaluate("net.data.links.every(l => l.sources.every(s => s.origin === 'extracted' && s.quote))")
     page.click("#net-reset")
     page.wait_for_function("net.data.scope.evidence === 'all' && net.data.n_papers === 6")

@@ -646,7 +646,7 @@ function showComparison(n) {
   const links = net.data.links.filter(l => l.source === n.id || l.target === n.id);
   const items = nodePerspectives(n, links);
   $("#r-roles").innerHTML = `<h3>${esc(n.label)}</h3>
-    <p class="small muted">${n.n_papers} papers. Counts show recorded roles and directions, not causal probabilities.</p>
+    <p class="small muted">Counts show how many of the ${n.n_papers} papers record each role or direction. They do not estimate causal probabilities.</p>
     ${items.map(item => `<details class="role-row">
       <summary><strong>${item.papers.length} of ${n.n_papers}</strong>${esc(item.name)}
       <span class="role-track"><span style="background:${item.color};width:${100*item.papers.length/n.n_papers}%"></span></span></summary>
@@ -1710,6 +1710,7 @@ function renderScope(data) {
     designs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
   $("#net-design").value = design;
   $("#net-evidence").value = evidence;
+  $("#no-quotes").hidden = evidence !== "quoted" || !data.n_papers || data.links.length > 0;
   $("#net-audit").checked = data.scope.audit_legacy;
   $("#net-audit-note").hidden = !data.scope.audit_legacy;
   $("#net-audit-note").textContent = `Preview only. ${data.scope.reclassified} legacy role assignments are shown as unknown because the excerpt does not explicitly name the variable as a confounder. Adjustment status, arrows and saved records are unchanged.`;
