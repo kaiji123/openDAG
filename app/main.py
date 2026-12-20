@@ -370,6 +370,16 @@ def quantum_timeline(include_drafts: bool = False):
     return disagreement.timeline(*_quantum_inputs(include_drafts))
 
 
+@app.get("/api/quantum/validation")
+def quantum_validation():
+    """Both disagreement screens scored against the hand-labelled pairs (data/validation/screen_pairs.json)."""
+    from . import validation
+    report = validation.run()
+    report["cases"] = [{k: c[k] for k in ("id", "category", "description", "expected", "real", "result")}
+                       for c in report["cases"]]
+    return report
+
+
 @app.get("/api/quantum/model")
 def quantum_model(include_drafts: bool = False):
     records, table, _alts = _quantum_inputs(include_drafts)

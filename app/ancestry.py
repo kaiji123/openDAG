@@ -72,3 +72,50 @@ def overview(records):
             for a, b in sorted(pairs)]
     rows.sort(key=lambda r: -len(r["shared"]))
     return {"papers": len(records), "covered": covered, "pairs": rows}
+
+
+# ---------- reused data: the same cohort or database behind two papers ----------
+# Names as they appear in methods sections and population descriptions. Matching a name means the
+# papers may draw on the same participants; it does not say how much the samples overlap.
+COHORTS = {
+    "NutriNet-Santé": r"nutrinet",
+    "UK Biobank": r"\buk biobank\b",
+    "Ontario Drug Benefit": r"ontario drug benefit|\bodb\b",
+    "National Health Insurance Research Database": r"national health insurance research database|\bnhird\b",
+    "Baltimore Longitudinal Study of Aging": r"baltimore longitudinal|\bblsa\b",
+    "Copenhagen Male Study": r"copenhagen male",
+    "Kaiser Permanente Southern California": r"kaiser permanente",
+    "SIDIAP": r"\bsidiap\b",
+}
+SOURCE_REVIEW = Path(__file__).resolve().parents[1] / "data" / "source_review.json"
+
+
+@lru_cache(maxsize=1)
+def _scanned():
+    return json.loads(SOURCE_REVIEW.read_text()) if SOURCE_REVIEW.is_file() else {}
+
+
+def cohorts(record):
+    """Named data sources: from the population text, the methods scan (data/source_review.json)
+    and any `study.data_source` a reviewer recorded."""
+    study = record.get("study") or {}
+    text = " ".join(str(study.get(k) or "") for k in ("population", "data_source"))
+    found = {name for name, pattern in COHORTS.items() if re.search(pattern, text, re.I)}
+    found.update(_scanned().get(record.get("paper", {}).get("pmcid") or "", {}).get("cohorts", {}))
+    if study.get("data_source"):
+        found.add(str(study["data_source"]).strip())
+    return sorted(found)
+
+
+def shared_data(a, b):
+    """Data sources both papers name. Two papers on one cohort are not independent evidence."""
+    return sorted(set(cohorts(a)) & set(cohorts(b)))
+
+
+def reused_data(records):
+    """Every named data source used by more than one paper."""
+    by = defaultdict(list)
+    for r in records:
+        for c in cohorts(r):
+            by[c].append({"id": r["id"], "title": r["paper"].get("title") or r["id"], "year": r["paper"].get("year")})
+    return [{"source": k, "papers": v} for k, v in sorted(by.items()) if len(v) > 1]

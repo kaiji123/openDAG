@@ -392,7 +392,7 @@
       <div class="net-wrap">
         <div id="net3d"></div>
         <div id="net-labels" class="net-labels" aria-hidden="true"></div>
-        <div id="perspectives" hidden></div>
+        <div id="perspectives" role="dialog" aria-labelledby="qn-title" hidden></div>
         <div id="net-empty" class="net-empty" hidden></div>
       </div>
       <aside class="panel net-side">
@@ -504,6 +504,16 @@
       <section class="panel q-wide" aria-labelledby="q-screen-title">
         <h3 id="q-screen-title">Disagreement screen</h3>
         <div id="q-screen"></div>
+      </section>
+      <section class="panel q-wide" aria-labelledby="q-validation-title">
+        <h3 id="q-validation-title">Is the screen right? Validation on labelled pairs</h3>
+        <div id="q-validation"></div>
+      </section>
+      <section class="panel" aria-labelledby="q-reused-title">
+        <h3 id="q-reused-title">Reused data</h3>
+        <p class="small muted">Papers that draw on the same cohort or database. Their agreement is not independent
+          replication, and their disagreement is about assumptions, not data.</p>
+        <div id="q-reused"></div>
       </section>
       <section class="panel" aria-labelledby="q-effects-title">
         <h3 id="q-effects-title">Reported effect directions</h3>

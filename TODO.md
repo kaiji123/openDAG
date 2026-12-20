@@ -7,7 +7,10 @@ Keep the MVP on SQLite and preserve the published records while reviewers check 
 
 - [ ] Revisit the 14 original records. All 404 merged arrows lack saved quotations. Start with the two coffee papers and the studies that use Physical activity. Save a passage for each supported direction and explicitly mark reconstructions.
 - [ ] Review the [BMI example](data/cases/bmi.json) against full text. Check timing, population, contrast and selection with an independent reviewer before promoting any new diagrams to the approved network.
-- [ ] Validate the disagreement screen on hand-labelled study pairs. Include different questions, shared cohorts, reversed arrows and ambiguous variable merges. Report false positives and missed pairs.
+- [x] Validate the disagreement screen on hand-labelled study pairs. Include different questions, shared cohorts, reversed arrows and ambiguous variable merges. Report false positives and missed pairs.
+  - 21 labelled pairs (18 constructed, 3 real) in `data/validation/screen_pairs.json`; `python -m scripts.validate_screen` scores both screens and the Quantum Nodes page shows the result.
+  - First run: the Network filter missed the same setting described in other words (recall 67%); the Quantum Nodes screen flagged a duplicate import and a draft (precision 75%). Both fixed; both now match all 21 labels, and two papers on one cohort are reported as shared data.
+  - Still to do: labels from an independent reviewer on real pairs, once re-extracted papers give some.
 - [ ] Trace individual assumptions to the relevant passage and cited source. Distinguish shared methods from reused data and repeated causal assumptions.
 - [ ] Test a backup and restore around a real Render redeploy. Start with the [SQLite backup guide](docs/STORAGE.md) and keep the original file until recovery is verified.
 

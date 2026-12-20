@@ -1,7 +1,10 @@
 """Conservative screening of potential disagreements across approved papers.
 
 Different roles or opposite arrows alone are descriptive. A review flag additionally
-requires matching study metadata and two paper excerpts. No evidence is pooled.
+requires matching study metadata, two paper excerpts and the same variable name in both papers
+(a merged name can hide two different variables). Pairs drawing on the same cohort are flagged
+with shared_data: they disagree about assumptions, but they are not independent evidence.
+No evidence is pooled.
 """
 from __future__ import annotations
 
@@ -30,15 +33,67 @@ def context(record):
     )}
 
 
+DEMONYMS = {"french": "france", "british": "uk", "english": "england", "danish": "denmark", "swedish": "sweden",
+            "dutch": "netherlands", "german": "germany", "spanish": "spain", "italian": "italy", "japanese": "japan",
+            "chinese": "china", "korean": "korea", "canadian": "canada", "american": "usa", "taiwanese": "taiwan",
+            "norwegian": "norway", "finnish": "finland", "australian": "australia"}
+POPULATION_STOP = {"in", "the", "from", "of", "and", "a", "an", "with", "at", "who", "were", "was"}
+
+
+def _population_words(text):
+    words = (DEMONYMS.get(w, w) for w in re.findall(r"[a-z0-9]+", text))
+    return frozenset(w for w in words if w not in POPULATION_STOP)
+
+
+def _years(text):
+    m = re.fullmatch(r"(?:median |mean |up to )?(\d+(?:\.\d+)?)\s*(years?|yrs?|months?|weeks?|days?)", text)
+    if not m:
+        return None
+    unit = m.group(2)
+    return float(m.group(1)) / (1 if unit.startswith("y") else 12 if unit.startswith("m") else 52 if unit.startswith("w") else 365)
+
+
+def same_value(field, x, y):
+    """Exact match, except that a follow-up of the same length and a population described with the
+    same words (in any order, with demonyms read as countries) count as the same."""
+    if x == y:
+        return True
+    if field == "follow-up":
+        dx, dy = _years(x), _years(y)
+        return bool(dx and dy and abs(dx - dy) <= 0.05 * max(dx, dy))
+    if field == "population":
+        wx, wy = _population_words(x), _population_words(y)
+        return bool(wx) and wx == wy
+    return False
+
+
 def compare_context(a, b):
     left, right = context(a), context(b)
     missing = [k for k in left if not left[k] or not right[k]]
-    different = [k for k in left if k not in missing and left[k] != right[k]]
+    different = [k for k in left if k not in missing and not same_value(k, left[k], right[k])]
     duplicate = a["id"] == b["id"] or any(
         normalized(a["paper"].get(key)) and normalized(a["paper"].get(key)) == normalized(b["paper"].get(key))
         for key in ("pmcid", "doi", "pmid"))
     return {"missing": missing, "different": different, "duplicate": duplicate,
             "approved": all(r.get("status") == "approved" for r in (a, b))}
+
+
+FILLER = {"level", "levels", "status", "score", "total", "use", "history", "of", "the", "at", "baseline",
+          "self", "reported", "and", "or", "in"}
+
+
+def name_tokens(label):
+    """Words that carry the meaning of a variable name: no units, brackets or filler."""
+    text = re.sub(r"\(.*?\)", " ", str(label or "").casefold())
+    return frozenset(w for w in re.findall(r"[a-z0-9]+", text) if w not in FILLER)
+
+
+def same_name(left, right):
+    """Do two papers name a merged variable the same way? "Smoking" and "smoking status" do;
+    "Sleep duration" and "Sleep quality" do not, so a disagreement between them may be a bad merge."""
+    left = {name_tokens(x) for x in ([left] if isinstance(left, str) else left)}
+    right = {name_tokens(x) for x in ([right] if isinstance(right, str) else right)}
+    return bool(left & right)
 
 
 def _supported_role(item):
@@ -55,19 +110,22 @@ def _supported_role(item):
 def annotate(records, nodes, links):
     """Group by complete context before comparing. Preserve minority pairs and their IDs."""
     groups = defaultdict(list)
+    loose = ("population", "follow-up")   # compared pairwise with same_value below
     for rec in records:
-        key = tuple(context(rec).values())
-        if rec.get("status") == "approved" and all(key):
-            groups[key].append(rec)
+        ctx = context(rec)
+        if rec.get("status") == "approved" and all(ctx.values()):
+            groups[tuple(v for k, v in ctx.items() if k not in loose)].append(rec)
     by_id = {n["id"]: n for n in nodes}
     for n in nodes:
         n["disagreements"] = []
     if not any(len(group) > 1 for group in groups.values()):
         return
     roles, arrows = defaultdict(lambda: defaultdict(set)), defaultdict(set)
+    names = defaultdict(lambda: defaultdict(set))   # paper -> variable -> its own labels
     for node in nodes:
         for p in node["papers"]:
             for item in p["evidence"]:
+                names[p["id"]][node["id"]].add(item["label"])
                 if _supported_role(item):
                     roles[p["id"]][node["id"]].add(item["role"])
     for link in links:
@@ -75,19 +133,24 @@ def annotate(records, nodes, links):
             for src in link["sources"]:
                 if src["origin"] == "extracted" and src["quote"].strip():
                     arrows[src["id"]].add((link["source"], link["target"]))
+    from .ancestry import shared_data
+    alike = lambda i, j, var: same_name(names[i][var], names[j][var])
     for group in groups.values():
         for a, b in combinations(group, 2):
-            if compare_context(a, b)["duplicate"]:
+            check = compare_context(a, b)
+            if check["duplicate"] or check["different"]:
                 continue
             i, j = a["id"], b["id"]
             reasons = defaultdict(list)
             for var in sorted(roles[i].keys() & roles[j].keys()):
                 ra, rb = roles[i][var], roles[j][var]
-                if ra.isdisjoint(rb):
+                if ra.isdisjoint(rb) and alike(i, j, var):
                     reasons[var].append(" / ".join(sorted(ra)) + " vs " + " / ".join(sorted(rb)))
             for x, y in sorted(arrows[i]):
-                if (y, x) in arrows[j] and (y, x) not in arrows[i] and (x, y) not in arrows[j]:
+                if ((y, x) in arrows[j] and (y, x) not in arrows[i] and (x, y) not in arrows[j]
+                        and alike(i, j, x) and alike(i, j, y)):
                     for var in (x, y):
                         reasons[var].append(f"{x} → {y} vs {y} → {x}")
             for var, differences in reasons.items():
-                by_id[var]["disagreements"].append({"a": i, "b": j, "differences": differences})
+                by_id[var]["disagreements"].append({"a": i, "b": j, "differences": differences,
+                                                    "shared_data": shared_data(a, b)})

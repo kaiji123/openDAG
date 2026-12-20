@@ -1,0 +1,529 @@
+{
+ "n_cases": 21,
+ "n_real": 3,
+ "screens": {
+  "potential": {
+   "label": "Potential disagreement (Network filter)",
+   "tp": 6,
+   "fp": 0,
+   "fn": 0,
+   "tn": 15,
+   "precision": 1.0,
+   "recall": 1.0,
+   "false_positives": [],
+   "missed": [],
+   "shared_reported": "1 of 1"
+  },
+  "context_aware": {
+   "label": "Context-aware screen (Quantum Nodes)",
+   "tp": 6,
+   "fp": 0,
+   "fn": 0,
+   "tn": 15,
+   "precision": 1.0,
+   "recall": 1.0,
+   "false_positives": [],
+   "missed": [],
+   "shared_reported": "1 of 1"
+  }
+ },
+ "shared_data": {
+  "correct": 21,
+  "of": 21,
+  "wrong": []
+ },
+ "by_category": {
+  "role conflict": {
+   "cases": 1,
+   "potential": 1,
+   "context_aware": 1
+  },
+  "reversed arrows": {
+   "cases": 3,
+   "potential": 3,
+   "context_aware": 3
+  },
+  "different questions": {
+   "cases": 3,
+   "potential": 3,
+   "context_aware": 3
+  },
+  "shared cohorts": {
+   "cases": 4,
+   "potential": 4,
+   "context_aware": 4
+  },
+  "ambiguous merges": {
+   "cases": 2,
+   "potential": 2,
+   "context_aware": 2
+  },
+  "weak evidence": {
+   "cases": 3,
+   "potential": 3,
+   "context_aware": 3
+  },
+  "context": {
+   "cases": 3,
+   "potential": 3,
+   "context_aware": 3
+  },
+  "duplicates": {
+   "cases": 2,
+   "potential": 2,
+   "context_aware": 2
+  }
+ },
+ "note": "Constructed pairs labelled by the maintainers plus real pairs from the dataset. They test the rules each screen is meant to follow; they are not a sample of real disagreements, so the scores do not estimate performance on new papers.",
+ "cases": [
+  {
+   "id": "role-same-question",
+   "category": "role conflict",
+   "expected": {
+    "flag": true,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": true,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": true,
+     "verdict": "candidate",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "arrows-reversed-quoted",
+   "category": "reversed arrows",
+   "expected": {
+    "flag": true,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": true,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": true,
+     "verdict": "candidate",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "arrows-reversed-unrecorded",
+   "category": "reversed arrows",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "unverified",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "arrows-reversed-one-ai",
+   "category": "reversed arrows",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "unverified",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "question-subject",
+   "category": "different questions",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "explained",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "question-outcome-differs",
+   "category": "different questions",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "context",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "shared-cohort-role",
+   "category": "shared cohorts",
+   "expected": {
+    "flag": true,
+    "shared_data": true
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": true,
+     "shared": true
+    },
+    "context_aware": {
+     "flag": true,
+     "verdict": "candidate",
+     "shared": true
+    },
+    "shared_data": [
+     "NutriNet-Santé"
+    ]
+   }
+  },
+  {
+   "id": "shared-cohort-agree",
+   "category": "shared cohorts",
+   "expected": {
+    "flag": false,
+    "shared_data": true
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "no difference",
+     "shared": false
+    },
+    "shared_data": [
+     "UK Biobank"
+    ]
+   }
+  },
+  {
+   "id": "merge-ambiguous",
+   "category": "ambiguous merges",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "context",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "merge-harmless",
+   "category": "ambiguous merges",
+   "expected": {
+    "flag": true,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": true,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": true,
+     "verdict": "candidate",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "adjustment-only",
+   "category": "weak evidence",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "unverified",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "ai-role",
+   "category": "weak evidence",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "unverified",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "different-country",
+   "category": "context",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "context",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "same-setting-reworded",
+   "category": "context",
+   "expected": {
+    "flag": true,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": true,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": true,
+     "verdict": "candidate",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "follow-up-reworded",
+   "category": "context",
+   "expected": {
+    "flag": true,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": true,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": true,
+     "verdict": "candidate",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "duplicate-publication",
+   "category": "duplicates",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "no difference",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "draft",
+   "category": "duplicates",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "unverified",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "negated-passage",
+   "category": "weak evidence",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": false,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "unverified",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "real-physical-activity",
+   "category": "different questions",
+   "expected": {
+    "flag": false,
+    "shared_data": false
+   },
+   "real": true,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "explained",
+     "shared": false
+    },
+    "shared_data": []
+   }
+  },
+  {
+   "id": "real-nutrinet",
+   "category": "shared cohorts",
+   "expected": {
+    "flag": false,
+    "shared_data": true
+   },
+   "real": true,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "no difference",
+     "shared": false
+    },
+    "shared_data": [
+     "NutriNet-Santé"
+    ]
+   }
+  },
+  {
+   "id": "real-taiwan-nhird",
+   "category": "shared cohorts",
+   "expected": {
+    "flag": false,
+    "shared_data": true
+   },
+   "real": true,
+   "result": {
+    "potential": {
+     "flag": false,
+     "shared": false
+    },
+    "context_aware": {
+     "flag": false,
+     "verdict": "no difference",
+     "shared": false
+    },
+    "shared_data": [
+     "National Health Insurance Research Database"
+    ]
+   }
+  }
+ ]
+}

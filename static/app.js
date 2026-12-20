@@ -775,7 +775,7 @@ function showPaperDags(node) {
   recordCache.clear();   // a draft may have been edited since the last comparison
   const papers = [...node.papers].sort((x, y) => (y.year || 0) - (x.year || 0) || x.title.localeCompare(y.title));
   const pick = $("#dag-pick");
-  pick.innerHTML = papers.map((p) => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title.length > 70 ? p.title.slice(0, 69) + "…" : p.title)}</option>`).join("");
+  pick.innerHTML = papers.map((p) => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title)}</option>`).join("");
   const go = (step) => { pick.selectedIndex = (pick.selectedIndex + step + papers.length) % papers.length; drawPaperDag(node, papers[pick.selectedIndex]); };
   pick.onchange = () => go(0);
   $("#dag-prev").onclick = () => go(-1);
@@ -876,7 +876,7 @@ function showPair(node, items) {
   const flagged = node.disagreements?.[0];
   const a = papers.find(p => p.id === flagged?.a) || items[0]?.papers[0] || papers[0];
   const b = papers.find(p => p.id === flagged?.b) || items.slice(1).flatMap(i => i.papers).find(p => p.id !== a.id) || papers.find(p => p.id !== a.id);
-  const options = papers.map(p => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title.length > 70 ? p.title.slice(0, 69) + "…" : p.title)} (${esc(p.roles.join(", ").replaceAll("_", " "))})</option>`).join("");
+  const options = papers.map(p => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title)} (${esc(p.roles.join(", ").replaceAll("_", " "))})</option>`).join("");
   $("#pair-a").innerHTML = options;
   $("#pair-b").innerHTML = options;
   $("#pair-a").value = a.id;
@@ -1315,7 +1315,7 @@ function renderMissingChart(data) {
   let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Most often missed confounders">`;
   rows.forEach((r, i) => {
     const y = i * rowH + 4;
-    const list = r.papers.slice(0, 6).map((t) => `• ${esc(t.length > 70 ? t.slice(0, 69) + "…" : t)}`).join("<br>");
+    const list = r.papers.slice(0, 6).map((t) => `• ${esc(t)}`).join("<br>");
     const tipHtml = `<b>${esc(r.label)}</b>: flagged in ${r.count} of ${n} papers (${r.accepted} accepted by reviewers)<br>${list}${r.papers.length > 6 ? "<br>…" : ""}`;
     svg += `<g data-tip="${esc(tipHtml)}">
       <rect x="0" y="${y}" width="${W}" height="${rowH}" class="hit"/>
@@ -1466,6 +1466,9 @@ function sphereFill(items) {
     color + " " + (100*i/colors.length) + "% " + (100*(i+1)/colors.length) + "%").join(",") + ")";
 }
 
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#perspectives").hidden) $("#perspectives .qn-close").click();
+});
 function showPerspectives(node) {
   $("#r-quantum").hidden = true;
   const box = $("#perspectives");
@@ -1473,8 +1476,9 @@ function showPerspectives(node) {
   box.hidden = !items?.length;
   box.replaceChildren();
   if (box.hidden) return;
-  box.innerHTML = `<button class="qn-close">← Network</button>
-    <div class="qn-title">${esc(node.label)}</div>
+  // A floating card over the network, not a full overlay: the selected node stays visible and highlighted.
+  box.innerHTML = `<button class="qn-close" aria-label="Close and deselect ${esc(node.label)}" title="Close (Esc)">×</button>
+    <div class="qn-title" id="qn-title">${esc(node.label)}</div>
     <div class="qn-hub"><i class="qn-ball" style="--fill:${sphereFill(items)}"></i></div>
     <div class="qn-choices ${items.length === 2 ? "paired" : ""}">${items.map(item =>
       `<button style="--tone:${item.color}">${esc(item.name)} <b>${item.papers.length}</b></button>`).join("")}</div>
@@ -1492,9 +1496,10 @@ function showPerspectives(node) {
     showComparison(node);
     $("#r-quantum").scrollIntoView({block:"start"});
   };
-  $(".qn-close").onclick = () => { $("#net-back").click(); };
+  $(".qn-close").onclick = () => { $("#net-back")?.click(); };
   choose(0);
   box.scrollTop = 0;
+  box.querySelector(".qn-choices button[aria-pressed=true]")?.focus({preventScroll: true});
 
 }
 
@@ -1871,7 +1876,9 @@ function selectNetNode(node) {
   refreshNetStyles();
   net.needsFit = false;
   const {x = 0, y = 0, z = 0} = node;
-  net.graph.cameraPosition({x, y, z: z + 170}, {x, y, z}, 900);
+  // On phones the Quantum Node card is a bottom sheet: aim below the node so it stays in the upper half.
+  const lift = node.quantum && window.matchMedia("(max-width: 600px)").matches ? 30 : 0;
+  net.graph.cameraPosition({x, y: y - lift, z: z + 170}, {x, y: y - lift, z}, 900);
   const roleLabel = { exposure: "exposure", outcome: "outcome", confounder: "confounder", mediator: "mediator", ai: "AI-suggested", other: "other", collider: "collider", effect_modifier: "effect modifier" };
   const links = net.data.links.filter(l => l.source === node.id || l.target === node.id)
     .sort((a, b) => Number(b.has_reverse) - Number(a.has_reverse) || b.n_papers - a.n_papers);

@@ -6,8 +6,9 @@ const modelsHref = (recordId, nodeId = "") => `#/models/${encodeURIComponent(rec
 const ROLE_NAME = (r) => String(r || "unknown").replaceAll("_", " ");
 const pct = (p) => `${Math.round(100 * p)}%`;
 const fmt2 = (x) => (x == null ? "—" : Number(x).toFixed(2));
-const shortTitle = (t, n = 60) => (t || "").length > n ? t.slice(0, n - 1) + "…" : t || "";
-const recLink = (p) => `<a href="#/record/${encodeURIComponent(p.id)}">${esc(shortTitle(p.title, 90))}</a>${p.year ? ` <small class="muted">${esc(p.year)}</small>` : ""}`;
+// Full titles everywhere: they wrap instead of being cut, so similar papers stay distinguishable.
+const fullTitle = (t) => t || "";
+const recLink = (p) => `<a href="#/record/${encodeURIComponent(p.id)}">${esc(fullTitle(p.title))}</a>${p.year ? ` <small class="muted">${esc(p.year)}</small>` : ""}`;
 const VERDICT_TEXT = {candidate: "Candidate disagreement", context: "Different context", unverified: "Weak evidence",
                       explained: "Explained by the question"};
 
@@ -37,6 +38,7 @@ function contextChips(c) {
     ${chip(`Design: ${c.design}`, c.design === "same" ? true : c.design === "different" ? false : null)}
     ${chip(`Setting: ${c.setting}${where}`, ["same country", "similar population"].includes(c.setting) ? true : c.setting === "different country" ? false : null)}
     ${chip(`Timing: ${c.timing}`, c.timing === "similar follow-up" ? true : c.timing === "different follow-up" ? false : null)}
+    ${c.shared_data?.length ? `<span class="ctx ctx-shared" title="Both papers use this data source: not independent evidence">Same data: ${esc(c.shared_data.join(", "))}</span>` : ""}
     <span class="small muted" title="0.4 question + 0.2 design + 0.25 setting + 0.15 timing; unknown counts as half">context similarity ${c.similarity.toFixed(2)}</span></div>`;
 }
 
@@ -49,7 +51,7 @@ function altItem(a, { showBase = true } = {}) {
   const au = a.author || {};
   return `<li class="alt-item">${altStatus(a.status)} <b>${esc(au.name)}</b>${au.affiliation ? `, ${esc(au.affiliation)}` : ""}
     <span class="muted small">· ${esc(au.perspective)}${au.orcid ? ` · <a href="https://orcid.org/${esc(au.orcid)}" target="_blank" rel="noopener">ORCID ${esc(au.orcid)}</a> (self-reported)` : ""} · ${esc((a.created_at || "").slice(0, 10))}</span>
-    ${showBase ? `<div class="small">On <a href="#/record/${encodeURIComponent(a.record_id)}">${esc(shortTitle(a.base?.title || a.record_id, 90))}</a></div>` : ""}
+    ${showBase ? `<div class="small">On <a href="#/record/${encodeURIComponent(a.record_id)}">${esc(fullTitle(a.base?.title || a.record_id))}</a></div>` : ""}
     ${(a.summary || []).length ? `<ul class="alt-changes small">${a.summary.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     <div class="small">${esc(a.rationale)}</div>
     ${a.citation ? `<div class="small">Evidence: ${citeLink(a.citation)}</div>` : ""}
@@ -84,7 +86,8 @@ function metric(label, value, title) {
 function screenHtml(rep) {
   const m = rep.metrics, sc = rep.screen;
   const pairs = sc.pairs.map((p) => `<details class="screen-pair">
-    <summary>${verdictBadge(p.verdict, p.label)} ${esc(shortTitle(p.a.title, 48))} <span class="muted">vs</span> ${esc(shortTitle(p.b.title, 48))}</summary>
+    <summary>${verdictBadge(p.verdict, p.label)}<span class="pair-titles"><span>${esc(p.a.title)}</span>
+      <span class="muted">vs</span><span>${esc(p.b.title)}</span></span></summary>
     <ul class="small">${p.parts.map((x) => `<li>${verdictBadge(x.verdict)} <b>${esc(x.detail)}</b>. ${esc(x.reason)}</li>`).join("")}</ul>
     ${contextChips(p.context)}
     <p class="small">${recLink(p.a)}<br>${recLink(p.b)}</p></details>`).join("");
@@ -134,7 +137,7 @@ function renderVariableAlternatives(node, rep) {
   box.innerHTML = `${rep.alternatives.length ? `<ul class="alt-list">${rep.alternatives.map((a) => altItem(a)).join("")}</ul>`
       : `<p class="small muted">No researcher has proposed an alternative for ${esc(node.label)} yet.</p>`}
     <div class="row"><label class="pair-pick">Propose an alternative for ${esc(node.label)} in
-      <select id="alt-paper">${papers.map((p) => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(shortTitle(p.title, 70))}</option>`).join("")}</select></label>
+      <select id="alt-paper">${papers.map((p) => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title)}</option>`).join("")}</select></label>
       <a class="button secondary" id="alt-open" href="${modelsHref(papers[0].id, papers[0].node_ids[0])}">Propose</a></div>`;
   $("#alt-paper").onchange = () => {
     const paper = node.papers.find((p) => p.id === $("#alt-paper").value);
@@ -194,7 +197,7 @@ async function loadRecordQuantum(r) {
 function dagName(d, i) {
   if (i === 0) return "This paper";
   if (d.kind === "alternative") return d.title;
-  return shortTitle(d.title, 40);
+  return d.title;
 }
 
 function renderCompeting(r, c) {
@@ -341,6 +344,9 @@ async function loadQuantumPage(anchor = "") {
        Alternative DAGs, or from Network › Compare connections for a Quantum Node.</p>`;
   renderTimeline(tl);
   renderModelCard(s.model_card, s.calibration);
+  renderReused(s.reused_data);
+  api("/api/quantum/validation").then((v) => { if (request === quantumPageRequest) renderValidation(v); })
+    .catch((e) => ($("#q-validation").textContent = e.message));
   enter("#q-tiles .tile", { stagger: 0.05 });
   if (anchor === "model") setTimeout(() => $("#q-model").scrollIntoView({ block: "start" }), 0);
 }
@@ -412,12 +418,44 @@ function renderTimeline(tl) {
     if (step.kind === "paper" && !step.events.length) { quiet.push(step); continue; }
     flush();
     const what = step.kind === "paper" ? recLink(step.record)
-      : `Alternative on <a href="#/record/${encodeURIComponent(step.alternative.record_id)}">${esc(shortTitle(step.alternative.title, 80))}</a> ${altStatus(step.alternative.status)}`;
+      : `Alternative on <a href="#/record/${encodeURIComponent(step.alternative.record_id)}">${esc(fullTitle(step.alternative.title))}</a> ${altStatus(step.alternative.status)}`;
     out.push(`<li><div class="tl-when small muted">${esc((step.at || "").slice(0, 10))}</div><div>${what}
       <ul class="events">${step.events.map(eventItem).join("")}</ul></div></li>`);
   }
   flush();
   $("#q-timeline").innerHTML = out.length ? `<ol class="timeline">${out.join("")}</ol>` : `<p class="small muted">No papers yet.</p>`;
+}
+
+function renderReused(rows) {
+  $("#q-reused").innerHTML = rows.length ? `<ul class="net-papers">${rows.map((r) => `<li><b>${esc(r.source)}</b>
+      <span class="small muted">${r.papers.length} papers</span><div class="small">${r.papers.map(recLink).join("<br>")}</div></li>`).join("")}</ul>
+      <p class="small muted">Found in population descriptions and the methods scan (data/source_review.json). A shared name does not say how much the samples overlap.</p>`
+    : `<p class="small muted">No two papers name the same data source.</p>`;
+}
+
+function renderValidation(v) {
+  const pct1 = (x) => (x == null ? "—" : `${Math.round(100 * x)}%`);
+  const screens = Object.values(v.screens);
+  const issues = screens.flatMap((s) => [
+    ...s.false_positives.map((r) => `<li><b>${esc(s.label)}</b> wrongly flags ${esc(r.id)}: ${esc(r.description)}</li>`),
+    ...s.missed.map((r) => `<li><b>${esc(s.label)}</b> misses ${esc(r.id)}: ${esc(r.description)}</li>`)]);
+  $("#q-validation").innerHTML = `<p class="small">${v.n_cases} hand-labelled pairs (${v.n_real} from this dataset), covering
+      different questions, shared cohorts, reversed arrows, ambiguous merges, weak evidence, wording and duplicates.
+      Run <code>python -m scripts.validate_screen</code> to reproduce.</p>
+    <div class="pair-scroll"><table class="cmp-table"><thead><tr><th>Screen</th><th>Precision</th><th>Recall</th>
+      <th title="Flagged and should be">True +</th><th title="Flagged but should not be">False +</th>
+      <th title="Should be flagged but was not">Missed</th><th>Shared cohort reported</th></tr></thead>
+      <tbody>${screens.map((s) => `<tr><th scope="row">${esc(s.label)}</th><td>${pct1(s.precision)}</td><td>${pct1(s.recall)}</td>
+        <td>${s.tp}</td><td>${s.fp}</td><td>${s.fn}</td><td>${esc(s.shared_reported)}</td></tr>`).join("")}</tbody></table></div>
+    ${issues.length ? `<ul class="small">${issues.join("")}</ul>` : ""}
+    <details class="small"><summary>Every labelled pair</summary><div class="pair-scroll"><table class="cmp-table">
+      <thead><tr><th>Pair</th><th>Category</th><th>Should flag</th>${screens.map((s) => `<th>${esc(s.label)}</th>`).join("")}<th>Same data</th></tr></thead>
+      <tbody>${v.cases.map((c) => `<tr><td><b>${esc(c.id)}</b>${c.real ? ' <span class="tag">real</span>' : ""}<div class="muted">${esc(c.description)}</div></td>
+        <td>${esc(c.category)}</td><td>${c.expected.flag ? "yes" : "no"}</td>
+        ${Object.keys(v.screens).map((k) => { const ok = c.result[k].flag === c.expected.flag;
+          return `<td class="${ok ? "adj-ok" : "adj-bad"}">${c.result[k].flag ? "flagged" : "not flagged"}${k === "context_aware" ? `<div class="muted">${esc(VERDICT_TEXT[c.result[k].verdict] || c.result[k].verdict)}</div>` : ""}</td>`; }).join("")}
+        <td>${esc(c.result.shared_data.join(", ") || "—")}</td></tr>`).join("")}</tbody></table></div></details>
+    <p class="small muted">${esc(v.note)}</p>`;
 }
 
 function renderModelCard(card, cal) {

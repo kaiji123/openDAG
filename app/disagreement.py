@@ -29,7 +29,8 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 import networkx as nx
 
-from . import export, graph
+from . import ancestry, export, graph
+from .comparison import same_name
 
 KNOWN_ROLES = ("exposure", "outcome", "confounder", "mediator", "collider", "effect_modifier")
 SUBJECT_ROLES = ("exposure", "outcome")
@@ -193,10 +194,16 @@ def paper_view(rec: dict, table: dict) -> dict:
         "exposure": pick("exposure"), "outcome": pick("outcome"),
         "design": study.get("study_design") if study.get("study_design") not in (None, "", "other") else None,
         "population": population or None, "countries": countries(population),
+        "cohorts": ancestry.cohorts(rec),
+        "ids": {k: str(rec["paper"].get(k) or "").strip().lower() for k in ("doi", "pmcid", "pmid")},
         "follow_up": study.get("follow_up"), "follow_up_years": follow_up_years(study.get("follow_up")),
         "effect": effect_direction(study),
         "vars": variables, "edges": edges,
     }
+
+
+def same_paper(a: dict, b: dict) -> bool:
+    return a["id"] == b["id"] or any(a["ids"].get(k) and a["ids"].get(k) == b["ids"].get(k) for k in ("doi", "pmcid", "pmid"))
 
 
 def ref(view: dict) -> dict:
@@ -236,6 +243,7 @@ def context(a: dict, b: dict) -> dict:
         timing, t = "unknown", 0.5
     return {"question": question, "design": design, "setting": setting, "timing": timing,
             "countries": [a["countries"], b["countries"]],
+            "shared_data": sorted(set(a.get("cohorts", [])) & set(b.get("cohorts", []))),
             "similarity": round(0.4 * q + 0.2 * d + 0.25 * s + 0.15 * t, 2)}
 
 
@@ -261,6 +269,8 @@ def _setting_differs(ctx: dict) -> bool:
 
 def screen_pair(name: str, a: dict, b: dict) -> Optional[dict]:
     """Classify how two papers differ about one variable, or None if they do not differ."""
+    if same_paper(a, b):
+        return None   # one paper imported twice is not two perspectives
     va, vb = a["vars"][name], b["vars"][name]
     ra, rb = _known(va["roles"]), _known(vb["roles"])
     parts = []
@@ -308,9 +318,27 @@ def screen_pair(name: str, a: dict, b: dict) -> Optional[dict]:
                               "arrow": [x, y]})
     if not parts:
         return None
+    renamed = {n for n in [name] + [p["arrow"][0] if p["arrow"][1] == name else p["arrow"][1] for p in parts if p.get("arrow")]
+               if not same_name(a["vars"][n]["labels"], b["vars"][n]["labels"])}
+    for p in parts:
+        if p["verdict"] == "candidate" and renamed:
+            p["verdict"] = "context"
+            p["reason"] = ("The papers name it differently (" + "; ".join(
+                f"“{a['vars'][n]['labels'][0]}” vs “{b['vars'][n]['labels'][0]}”" for n in sorted(renamed))
+                + "), so the merge may join two different variables. Check the merge first.")
+    ctx = ctx or context(a, b)
+    drafts = [p["title"] for p in (a, b) if p["status"] != "approved"]
+    for p in parts:
+        if p["verdict"] == "candidate" and drafts:
+            p["verdict"] = "unverified"
+            p["reason"] = "Not yet reviewed: " + "; ".join(f"“{t}”" for t in drafts) + " is a draft."
+    if ctx["shared_data"]:
+        for p in parts:
+            if p["verdict"] == "candidate":
+                p["reason"] += f" Both use {', '.join(ctx['shared_data'])}: the same data read differently, not independent evidence."
     verdict = max((p["verdict"] for p in parts), key=_RANK.get)
     return {"a": ref(a), "b": ref(b), "verdict": verdict, "label": VERDICT_LABEL[verdict],
-            "parts": parts, "context": ctx or context(a, b)}
+            "parts": parts, "context": ctx}
 
 
 def export_origin(origin: str) -> str:
@@ -739,6 +767,7 @@ def summary(records: List[dict], table: dict, alternatives: List[dict]) -> dict:
         "quantum": rows, "screen_totals": totals,
         "effects": effects,
         "questions": question_groups(views, alternatives),
+        "reused_data": ancestry.reused_data(records),
         "alternatives": {"total": len(alternatives), "accepted": sum(a["status"] == "accepted" for a in alternatives)},
         "calibration": cal, "model_card": MODEL_CARD,
         "verdict_labels": VERDICT_LABEL,

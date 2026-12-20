@@ -1,0 +1,138 @@
+{
+  "about": "Hand-labelled study pairs for validating the disagreement screens (python -m scripts.validate_screen). Constructed cases: each changes one thing from an identical pair of cohort studies. 'flag' is whether a reviewer should be shown the pair as a possible disagreement about the variable; 'shared_data' is whether both papers draw on the same cohort. Labelled by the OpenDAG maintainers, not by an independent expert panel. Real pairs reference records in data/opendag.jsonl.",
+  "defaults": {
+    "exposure": "Activity", "outcome": "Mood",
+    "exposure_definition": "Minutes of walking per day at baseline",
+    "outcome_definition": "Questionnaire score at 12 months",
+    "population": "Adults in the Riverside cohort, France", "design": "cohort", "follow_up": "12 months"
+  },
+  "cases": [
+    {"id": "role-same-question", "category": "role conflict",
+     "description": "Same question and setting; one paper quotes Sleep as a confounder, the other as a mediator.",
+     "variable": "Sleep", "expected": {"flag": true, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "arrows-reversed-quoted", "category": "reversed arrows",
+     "description": "Same question; both papers quote an arrow between Sleep and Mood, in opposite directions.",
+     "variable": "Sleep", "expected": {"flag": true, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep"}], "arrows": [{"from": "Sleep", "to": "Mood", "quote": "Short sleep worsens mood."}]},
+     "b": {"covariates": [{"label": "Sleep"}], "arrows": [{"from": "Mood", "to": "Sleep", "quote": "Low mood disturbs sleep."}]}},
+
+    {"id": "arrows-reversed-unrecorded", "category": "reversed arrows",
+     "description": "Opposite arrows, but neither arrow has a recorded source (legacy extraction).",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep"}], "arrows": [{"from": "Sleep", "to": "Mood", "origin": "unknown"}]},
+     "b": {"covariates": [{"label": "Sleep"}], "arrows": [{"from": "Mood", "to": "Sleep", "origin": "unknown"}]}},
+
+    {"id": "arrows-reversed-one-ai", "category": "reversed arrows",
+     "description": "Opposite arrows; one of them is an accepted AI suggestion.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep"}], "arrows": [{"from": "Sleep", "to": "Mood", "quote": "Short sleep worsens mood."}]},
+     "b": {"covariates": [{"label": "Sleep"}], "arrows": [{"from": "Mood", "to": "Sleep", "origin": "ai_suggested"}]}},
+
+    {"id": "question-subject", "category": "different questions",
+     "description": "Activity is the exposure of one paper and a quoted confounder in a study of another exposure.",
+     "variable": "Activity", "expected": {"flag": false, "shared_data": false},
+     "a": {},
+     "b": {"exposure": "Diet quality", "exposure_definition": "Diet score at baseline",
+           "covariates": [{"label": "Activity", "role": "confounder", "snippet": "Activity was a confounder of diet and mood."}]}},
+
+    {"id": "question-outcome-differs", "category": "different questions",
+     "description": "Same exposure, different outcomes; Sleep is a quoted confounder in one and a quoted mediator in the other. Roles are relative to the question.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"outcome": "Weight gain", "outcome_definition": "Change in body weight at 12 months",
+           "covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "shared-cohort-role", "category": "shared cohorts",
+     "description": "Two analyses of the NutriNet-Santé cohort, same question, quoted confounder vs quoted mediator: a real disagreement about assumptions on the same data.",
+     "variable": "Sleep", "expected": {"flag": true, "shared_data": true},
+     "a": {"population": "Adults from the NutriNet-Santé cohort in France",
+           "covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"population": "Adults from the NutriNet-Santé cohort in France",
+           "covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "shared-cohort-agree", "category": "shared cohorts",
+     "description": "Two UK Biobank analyses that agree about Sleep. Nothing to flag, but the shared data should still be detected.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": true},
+     "a": {"population": "Adults aged 40 to 69 from the UK Biobank",
+           "covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"population": "UK Biobank participants aged 40-69",
+           "covariates": [{"label": "Sleep", "role": "confounder", "snippet": "Sleep was a confounder."}]}},
+
+    {"id": "merge-ambiguous", "category": "ambiguous merges",
+     "description": "Sleep duration (confounder) and Sleep quality (mediator) are different variables that name rules merge into Sleep.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep duration", "role": "confounder", "snippet": "Sleep duration was a confounder."}]},
+     "b": {"covariates": [{"label": "Sleep quality", "role": "mediator", "snippet": "Sleep quality is a mediator of the effect."}]}},
+
+    {"id": "merge-harmless", "category": "ambiguous merges",
+     "description": "Smoking and Smoking status name the same variable; quoted confounder vs quoted mediator should still be flagged.",
+     "variable": "Smoking", "expected": {"flag": true, "shared_data": false},
+     "a": {"covariates": [{"label": "Smoking", "role": "confounder", "snippet": "Smoking was a confounder."}]},
+     "b": {"covariates": [{"label": "Smoking status", "role": "mediator", "snippet": "Smoking status is a mediator of the effect."}]}},
+
+    {"id": "adjustment-only", "category": "weak evidence",
+     "description": "One paper only lists Sleep in its adjustment set; adjustment is not a causal claim.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "Models were adjusted for age, sex and sleep.", "adjusted": true}]},
+     "b": {"covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "ai-role", "category": "weak evidence",
+     "description": "One role is an AI suggestion, not the paper's.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "ai": true}]},
+     "b": {"covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "different-country", "category": "context",
+     "description": "Same question, different countries. A covariate can play a different role in another health system, so a reviewer should not see this as a contradiction.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"population": "Adults in the Harbour cohort, Japan",
+           "covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "same-setting-reworded", "category": "context",
+     "description": "Same cohort described in other words ('French adults in the Riverside cohort'). Wording should not hide a disagreement.",
+     "variable": "Sleep", "expected": {"flag": true, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"population": "French adults in the Riverside cohort",
+           "covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "follow-up-reworded", "category": "context",
+     "description": "Follow-up written as '1 year' instead of '12 months'.",
+     "variable": "Sleep", "expected": {"flag": true, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"follow_up": "1 year",
+           "covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "duplicate-publication", "category": "duplicates",
+     "description": "The same paper imported twice (same DOI).",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"doi": "10.0000/same", "covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"doi": "10.0000/same", "covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "draft", "category": "duplicates",
+     "description": "One record is an unreviewed draft.",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"status": "draft", "covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep is a likely mediator of the effect."}]}},
+
+    {"id": "negated-passage", "category": "weak evidence",
+     "description": "The passage denies the role ('Sleep was not a mediator').",
+     "variable": "Sleep", "expected": {"flag": false, "shared_data": false},
+     "a": {"covariates": [{"label": "Sleep", "role": "confounder", "snippet": "We treated Sleep as a confounder."}]},
+     "b": {"covariates": [{"label": "Sleep", "role": "mediator", "snippet": "Sleep was not a mediator in our data."}]}}
+  ],
+  "real_pairs": [
+    {"id": "real-physical-activity", "category": "different questions",
+     "description": "README worked example: Physical activity is the exposure in the breast-cancer paper and an adjusted confounder in the ultra-processed food paper. Neither is wrong.",
+     "variable": "Physical activity", "records": ["2f50ed8247", "2efbc1e830"], "expected": {"flag": false, "shared_data": false}},
+    {"id": "real-nutrinet", "category": "shared cohorts",
+     "description": "Both ultra-processed food papers analyse the NutriNet-Santé cohort.",
+     "variable": "Physical activity", "records": ["2f50ed8247", "6e1609603b"], "expected": {"flag": false, "shared_data": true}},
+    {"id": "real-taiwan-nhird", "category": "shared cohorts",
+     "description": "Sepsis and de Quervain studies both use Taiwan's National Health Insurance Research Database.",
+     "variable": "Age", "records": ["93d6fdd11d", "0efabd9dcc"], "expected": {"flag": false, "shared_data": true}}
+  ]
+}

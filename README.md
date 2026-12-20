@@ -427,7 +427,18 @@ turn "papers treat this variable differently" into something a reader can check 
   papers mostly did not. A record's *Knowledge update* panel shows what it changes, or for a draft,
   what it would change if approved.
 
-API: `GET /api/quantum`, `/api/quantum/variable?name=`, `/api/quantum/timeline`, `/api/quantum/model`,
+- **Validated on labelled pairs.** `data/validation/screen_pairs.json` holds 21 hand-labelled study
+  pairs: different questions, shared cohorts, reversed arrows, ambiguous merges, weak evidence,
+  reworded settings, duplicates and three real pairs. `python -m scripts.validate_screen` scores both
+  screens (precision, recall, each false positive and missed pair) and `tests/test_validation.py` keeps
+  them there. Both screens now skip variables whose original names differ in meaning ("Sleep duration"
+  vs "Sleep quality"), and report pairs that draw on the same cohort as *same data*: a disagreement
+  about assumptions, not independent evidence. The constructed pairs test the rules; they do not
+  estimate performance on new papers.
+- **Reused data.** Papers naming the same cohort or database (population text, the methods scan in
+  `data/source_review.json`, or a reviewer's `study.data_source`) are listed on the Quantum Nodes page.
+
+API: `GET /api/quantum`, `/api/quantum/variable?name=`, `/api/quantum/validation`, `/api/quantum/timeline`, `/api/quantum/model`,
 `/api/records/{id}/competing`, `/api/records/{id}/impact`, `GET /api/alternatives` (read-only; propose
 with `POST /api/records/{id}/perspectives`). Add `include_drafts=true` to the `/api/quantum` endpoints to include
 drafts.
