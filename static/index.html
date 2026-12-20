@@ -373,13 +373,18 @@
         <option value="unknown">Unknown role</option>
         <option value="other">Other role</option>
       </select>
+      <select id="net-cluster" aria-label="Cluster of linked variables" title="Clusters of densely linked variables, named after their most shared members">
+        <option value="">All clusters</option>
+      </select>
       <fieldset id="net-mode">
         <legend class="sr-only">How to display search results</legend>
         <label><input type="radio" name="mode" value="isolate" id="net-isolate" checked> Isolate</label>
         <label><input type="radio" name="mode" value="highlight" id="net-highlight"> Highlight</label>
         <label><input type="radio" name="mode" value="neighborhood" id="net-neighbors"> Neighborhood</label>
+        <label title="Matches, their neighbors and their neighbors' neighbors"><input type="radio" name="mode" value="twohop" id="net-twohop"> Two hops</label>
       </fieldset>
       <button type="button" class="secondary" id="net-reset">Reset</button>
+      <button type="button" class="secondary" id="net-share" title="Copy a link that reopens this view: filters, mode, selection and path">Copy link to this view</button>
       <span class="small muted" id="net-count" role="status"></span>
     </form>
     <details id="net-scope">
@@ -389,6 +394,7 @@
           <input type="range" min="0" max="0" value="0" step="1" id="net-year">
         </label>
         <label>Study design <select id="net-design"><option value="">All designs</option></select></label>
+        <label>Country <select id="net-country"><option value="">All countries</option></select></label>
         <label>Diagram evidence
           <select id="net-evidence">
             <option value="all">All recorded</option>

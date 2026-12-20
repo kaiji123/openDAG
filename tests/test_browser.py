@@ -303,6 +303,37 @@ def test_review_queue_opens_an_arrow(server, browser):
     assert not errors, errors
 
 
+def test_network_two_hops_paths_and_saved_views(server, browser):
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    expect = sync_api.expect
+    page.goto(f"{server}/#/network")
+    page.wait_for_function("net.graph && net.visible")
+    assert page.locator("#net-cluster option").count() > 1
+    page.locator("#net-search").fill(VARIABLE)
+    page.check("#net-neighbors")
+    one = int(re.search(r"\+ (\d+) neighbors", page.inner_text("#net-count")).group(1))
+    page.check("#net-twohop")
+    two = int(re.search(r"\+ (\d+) neighbors", page.inner_text("#net-count")).group(1))
+    assert two > one
+    page.locator("#net-detail [data-node]", has_text=VARIABLE).first.click()
+    page.locator("#net-path summary").click()
+    target = page.evaluate("net.data.links.find(l => l.source === 'Physical activity').target")
+    page.select_option("#path-to", target)
+    expect(page.locator("#path-out")).to_contain_text("Following the arrows from Physical activity (1 step)")
+    assert page.evaluate("net.path.links.size") == 1
+    page.click("#net-share")
+    url = page.evaluate("location.href")
+    assert "mode=twohop" in url and "node=Physical+activity" in url
+    again = new_page(browser, viewport={"width": 1300, "height": 900})
+    again.on("pageerror", lambda e: errors.append(str(e)))
+    again.goto(url)
+    again.wait_for_function("net.selected && net.path", timeout=15000)
+    assert again.evaluate("[netFilters.elements.mode.value, $('#net-search').value, net.path.to]") == ["twohop", VARIABLE, target]
+    assert not errors, errors
+
+
 def test_reviewer_splits_a_wrong_merge(server, browser):
     from app import config, db
     config.ADMIN_TOKEN, saved = "test-token", config.ADMIN_TOKEN

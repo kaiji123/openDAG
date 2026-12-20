@@ -386,7 +386,33 @@ def record_network(record, approved):
     return {"focus": focus, "nodes": [n for n in data["nodes"] if n["id"] in focus], "links": links}
 
 
-def scoped_network(records, *, through=None, design="", evidence="all", audit_legacy=False):
+def record_countries(rec):
+    """Countries named in a study's population description (heuristic; see disagreement.COUNTRIES)."""
+    from .disagreement import countries
+    return countries((rec.get("study") or {}).get("population") or "")
+
+
+def communities(net):
+    """Clusters of densely linked variables (greedy modularity on the undirected network, weighted by
+    the number of papers behind each link). Each cluster is named after its most shared variables."""
+    import networkx as nx
+    g = nx.Graph()
+    g.add_nodes_from(n["id"] for n in net["nodes"])
+    for l in net["links"]:
+        w = g.get_edge_data(l["source"], l["target"], {}).get("weight", 0)
+        g.add_edge(l["source"], l["target"], weight=w + l["n_papers"])
+    if not g.number_of_edges():
+        return []
+    groups = nx.algorithms.community.greedy_modularity_communities(g, weight="weight")
+    size = {n["id"]: n["n_papers"] for n in net["nodes"]}
+    out = []
+    for i, members in enumerate(sorted(groups, key=len, reverse=True), 1):
+        top = sorted(members, key=lambda m: (-size.get(m, 0), m))[:3]
+        out.append({"id": i, "size": len(members), "label": ", ".join(top), "members": sorted(members)})
+    return out
+
+
+def scoped_network(records, *, through=None, design="", evidence="all", audit_legacy=False, country=""):
     """Apply study and provenance filters before merging, counting roles or screening disagreements."""
     def year(rec):
         value = str(rec["paper"].get("year") or "")
@@ -397,12 +423,18 @@ def scoped_network(records, *, through=None, design="", evidence="all", audit_le
 
     years = {year(r) for r in records}
     designs = sorted({study_type(r) for r in records})
+    by_country = {}
+    for r in records:
+        for c in record_countries(r) or ["Not stated"]:
+            by_country[c] = by_country.get(c, 0) + 1
     selected = []
     reclassified = 0
     for r in records:
         if through is not None and (year(r) is None or year(r) > through):
             continue
         if design and design != study_type(r):
+            continue
+        if country and country not in (record_countries(r) or ["Not stated"]):
             continue
         if evidence != "all":
             # Preserve the saved diagram and its audit trail. A view is never a record edit.
@@ -422,7 +454,14 @@ def scoped_network(records, *, through=None, design="", evidence="all", audit_le
                 nodes.append(n)
             r = {**r, "dag": {**r["dag"], "nodes": nodes}}
         selected.append(r)
-    return {**network(selected), "scope": {"designs": designs, "years": sorted(years - {None}),
+    net = network(selected)
+    groups = communities(net)
+    member = {m: g["id"] for g in groups for m in g["members"]}
+    for n in net["nodes"]:
+        n["community"] = member.get(n["id"])
+    return {**net, "communities": [{k: g[k] for k in ("id", "size", "label")} for g in groups],
+            "scope": {"designs": designs, "years": sorted(years - {None}),
             "undated": None in years, "total": len(records), "evidence": evidence,
             "design": design, "through": through, "audit_legacy": audit_legacy,
-            "reclassified": reclassified}}
+            "reclassified": reclassified, "country": country,
+            "countries": [{"name": k, "papers": v} for k, v in sorted(by_country.items(), key=lambda kv: (kv[0] == "Not stated", kv[0]))]}}

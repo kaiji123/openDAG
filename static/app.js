@@ -41,7 +41,8 @@ async function route() {
   $("#progress").hidden = true;
   if (net.graph) net.graph.pauseAnimation();  // stop rendering the 3D view when it's not on screen
   stopNetLabels();
-  const parts = location.hash.replace(/^#\/?/, "").split("/");
+  const [path, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
+  const parts = path.split("/");
   try {
     if (parts[0] === "models" && parts[1]) { show("models"); return await openModels(parts); }
     if (parts[0] === "record" && parts[1]) {
@@ -61,9 +62,13 @@ async function route() {
       await loadRecent();
     } else if (parts[0] === "network") {
       show("network");
-      const focus = parts[1] ? decodeURIComponent(parts[1]) : "";
-      if (focus) $("#n-drafts").checked = parts[2] === "drafts";
-      await loadNetwork(focus);
+      if (query) {   // a saved view: #/network?q=...&mode=...&node=...
+        await loadNetworkView(new URLSearchParams(query));
+      } else {
+        const focus = parts[1] ? decodeURIComponent(parts[1]) : "";
+        if (focus) $("#n-drafts").checked = parts[2] === "drafts";
+        await loadNetwork(focus);
+      }
     } else if (parts[0] === "case" && parts[1] === "bmi") {
       show("case");
       await loadBmiCase();
@@ -1615,19 +1620,29 @@ function filterNetwork() {
   if (!net.graph || !net.data) return;
   const kind = $('#net-filters [aria-pressed="true"]').dataset.kind;
   const role = $("#net-role").value;
+  const cluster = $("#net-cluster").value;
   const query = $("#net-search").value.trim().toLowerCase();
   const matches = net.data.nodes.filter(n =>
     (!net.focusId || n.id === net.focusId) &&
     NODE_KINDS[kind](n) &&
     (!role || n.role_counts[role]) &&
+    (!cluster || String(n.community) === cluster) &&
     (!query || net.focusId || [n.label, ...n.aliases, n.mesh].some(s => s?.toLowerCase().includes(query))));
   const ids = new Set(matches.map(n => n.id));
   const visible = new Set(ids);
   const mode = netFilters.elements.mode.value;
-  const neighbors = mode === "neighborhood";
+  const twohop = mode === "twohop";
+  const neighbors = mode === "neighborhood" || twohop;
   const highlight = mode === "highlight";
+  // Two hops: start from the matches and their direct neighbors, then add those neighbors' links.
+  const reach = new Set(ids);
+  if (twohop) for (const l of net.data.links) {
+    if (ids.has(l.source)) reach.add(l.target);
+    if (ids.has(l.target)) reach.add(l.source);
+  }
+  net.path = null;
   const links = net.data.links.filter(l => {
-    const from = ids.has(l.source), to = ids.has(l.target);
+    const from = reach.has(l.source), to = reach.has(l.target);
     if (neighbors && (from || to)) {
       visible.add(l.source);
       visible.add(l.target);
@@ -1636,7 +1651,7 @@ function filterNetwork() {
     return highlight || (from && to);
   });
   const nodes = highlight ? net.data.nodes : net.data.nodes.filter(n => visible.has(n.id));
-  net.filtered = Boolean(query || role || kind !== "all");
+  net.filtered = Boolean(query || role || cluster || kind !== "all");
   const wasHighlight = net.visible?.highlight;
   net.visible = {nodes: matches, links, neighbors, highlight};
   net.selected = null;
@@ -1742,6 +1757,13 @@ function renderScope(data) {
   $("#net-design").innerHTML = '<option value="">All designs</option>' +
     designs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
   $("#net-design").value = design;
+  $("#net-country").innerHTML = '<option value="">All countries</option>' + (data.scope.countries || []).map(c =>
+    `<option value="${esc(c.name)}">${esc(c.name)} (${c.papers})</option>`).join("");
+  $("#net-country").value = data.scope.country || "";
+  const keep = $("#net-cluster").value;
+  $("#net-cluster").innerHTML = '<option value="">All clusters</option>' + (data.communities || []).map(c =>
+    `<option value="${c.id}">Cluster ${c.id}: ${esc(c.label)} (${c.size})</option>`).join("");
+  $("#net-cluster").value = (data.communities || []).some(c => String(c.id) === keep) ? keep : "";
   $("#net-evidence").value = evidence;
   $("#no-quotes").hidden = evidence !== "quoted" || !data.n_papers || data.links.length > 0;
   $("#net-audit").checked = data.scope.audit_legacy;
@@ -1749,7 +1771,7 @@ function renderScope(data) {
   $("#net-audit-note").textContent = `Preview only. ${data.scope.reclassified} legacy role assignments are shown as unknown because the excerpt does not explicitly name the variable as a confounder. Adjustment status, arrows and saved records are unchanged.`;
   const filters = [data.n_papers + " of " + total + " papers", through && "through " + through, design,
     evidence !== "all" && $("#net-evidence").selectedOptions[0].textContent,
-    data.scope.audit_legacy && "Legacy roles rechecked"];
+    data.scope.country, data.scope.audit_legacy && "Legacy roles rechecked"];
   $("#scope-count").textContent = filters.filter(Boolean).join(" · ");
 }
 
@@ -1759,6 +1781,7 @@ function reloadScope(reset = false) {
     const year = selectedYear();
     if (year && $("#net-year").value !== $("#net-year").max) params.set("through", year);
     if ($("#net-design").value) params.set("design", $("#net-design").value);
+    if ($("#net-country").value) params.set("country", $("#net-country").value);
     params.set("evidence", $("#net-evidence").value);
     if ($("#net-audit").checked) params.set("audit_legacy", "true");
   }
@@ -1772,6 +1795,8 @@ function reloadScope(reset = false) {
 $("#net-year").oninput = yearLabel;
 $("#net-year").onchange = () => reloadScope();
 $("#net-design").onchange = () => reloadScope();
+$("#net-country").onchange = () => reloadScope();
+$("#net-cluster").onchange = () => { clearNetworkFocus(); filterNetwork(); };
 $("#net-evidence").onchange = () => reloadScope();
 $("#net-audit").onchange = () => reloadScope();
 
@@ -1824,6 +1849,7 @@ async function loadNetwork(focus = "", scope = null) {
           ? "#2a3642" : NET_COLORS[n.group] || NET_COLORS.other;
       })
       .linkColor((l) => {
+        if (net.path?.links.has(endId(l.source) + "→" + endId(l.target))) return "#ffb347";
         if (net.selected) {
           const touches = l.source.id === net.selected.id || l.target.id === net.selected.id;
           return touches ? (l.ai ? "#f0c060" : "#e8eef4") : "rgba(120,135,150,0.08)";
@@ -1832,7 +1858,7 @@ async function loadNetwork(focus = "", scope = null) {
         return l.ai ? "rgba(240,185,70,0.75)" : "rgba(190,205,220,0.6)";
       })
       .linkCurvature((l) => l.has_reverse ? 0.22 : 0)
-      .linkWidth((l) => Math.min(2.2, 0.35 + l.n_papers * 0.35))
+      .linkWidth((l) => net.path?.links.has(endId(l.source) + "→" + endId(l.target)) ? 3.2 : Math.min(2.2, 0.35 + l.n_papers * 0.35))
       .linkOpacity(0.9)
       .linkDirectionalArrowLength(3.5)
       .linkDirectionalArrowColor(l => dimLink(l) ? "#283442" : (l.ai ? "#f0b946" : "#c8d4df"))
@@ -1879,13 +1905,130 @@ function dimLink(link) {
   return Boolean(net.visible?.highlight) && context(link.source) && context(link.target);
 }
 
+const endId = (end) => (typeof end === "object" ? end.id : end);
+
+// ---- Paths between two variables, over every link in the current scope ----
+function shortestPath(from, to, directed) {
+  const next = new Map();
+  const add = (a, b, link, dir) => { if (!next.has(a)) next.set(a, []); next.get(a).push({ to: b, link, dir }); };
+  for (const l of net.data.links) {
+    add(l.source, l.target, l, "→");
+    if (!directed) add(l.target, l.source, l, "←");
+  }
+  const prev = new Map([[from, null]]), queue = [from];
+  while (queue.length) {
+    const v = queue.shift();
+    if (v === to) break;
+    for (const step of next.get(v) || []) {
+      if (!prev.has(step.to)) { prev.set(step.to, { from: v, ...step }); queue.push(step.to); }
+    }
+  }
+  if (!prev.has(to) || from === to) return null;
+  const steps = [];
+  for (let v = to; prev.get(v); v = prev.get(v).from) steps.unshift(prev.get(v));
+  return steps;
+}
+
+function pathHtml(title, from, steps) {
+  if (!steps) return `<p class="small"><b>${title}:</b> <span class="muted">none in the current scope.</span></p>`;
+  return `<p class="small"><b>${title}</b> (${steps.length} ${steps.length === 1 ? "step" : "steps"})</p>
+    <ol class="path-steps small">${steps.map((s) => `<li><details><summary>${esc(s.dir === "→" ? s.link.source : s.link.target)}
+      ${s.dir} ${esc(s.to)} <span class="muted">· ${s.link.n_papers} ${s.link.n_papers === 1 ? "paper" : "papers"}${s.dir === "←" ? " · drawn the other way" : ""}</span></summary>
+      <ul class="net-papers">${arrowSources(s.link)}</ul></details></li>`).join("")}</ol>`;
+}
+
+function renderPathFinder(node) {
+  const others = net.data.nodes.filter((n) => n.id !== node.id).sort((a, b) => a.label.localeCompare(b.label));
+  if (!others.length) return;
+  $("#net-detail").insertAdjacentHTML("beforeend", `<details class="net-sources" id="net-path">
+    <summary>Paths to another variable</summary>
+    <label class="small path-pick">From ${esc(node.label)} to <select id="path-to"><option value="">Choose a variable…</option>
+      ${others.map((n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`).join("")}</select></label>
+    <div id="path-out" aria-live="polite"></div></details>`);
+  $("#path-to").onchange = () => {
+    const to = $("#path-to").value;
+    if (!to) { net.path = null; $("#path-out").innerHTML = ""; refreshNetStyles(); return; }
+    const forward = shortestPath(node.id, to, true), backward = shortestPath(to, node.id, true);
+    const any = shortestPath(node.id, to, false);
+    const shown = forward || backward || any;
+    net.path = shown ? { to, links: new Set(shown.map((s) => s.link.source + "→" + s.link.target)) } : null;
+    for (const s of shown || []) { net.neighbours.add(s.link.source); net.neighbours.add(s.link.target); }
+    $("#path-out").innerHTML = pathHtml(`Following the arrows from ${esc(node.label)}`, node.id, forward)
+      + pathHtml(`Following the arrows into ${esc(node.label)}`, to, backward)
+      + (forward || backward ? "" : pathHtml("Ignoring direction", node.id, any))
+      + `<p class="small muted">Each step is an arrow some paper drew; a chain of arrows from different papers is not
+         one paper's causal claim. Orange in the network.</p>`;
+    refreshNetStyles();
+  };
+}
+
+// ---- Saved views: the filters, mode, selection and path in the address ----
+function currentNetworkView() {
+  const v = new URLSearchParams();
+  const kind = $('#net-filters [aria-pressed="true"]').dataset.kind;
+  if (kind !== "all") v.set("kind", kind);
+  for (const [key, id] of [["q", "#net-search"], ["role", "#net-role"], ["cluster", "#net-cluster"],
+                           ["design", "#net-design"], ["country", "#net-country"]]) {
+    if ($(id).value) v.set(key, $(id).value.trim());
+  }
+  if ($("#net-evidence").value !== "all") v.set("evidence", $("#net-evidence").value);
+  const mode = netFilters.elements.mode.value;
+  if (mode !== "isolate") v.set("mode", mode);
+  const year = selectedYear();
+  if (year && $("#net-year").value !== $("#net-year").max) v.set("through", year);
+  if ($("#net-audit").checked) v.set("audit", "1");
+  if ($("#n-drafts").checked) v.set("drafts", "1");
+  if (net.selected) v.set("node", net.selected.id);
+  if (net.selected && net.path) v.set("path", net.path.to);
+  return v;
+}
+
+async function loadNetworkView(v) {
+  $("#n-drafts").checked = v.get("drafts") === "1";
+  netFilters.reset();
+  const scope = new URLSearchParams();
+  for (const key of ["through", "design", "country"]) if (v.get(key)) scope.set(key, v.get(key));
+  scope.set("evidence", v.get("evidence") || "all");
+  if (v.get("audit")) scope.set("audit_legacy", "true");
+  await loadNetwork("", scope);
+  $("#net-search").value = v.get("q") || "";
+  $("#net-role").value = v.get("role") || "";
+  $("#net-cluster").value = v.get("cluster") || "";
+  netFilters.elements.mode.value = v.get("mode") || "isolate";
+  setNodeKind(v.get("kind") || "all");
+  const id = v.get("node");
+  if (!id) return;
+  // Let the layout settle so the camera can fly to the node's position.
+  setTimeout(() => {
+    const node = net.graph?.graphData().nodes.find((n) => n.id === id);
+    if (!node) return;
+    selectNetNode(node);
+    if (v.get("path") && $("#path-to")) {
+      $("#path-to").value = v.get("path");
+      $("#path-to").onchange();
+      $("#net-path").open = true;
+    }
+  }, 1200);
+}
+
+$("#net-share").onclick = async () => {
+  const url = `${location.origin}${location.pathname}#/network?${currentNetworkView()}`;
+  history.replaceState(null, "", url);   // no hashchange: the view stays as it is
+  let copied = false;
+  try { await navigator.clipboard.writeText(url); copied = true; } catch { /* clipboard blocked: the address bar has it */ }
+  const status = $("#net-count"), before = status.textContent;
+  status.textContent = copied ? "Link copied. It reopens this view." : "Link to this view is in the address bar.";
+  setTimeout(() => { if (status.textContent.startsWith("Link")) status.textContent = before; }, 3000);
+};
+
 function refreshNetStyles() {
   // re-applying the accessors makes the library recolour everything
-  net.graph.nodeColor(net.graph.nodeColor()).linkColor(net.graph.linkColor())
+  net.graph.nodeColor(net.graph.nodeColor()).linkColor(net.graph.linkColor()).linkWidth(net.graph.linkWidth())
     .linkDirectionalArrowColor(net.graph.linkDirectionalArrowColor());
 }
 
 function selectNetNode(node) {
+  net.path = null;
   net.selected = node;
   net.neighbours = new Set();
   net.graph.graphData().links.forEach((l) => {
@@ -1947,10 +2090,11 @@ function selectNetNode(node) {
           <p class="small muted">Papers keep their original names. Counts, roles and Quantum Node status are recalculated.</p>
         </form></details>` : ""}`;
   wireSplit(node);
+  renderPathFinder(node);
   showPerspectives(node);
   if (window.matchMedia("(max-width: 900px)").matches)
     $(node.quantum ? "#net3d" : ".net-side").scrollIntoView({block: "nearest"});
-  $("#net-back").onclick = () => { net.selected = null; net.neighbours.clear(); refreshNetStyles(); showNetOverview(); fitCore(800); };
+  $("#net-back").onclick = () => { net.selected = null; net.path = null; net.neighbours.clear(); refreshNetStyles(); showNetOverview(); fitCore(800); };
 }
 
 // Reviewer action: move one original name out of a wrong merge. Needs the admin token.

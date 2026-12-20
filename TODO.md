@@ -16,15 +16,18 @@ These block the milestone. The tooling for each is in place.
 
 ## Next to build
 
-- [ ] **Paths between variables.** In Network, pick two variables and show the shortest directed and undirected paths, and each arrow's sources.
-- [ ] **Two-hop neighbourhood.** Extend *Include neighbors* to neighbours of neighbours.
-- [ ] **Geographic filter.** Filter the network by the country of each study's population.
-- [ ] **Saved network views.** Encode filters, mode and selection in the address, so a view can be shared and restored.
-- [ ] **Communities.** Group the network into clusters of densely linked variables and colour or filter by cluster.
 - [ ] **Data-generating mechanisms.** Let reviewers tag a variable as biology, a clinical decision, a recorded diagnosis, healthcare access or selection into the data, and show the tags in the diagram and the network.
 - [ ] **Versioned dataset releases.** A release script that freezes `data/`, writes checksums and a changelog of added, changed and removed records, ready for a DOI.
 
 ## Done
+
+### Network
+
+- [x] Paths between variables: from a selected variable, the shortest chain of arrows to or from another (or ignoring direction), each step with its sources, highlighted orange.
+- [x] Two hops: a display mode with the matches, their neighbours and their neighbours' neighbours.
+- [x] Country filter (Study filters), from each study's population description.
+- [x] Clusters of densely linked variables (greedy modularity, weighted by papers per link), recomputed for the current scope and filterable.
+- [x] Saved views: **Copy link to this view** puts the filters, mode, selected variable and path in the address (`#/network?q=…&mode=…&node=…&path=…`).
 
 ### Scientific review
 

@@ -279,3 +279,17 @@ def test_record_disagreements_lists_strict_flags_screened_pairs_and_opposite_arr
     assert opp["arrow"] == ["Sleep", "X"] and opp["this"][0]["quote"] == q
     assert [(x["paper"]["id"], x["verdict"]) for x in opp["others"]] == [("b", "candidate"), ("c", "unverified")]
     assert opp["others"][0]["theirs"][0]["quote"] == "X disrupts sleep"
+
+
+def test_network_country_filter_and_communities(monkeypatch):
+    from app import export as ex
+    a = paper("a", covariates=[CONF], edges=[("Smoking", "Y", "extracted", "smoking raises Y")])
+    b = paper("b", exposure="Q", outcome="R", population="Adults in Japan", covariates=[("Smoking", "unknown", "", False)])
+    net = ex.scoped_network([a, b])
+    assert {c["name"]: c["papers"] for c in net["scope"]["countries"]} == {"France": 1, "Japan": 1}
+    assert ex.scoped_network([a, b], country="Japan")["n_papers"] == 1
+    assert ex.scoped_network([a, b], country="Peru")["n_papers"] == 0
+    groups = net["communities"]
+    assert groups and sum(g["size"] for g in groups) == len([n for n in net["nodes"] if n["community"]])
+    by = {n["id"]: n["community"] for n in net["nodes"]}
+    assert by["X"] == by["Y"]   # linked by the study question

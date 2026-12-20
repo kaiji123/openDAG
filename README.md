@@ -448,6 +448,12 @@ turn "papers treat this variable differently" into something a reader can check 
   (`app/arrow_review.py`); they are applied as an overlay wherever the network, the screens and the model
   read arrows, so a reviewed passage counts as quoted evidence. Saving needs `REVIEW_TOKEN` when set.
   `GET|POST /api/records/{id}/arrows`; exported to `data/arrow_reviews.jsonl`, included in backups.
+- **Network tools.** Select a variable and open *Paths to another variable* for the shortest chain of
+  arrows to or from another variable (or ignoring direction), with each step's sources; a chain of
+  arrows from different papers is not one paper's claim. *Two hops* shows neighbours of neighbours.
+  *Study filters* adds a country filter (from population descriptions), the cluster menu filters by
+  groups of densely linked variables, and *Copy link to this view* saves the filters, mode, selection
+  and path in the address.
 - **Review queue.** *Review* in the menu lists every arrow of the approved papers still to check, most
   useful first: arrows touching a Quantum Node, then the rest of the papers that use one, then everything
   else, with progress per paper. Each opens its paper with the arrow selected
