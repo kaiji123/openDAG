@@ -1,0 +1,38 @@
+dag {
+exposure [exposure]
+outcome [outcome]
+cddd_31_120 [exposure]
+cddd_121_365 [exposure]
+cddd_365 [exposure]
+pantoprazole [exposure]
+lansoprazole [exposure]
+omeprazole [exposure]
+esomeprazole [exposure]
+rabeprazole [exposure]
+obesity [adjusted]
+dyslipidemia [adjusted]
+hypertension [adjusted]
+alcohol_use_disorders [adjusted]
+urbanization [adjusted]
+baseline_fasting_glucose
+family_history_of_diabetes
+physical_inactivity
+dietary_high_carbohydrate_intake
+nsaid_use
+exposure -> outcome
+cddd_121_365 -> outcome
+cddd_365 -> outcome
+pantoprazole -> outcome
+lansoprazole -> outcome
+omeprazole -> outcome
+baseline_fasting_glucose -> exposure
+baseline_fasting_glucose -> outcome
+family_history_of_diabetes -> exposure
+family_history_of_diabetes -> outcome
+physical_inactivity -> exposure
+physical_inactivity -> outcome
+dietary_high_carbohydrate_intake -> exposure
+dietary_high_carbohydrate_intake -> outcome
+nsaid_use -> exposure
+nsaid_use -> outcome
+}

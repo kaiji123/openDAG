@@ -1,0 +1,30 @@
+dag {
+exposure [exposure]
+outcome [outcome]
+age [adjusted]
+sex [adjusted]
+smoking_status [adjusted]
+alcohol_intake [adjusted]
+bmi [adjusted]
+sbp [adjusted]
+physical_activity [adjusted]
+ethnic_background [adjusted]
+general_health_status [adjusted]
+highest_qualification [adjusted]
+household_income [adjusted]
+townsend_deprivation_index [adjusted]
+total_energy_intake [adjusted]
+sleep_quality
+medication_use
+occupational_stress
+social_support
+exposure -> outcome
+sleep_quality -> exposure
+sleep_quality -> outcome
+medication_use -> exposure
+medication_use -> outcome
+occupational_stress -> exposure
+occupational_stress -> outcome
+social_support -> exposure
+social_support -> outcome
+}

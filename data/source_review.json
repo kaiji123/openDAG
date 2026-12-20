@@ -1,4 +1,66 @@
 {
+  "PMC13498484": {
+    "cohorts": {
+      "UK Biobank": 5
+    },
+    "arrows": [],
+    "reviewed_edges": 9,
+    "unconfirmed_roles": []
+  },
+  "PMC9316003": {
+    "cohorts": {},
+    "arrows": [
+      {
+        "source": "exposure",
+        "target": "outcome",
+        "section": "1. Introduction",
+        "paragraph": 1,
+        "candidate": "An association between PPI exposure and type 2 diabetes mellitus (T2DM) has also been reported [10,11].",
+        "paragraph_pmids": [
+          "17313495",
+          "18054750",
+          "25091884",
+          "27784575",
+          "28054368",
+          "28500192",
+          "30605646",
+          "32718584",
+          "32989021",
+          "34807007",
+          "34907592"
+        ]
+      }
+    ],
+    "reviewed_edges": 16,
+    "unconfirmed_roles": []
+  },
+  "PMC6163886": {
+    "cohorts": {},
+    "arrows": [],
+    "reviewed_edges": 5,
+    "unconfirmed_roles": []
+  },
+  "PMC4956815": {
+    "cohorts": {},
+    "arrows": [
+      {
+        "source": "exposure",
+        "target": "outcome",
+        "section": "Results",
+        "paragraph": 17,
+        "candidate": "The risk of diabetes mellitus between patients with upper gastrointestinal disease (UGID) with PPI use and UGID patients without PPI",
+        "paragraph_pmids": []
+      }
+    ],
+    "reviewed_edges": 8,
+    "unconfirmed_roles": []
+  },
+  "PMC9303945": {
+    "cohorts": {},
+    "arrows": [],
+    "reviewed_edges": 9,
+    "unconfirmed_roles": []
+  },
   "PMC7443131": {
     "cohorts": {
       "National Health Insurance Research Database": 7

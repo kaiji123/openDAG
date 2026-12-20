@@ -1,0 +1,541 @@
+{
+  "id": "b69df9585a",
+  "schema_version": "1.1",
+  "status": "approved",
+  "created_at": "2026-12-20T01:18:38Z",
+  "approved_at": "2026-12-20T01:19:50Z",
+  "paper": {
+    "title": "Relationship between 39 dietary markers of ultra-processed food and incident depression: evidence from the prospective UK Biobank cohort study",
+    "authors": "Blumenthal AK, Eichner G, Fasshauer M, Eise NJ.",
+    "year": "2026",
+    "journal": "European journal of nutrition",
+    "doi": "10.1007/s00394-026-04084-7",
+    "pmcid": "PMC13498484",
+    "pmid": "42627404",
+    "reference_pmids": [],
+    "license": "cc by"
+  },
+  "study": {
+    "study_design": "cohort",
+    "population": "UK Biobank participants aged 40\u201369 years recruited between 2006\u20132010, followed prospectively",
+    "sample_size": "171818 (n exposed not stated)",
+    "follow_up": "10.7 years",
+    "exposure": {
+      "name": "MUP intake",
+      "definition": "percentage of total food intake (%TFI) of ultra-processed food markers measured via Oxford WebQ and MLI"
+    },
+    "outcome": {
+      "name": "incident depression",
+      "definition": "first diagnosis of depression identified by ICD-10 codes F32 or F33 in linked health records"
+    },
+    "reported_effect": {
+      "measure": "HR",
+      "value": "1.46",
+      "ci": "1.29-1.64",
+      "adjusted": true
+    }
+  },
+  "dag": {
+    "nodes": [
+      {
+        "id": "exposure",
+        "label": "MUP intake",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "intake of markers of ultra-processed food",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "outcome",
+        "label": "incident depression",
+        "role": "outcome",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "incident depression occurred",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "age",
+        "label": "age",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "before_exposure",
+        "timing_quote": "split by quintiles",
+        "ai_suggested": false
+      },
+      {
+        "id": "sex",
+        "label": "sex",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "smoking_status",
+        "label": "smoking status",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "alcohol_intake",
+        "label": "alcohol intake",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "bmi",
+        "label": "BMI",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "sbp",
+        "label": "systolic blood pressure",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "before_exposure",
+        "timing_quote": "split by quintiles",
+        "ai_suggested": false
+      },
+      {
+        "id": "physical_activity",
+        "label": "physical activity",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "ethnic_background",
+        "label": "ethnic background",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "before_exposure",
+        "timing_quote": "White versus all",
+        "ai_suggested": false
+      },
+      {
+        "id": "general_health_status",
+        "label": "general health status",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "highest_qualification",
+        "label": "highest qualification",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "household_income",
+        "label": "household income",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "townsend_deprivation_index",
+        "label": "Townsend deprivation index",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "before_exposure",
+        "timing_quote": "split by quintiles",
+        "ai_suggested": false
+      },
+      {
+        "id": "total_energy_intake",
+        "label": "total energy intake",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "sleep_quality",
+        "label": "sleep quality",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "medication_use",
+        "label": "medication use",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "occupational_stress",
+        "label": "occupational stress",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "social_support",
+        "label": "social support",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      }
+    ],
+    "edges": [
+      {
+        "source": "exposure",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "reconstructed",
+        "quote": ""
+      },
+      {
+        "source": "sleep_quality",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "sleep_quality",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "medication_use",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "medication_use",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "occupational_stress",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "occupational_stress",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "social_support",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "social_support",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      }
+    ]
+  },
+  "dagitty": "dag {\nexposure [exposure]\noutcome [outcome]\nage [adjusted]\nsex [adjusted]\nsmoking_status [adjusted]\nalcohol_intake [adjusted]\nbmi [adjusted]\nsbp [adjusted]\nphysical_activity [adjusted]\nethnic_background [adjusted]\ngeneral_health_status [adjusted]\nhighest_qualification [adjusted]\nhousehold_income [adjusted]\ntownsend_deprivation_index [adjusted]\ntotal_energy_intake [adjusted]\nsleep_quality\nmedication_use\noccupational_stress\nsocial_support\nexposure -> outcome\nsleep_quality -> exposure\nsleep_quality -> outcome\nmedication_use -> exposure\nmedication_use -> outcome\noccupational_stress -> exposure\noccupational_stress -> outcome\nsocial_support -> exposure\nsocial_support -> outcome\n}",
+  "open_backdoors": [
+    "sleep quality",
+    "medication use",
+    "occupational stress",
+    "social support"
+  ],
+  "critique": {
+    "missing_confounders": [
+      {
+        "label": "baseline depressive symptoms",
+        "rationale": "Individuals with subclinical depression may increase ultra\u2011processed food intake as comfort eating and are also at higher risk of progressing to clinical depression.",
+        "edges_to_add": [
+          {
+            "source": "baseline depressive symptoms",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "baseline depressive symptoms",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Longitudinal associations between fruit and vegetable intakes and depressive symptoms in middle-aged and older adults from four international twin cohorts | Scientific Reports",
+            "url": "https://www.nature.com/articles/s41598-024-79963-2"
+          },
+          {
+            "title": "Cross-sectional and longitudinal associations between dietary intake and depressive symptoms in young South African adults: The African-PREDICT study | medRxiv",
+            "url": "https://www.medrxiv.org/content/10.64898/2026.02.13.26346223v1.full"
+          }
+        ],
+        "status": "rejected",
+        "review_note": "Although baseline depressive symptoms could influence both UPF intake and future depression, the authors already adjusted for \"general health status\", which likely captures mental health status, making this variable redundant."
+      },
+      {
+        "label": "sleep quality",
+        "rationale": "Poor sleep raises cravings for ultra\u2011processed foods and independently elevates depression risk, creating a confounding pathway.",
+        "edges_to_add": [
+          {
+            "source": "sleep quality",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "sleep quality",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Frontiers | Mediating Effect of Sleep Quality on the Relationship Between Problematic Mobile Phone Use and Depressive Symptoms in College Students",
+            "url": "https://www.frontiersin.org/journals/psychiatry/articles/10.3389/fpsyt.2019.00822/full"
+          },
+          {
+            "title": "Sleep\u2013wake changes and incident depressive symptoms in midlife women | Scientific Reports",
+            "url": "https://www.nature.com/articles/s41598-024-66145-3"
+          },
+          {
+            "title": "(PDF) The association between quality and quantity of carbohydrate with sleep, mood, anxiety, depression and stress among elderly",
+            "url": "https://www.researchgate.net/publication/392329518_The_association_between_quality_and_quantity_of_carbohydrate_with_sleep_mood_anxiety_depression_and_stress_among_elderly"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Poor sleep plausibly increases UPF consumption and depression risk, is not adjusted for, and is not caused by baseline UPF intake."
+      },
+      {
+        "label": "medication use",
+        "rationale": "Use of psychotropic or appetite\u2011affecting medications can alter dietary choices toward ultra\u2011processed foods and signal underlying mental health vulnerability.",
+        "edges_to_add": [
+          {
+            "source": "medication use",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "medication use",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Reported gastrointestinal medication use and incident depressive symptoms among middle-aged and older adults: a multicohort prospective study | medRxiv",
+            "url": "https://www.medrxiv.org/content/10.64898/2026.10.26.26366451v2.full"
+          },
+          {
+            "title": "The association between non-medical prescription drug use, depressive symptoms, and suicidality among college students",
+            "url": "https://www.sciencedirect.com/science/article/abs/pii/S0306460312000615"
+          },
+          {
+            "title": "The relationship between renin-angiotensin system-modulating medication and depression: a systematic review | Translational Psychiatry",
+            "url": "https://www.nature.com/articles/s41398-026-04176-2"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Use of psychotropic/appetite\u2011affecting medications can affect dietary choices and signal underlying vulnerability to depression, is not adjusted for, and is unlikely to be caused by baseline UPF intake."
+      },
+      {
+        "label": "occupational stress",
+        "rationale": "High job stress promotes reliance on convenient ultra\u2011processed meals and is an established risk factor for incident depression.",
+        "edges_to_add": [
+          {
+            "source": "occupational stress",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "occupational stress",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Occupational Stress, Nutritional Health, and Physical Pain Among Hong Kong Schoolteachers: A Cross-Sectional Study",
+            "url": "https://www.mdpi.com/2072-6643/18/18/2956"
+          },
+          {
+            "title": "Medicine",
+            "url": "https://midus.wisc.edu/wp-content/uploads/2024/04/3283.pdf"
+          },
+          {
+            "title": "Asssociation between occupational stress, work arrangements, and depression in men",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13593043"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "High job stress can lead to greater reliance on convenient ultra\u2011processed foods and independently raise depression risk, is not adjusted for, and precedes exposure."
+      },
+      {
+        "label": "social support",
+        "rationale": "Low social support correlates with poorer diet quality (more ultra\u2011processed food) and higher likelihood of developing depression.",
+        "edges_to_add": [
+          {
+            "source": "social support",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "social support",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Unmet social support needs among college students: Relations between social support discrepancy and depressive and anxiety symptoms.",
+            "url": "https://psycnet.apa.org/record/2018-33326-006"
+          },
+          {
+            "title": "Moderate Alcohol Consumption and Risk of Depression: A Longitudinal Analysis in Community-Dwelling Older Adults",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12389151"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Low social support is associated with poorer diet (more UPF) and higher depression incidence, is not adjusted for, and is not a consequence of UPF intake."
+      }
+    ],
+    "bias_risks": [
+      {
+        "type": "measurement error",
+        "explanation": "MUP intake was estimated from Oxford WebQ 24\u2011hour recalls, which may misrepresent true ultra\u2011processed food consumption; if recall accuracy varies with mood, bias could be differential.",
+        "severity": "medium"
+      },
+      {
+        "type": "selection bias",
+        "explanation": "UK Biobank participants are healthier, more affluent, and better educated than the general UK population; the MUP\u2011depression association may differ in non\u2011participants, limiting transportability.",
+        "severity": "medium"
+      },
+      {
+        "type": "reverse causation",
+        "explanation": "Prodromal depressive symptoms can shift food preferences toward ultra\u2011processed items before a clinical diagnosis, potentially inflating the observed hazard ratio.",
+        "severity": "high"
+      },
+      {
+        "type": "confounding by indication",
+        "explanation": "Early mood changes may lead individuals to self\u2011medicate with sweetened or flavored ultra\u2011processed foods, creating a spurious exposure\u2011outcome link.",
+        "severity": "medium"
+      },
+      {
+        "type": "loss to follow\u2011up",
+        "explanation": "Although depression ascertainment via linked records reduces attrition, participants who withdraw from the study may have distinct dietary and mental\u2011health trajectories, possibly biasing results.",
+        "severity": "low"
+      }
+    ],
+    "overall_assessment": "The study controlled for a broad set of sociodemographic, lifestyle, and health\u2011related factors, which strengthens confidence in the observed association. However, residual confounding by mental health history, sleep, medication use, occupational stress, and social support remains plausible, and measurement error in ultra\u2011processed food intake together with possible reverse causation could attenuate or exaggerate the effect. Overall, the evidence suggests a modest association, but causal interpretation should be cautious pending further validation.",
+    "label": "AI-suggested"
+  },
+  "models": {
+    "extraction": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+    "extraction_prompt": "1.2",
+    "critique": "nvidia/nemotron-3-super-120b-a12b",
+    "evidence_search": "tavily",
+    "provider": "Nebius Token Factory"
+  },
+  "review": {
+    "by": "ai",
+    "model": "nvidia/nemotron-3-super-120b-a12b"
+  },
+  "role_audit": null,
+  "dataset_license": "CC-BY-4.0"
+}

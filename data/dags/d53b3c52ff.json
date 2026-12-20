@@ -1,0 +1,569 @@
+{
+  "id": "d53b3c52ff",
+  "schema_version": "1.1",
+  "status": "approved",
+  "created_at": "2026-12-20T01:11:35Z",
+  "approved_at": "2026-12-20T01:19:17Z",
+  "paper": {
+    "title": "Coffee Consumption and the Risk of Depression in a Middle-Aged Cohort: The SUN Project",
+    "authors": "Navarro AM, Abasheva D, Mart\u00ednez-Gonz\u00e1lez M\u00c1, Ruiz-Estigarribia L, Mart\u00edn-Calvo N, S\u00e1nchez-Villegas A, Toledo E.",
+    "year": "2018",
+    "journal": "Nutrients",
+    "doi": "10.3390/nu10091333",
+    "pmcid": "PMC6163886",
+    "pmid": "30235886",
+    "reference_pmids": [
+      "12803408",
+      "12826634",
+      "15971509",
+      "16278361",
+      "18287367",
+      "18558014",
+      "18675877",
+      "19805699",
+      "19828710",
+      "20102675",
+      "20105389",
+      "20359377",
+      "21791035",
+      "21949167",
+      "22582314",
+      "23286788",
+      "23332727",
+      "23404927",
+      "23453038",
+      "24062287",
+      "24743309",
+      "24762259",
+      "25046596",
+      "25320461",
+      "25469468",
+      "26339067",
+      "26518745",
+      "27080936",
+      "29614726",
+      "30053851",
+      "8359969"
+    ],
+    "license": "cc by"
+  },
+  "study": {
+    "study_design": "cohort",
+    "population": "Spanish university graduates initially free of depression, followed prospectively",
+    "sample_size": "14402 (14402 (n exposed))",
+    "follow_up": "10 years",
+    "exposure": {
+      "name": "coffee intake",
+      "definition": "self-reported coffee consumption via validated FFQ, categorized by cups per day"
+    },
+    "outcome": {
+      "name": "incident depression",
+      "definition": "physician-diagnosed depression with new antidepressant use during follow-up"
+    },
+    "reported_effect": {
+      "measure": "HR",
+      "value": "0.37",
+      "ci": "0.15-0.95",
+      "adjusted": true
+    }
+  },
+  "dag": {
+    "nodes": [
+      {
+        "id": "coffee_intake",
+        "label": "Coffee intake",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "baseline questionnaire",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "depression",
+        "label": "Incident depression",
+        "role": "outcome",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "sex",
+        "label": "Sex",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "sex",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "bmi",
+        "label": "Body-mass index",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "body-mass index",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "physical_activity",
+        "label": "Physical activity",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "physical activity",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "alcohol_intake",
+        "label": "Alcohol intake",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "alcohol intake",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "smoking_status",
+        "label": "Smoking status",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "smoking status",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "total_energy_intake",
+        "label": "Total energy intake",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "total energy intake",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "meddiet_adherence",
+        "label": "Mediterranean diet adherence",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "adherence to the traditional MedDiet",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "years_university_studies",
+        "label": "Years of university studies",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "years of university studies",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "marital_status",
+        "label": "Marital status",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "marital status",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "tv_watching_hours",
+        "label": "TV watching hours",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "TV-watching hours",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "snacking",
+        "label": "Snacking",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "snacking",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "special_diet",
+        "label": "Special diet",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "following any special diet",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "baseline_hypertension",
+        "label": "Baseline hypertension",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "baseline hypertension",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "baseline_hypercholesterolemia",
+        "label": "Baseline hypercholesterolemia",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "baseline hypercholesterolemia",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "competitiveness",
+        "label": "Competitiveness",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "anxiety",
+        "label": "Anxiety",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "anxiety",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "psychological_dependence",
+        "label": "Psychological dependence",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "psychological dependence",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "tranquilizer_use",
+        "label": "Tranquilizer use",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "use of tranquilizers or anxiolytic drugs",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "family_history_depression",
+        "label": "Family history depression",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "socioeconomic_status",
+        "label": "Socioeconomic status",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      }
+    ],
+    "edges": [
+      {
+        "source": "coffee_intake",
+        "target": "depression",
+        "ai_suggested": false,
+        "origin": "extracted",
+        "quote": "Participants who drank at least four cups of coffee per day showed a significantly lower risk of depression"
+      },
+      {
+        "source": "family_history_depression",
+        "target": "coffee_intake",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "family_history_depression",
+        "target": "depression",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "socioeconomic_status",
+        "target": "coffee_intake",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "socioeconomic_status",
+        "target": "depression",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      }
+    ]
+  },
+  "dagitty": "dag {\ncoffee_intake [exposure]\ndepression [outcome]\nsex [adjusted]\nbmi [adjusted]\nphysical_activity [adjusted]\nalcohol_intake [adjusted]\nsmoking_status [adjusted]\ntotal_energy_intake [adjusted]\nmeddiet_adherence [adjusted]\nyears_university_studies [adjusted]\nmarital_status [adjusted]\ntv_watching_hours [adjusted]\nsnacking [adjusted]\nspecial_diet [adjusted]\nbaseline_hypertension [adjusted]\nbaseline_hypercholesterolemia [adjusted]\ncompetitiveness [adjusted]\nanxiety [adjusted]\npsychological_dependence [adjusted]\ntranquilizer_use [adjusted]\nfamily_history_depression\nsocioeconomic_status\ncoffee_intake -> depression\nfamily_history_depression -> coffee_intake\nfamily_history_depression -> depression\nsocioeconomic_status -> coffee_intake\nsocioeconomic_status -> depression\n}",
+  "open_backdoors": [
+    "Family history depression",
+    "Socioeconomic status"
+  ],
+  "critique": {
+    "missing_confounders": [
+      {
+        "label": "Family history depression",
+        "rationale": "A family history of depression increases genetic susceptibility to incident depression and may influence coffee drinking habits through shared familial environments or self\u2011medication tendencies.",
+        "edges_to_add": [
+          {
+            "source": "Family history depression",
+            "target": "coffee_intake",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Family history depression",
+            "target": "depression",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Coffee drinkers 'less likely to be depressed' | Nursing Times",
+            "url": "https://www.nursingtimes.net/mental-health/coffee-drinkers-less-likely-to-be-depressed-19-10-2011"
+          },
+          {
+            "title": "Coffee and Depression: What Research Shows and What It Cannot Prove | Psychology by Bogdanova",
+            "url": "https://psychologybybogdanova.com/publications/coffee-and-depression-what-research-shows-and-what-it-cannot-prove"
+          },
+          {
+            "title": "Tea and coffee consumption in relation to depression and anxiety symptoms: findings from the multicentric LIPOKAP study | Scientific Reports",
+            "url": "https://www.nature.com/articles/s41598-026-55251-z"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Family history of depression raises genetic risk for incident depression and may shape coffee drinking habits through shared familial environment or self\u2011medication, satisfying confounder criteria."
+      },
+      {
+        "label": "Sleep quality",
+        "rationale": "Poor sleep or insomnia raises the likelihood of higher coffee consumption to counteract fatigue and independently elevates depression risk.",
+        "edges_to_add": [
+          {
+            "source": "Sleep quality",
+            "target": "coffee_intake",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Sleep quality",
+            "target": "depression",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Coffee and Depression: What Research Shows and What It Cannot Prove | Psychology by Bogdanova",
+            "url": "https://psychologybybogdanova.com/publications/coffee-and-depression-what-research-shows-and-what-it-cannot-prove"
+          },
+          {
+            "title": "Caffeine and Depression: Benefits and Risks",
+            "url": "https://neurolaunch.com/caffeine-and-depression"
+          },
+          {
+            "title": "Higher Caffeine Intake Tied to Greater Depression Severity",
+            "url": "https://www.medscape.com/viewarticle/higher-caffeine-intake-tied-greater-depression-severity-2026a1000gtr"
+          }
+        ],
+        "status": "rejected",
+        "review_note": "Sleep quality can be worsened by coffee\u2011induced caffeine disruption, making it a potential mediator of the coffee\u2011depression relation rather than a confounder."
+      },
+      {
+        "label": "Perceived stress",
+        "rationale": "Higher perceived stress leads individuals to consume more coffee as a coping mechanism and is a well\u2011established risk factor for developing depression.",
+        "edges_to_add": [
+          {
+            "source": "Perceived stress",
+            "target": "coffee_intake",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Perceived stress",
+            "target": "depression",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "2-3 Cups of Coffee Per Day Associated with Lower Risk of Depression and Anxiety - Natural Health Research",
+            "url": "https://naturalhealthresearch.org/2-3-cups-of-coffee-per-day-associated-with-lower-risk-of-depression-and-anxiety"
+          },
+          {
+            "title": "Tea and coffee consumption in relation to depression and anxiety symptoms: findings from the multicentric LIPOKAP study | Scientific Reports",
+            "url": "https://www.nature.com/articles/s41598-026-55251-z"
+          },
+          {
+            "title": "Caffeine Intake and Depressive Symptoms among Healthcare Workers: The Role of Stress and Sleep Quality",
+            "url": "https://www.researchsquare.com/article/rs-9098832/v1.pdf?c=1775052549000"
+          }
+        ],
+        "status": "rejected",
+        "review_note": "Perceived stress may be heightened by coffee consumption (caffeine\u2011related anxiety), placing it on the causal pathway from exposure to outcome."
+      },
+      {
+        "label": "Socioeconomic status",
+        "rationale": "Lower socioeconomic status is associated with both distinct patterns of coffee consumption (e.g., cheaper, higher\u2011caffeine options) and increased depression risk via material deprivation and psychosocial strain.",
+        "edges_to_add": [
+          {
+            "source": "Socioeconomic status",
+            "target": "coffee_intake",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Socioeconomic status",
+            "target": "depression",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Association Between Caffeine Intake and Depressive Symptoms: A Cross-sectional Analysis",
+            "url": "https://journal.ppcr.org/index.php/ppcrjournal/article/download/496/529/11063"
+          },
+          {
+            "title": "https://journal.ppcr.org/index.php/ppcrjournal/article/download/496/529",
+            "url": "https://journal.ppcr.org/index.php/ppcrjournal/article/download/496/529"
+          },
+          {
+            "title": "https://www.nature.com/articles/s41598-026-55251-z_reference.pdf",
+            "url": "https://www.nature.com/articles/s41598-026-55251-z_reference.pdf"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Socioeconomic status influences both coffee consumption patterns and depression risk and is not fully accounted for by the existing covariates (years of university studies only partially captures education)."
+      },
+      {
+        "label": "Sugar intake",
+        "rationale": "High added\u2011sugar intake often accompanies sweetened coffee beverages and has been linked to worse mood outcomes, potentially confounding the coffee\u2011depression association.",
+        "edges_to_add": [],
+        "evidence": [
+          {
+            "title": "Depression: Sugary drinks, but not coffee, tied to higher risk",
+            "url": "https://www.medicalnewstoday.com/articles/how-daily-drink-choice-coffee-tea-sugar-may-be-affecting-mental-health-depression"
+          },
+          {
+            "title": "Association of sugar intake from different sources with incident depression in the prospective cohort of UK Biobank participants | European Journal of Nutrition | Springer Nature Link",
+            "url": "https://link.springer.com/10.1007/s00394-022-03022-7?fromPaywallRec=false"
+          },
+          {
+            "title": "Frontiers | The association of dietary components with depression and anxiety symptoms: findings from a cross-sectional survey",
+            "url": "https://www.frontiersin.org/journals/nutrition/articles/10.3389/fnut.2025.1546564/full"
+          }
+        ],
+        "status": "rejected",
+        "review_note": "Sugar intake is likely downstream of coffee intake (added sugar in sweetened coffee) and is already proxied by total energy intake adjustment, so adjusting for it would introduce overadjustment bias."
+      }
+    ],
+    "bias_risks": [
+      {
+        "type": "measurement error",
+        "explanation": "Coffee intake was self\u2011reported via a food\u2011frequency questionnaire, which may misclassify true consumption, especially for habitual high\u2011volume drinkers, biasing the HR toward null or away depending on error structure.",
+        "severity": "medium"
+      },
+      {
+        "type": "selection bias",
+        "explanation": "The SUN cohort consists of university graduates who volunteered; healthier, more health\u2011conscious individuals may be overrepresented, and loss to follow\u2011up could differ by coffee habits and depression risk.",
+        "severity": "medium"
+      },
+      {
+        "type": "residual confounding",
+        "explanation": "Despite adjustment for many lifestyle factors, unmeasured confounders such as family history of depression, sleep quality, and stress could still distort the observed protective effect.",
+        "severity": "high"
+      },
+      {
+        "type": "confounding by indication",
+        "explanation": "Participants with anxiety or subclinical depressive symptoms might increase coffee intake to self\u2011medicate, creating a spurious inverse association if not fully captured by the anxiety variable.",
+        "severity": "medium"
+      },
+      {
+        "type": "reverse causation",
+        "explanation": "Prodromal depressive symptoms could lead to reduced coffee consumption prior to diagnosis, making low coffee intake appear as a risk factor rather than a cause.",
+        "severity": "low"
+      }
+    ],
+    "overall_assessment": "The study controlled for a broad set of demographic, behavioral, and clinical covariates, which strengthens confidence in the observed association. However, plausible unmeasured confounders (e.g., family history of depression, sleep quality, stress) and measurement limitations mean the causal claim remains uncertain. Overall, the evidence suggests a possible protective effect of high coffee consumption, but should be interpreted cautiously pending further research that addresses these limitations.",
+    "label": "AI-suggested"
+  },
+  "models": {
+    "extraction": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+    "extraction_prompt": "1.2",
+    "critique": "nvidia/nemotron-3-super-120b-a12b",
+    "evidence_search": "tavily",
+    "provider": "Nebius Token Factory"
+  },
+  "review": {
+    "by": "ai",
+    "model": "nvidia/nemotron-3-super-120b-a12b"
+  },
+  "role_audit": null,
+  "dataset_license": "CC-BY-4.0"
+}

@@ -1,0 +1,21 @@
+dag {
+ppi_use [exposure]
+incident_t2dm [outcome]
+age_sex [adjusted]
+bmi_hypertension_smoking_alcohol_activit [adjusted]
+past_ppi_use [adjusted]
+baseline_biomarkers [adjusted]
+socioeconomic_status
+family_history_diabetes
+dietary_sugar_intake
+corticosteroid_use
+ppi_use -> incident_t2dm
+socioeconomic_status -> ppi_use
+socioeconomic_status -> incident_t2dm
+family_history_diabetes -> ppi_use
+family_history_diabetes -> incident_t2dm
+dietary_sugar_intake -> ppi_use
+dietary_sugar_intake -> incident_t2dm
+corticosteroid_use -> ppi_use
+corticosteroid_use -> incident_t2dm
+}

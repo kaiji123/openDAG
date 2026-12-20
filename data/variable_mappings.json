@@ -1,5 +1,11 @@
 [
  {
+  "label": "ACE inhibitors",
+  "canonical": "ACE inhibitors",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "activity bouts <5 minutes",
   "canonical": "Activity bouts <5 minutes",
   "mesh": null,
@@ -30,8 +36,20 @@
   "mesh_id": null
  },
  {
+  "label": "age and sex",
+  "canonical": "Age and sex",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Age at baseline",
   "canonical": "Age",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Age group",
+  "canonical": "Age group",
   "mesh": null,
   "mesh_id": null
  },
@@ -84,8 +102,20 @@
   "mesh_id": null
  },
  {
+  "label": "Alcohol use disorders",
+  "canonical": "Alcohol use disorder",
+  "mesh": "Alcoholism",
+  "mesh_id": "D000437"
+ },
+ {
   "label": "All-cause mortality",
   "canonical": "All-cause mortality",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "anticholinergic drugs",
+  "canonical": "Anticholinergic drugs",
   "mesh": null,
   "mesh_id": null
  },
@@ -102,14 +132,80 @@
   "mesh_id": "D000959"
  },
  {
+  "label": "anxiety",
+  "canonical": "Anxiety",
+  "mesh": "Anxiety",
+  "mesh_id": "D001007"
+ },
+ {
   "label": "APOE genotype",
   "canonical": "APOE genotype",
   "mesh": null,
   "mesh_id": null
  },
  {
+  "label": "APOE ε4 heterozygote",
+  "canonical": "APOE epsilon4 heterozygote",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "APOE ε4 homozygote",
+  "canonical": "APOE epsilon4 homozygote",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "APOE ε4 noncarrier",
+  "canonical": "APOE epsilon4 noncarrier",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "area socioeconomic status",
   "canonical": "Socioeconomic status",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Arthritis",
+  "canonical": "Arthritis",
+  "mesh": "Arthritis",
+  "mesh_id": "D001168"
+ },
+ {
+  "label": "aspirin",
+  "canonical": "Aspirin",
+  "mesh": "Aspirin",
+  "mesh_id": "D001241"
+ },
+ {
+  "label": "Asthma",
+  "canonical": "Asthma",
+  "mesh": "Asthma",
+  "mesh_id": "D001249"
+ },
+ {
+  "label": "Atherosclerotic cardiovascular disease",
+  "canonical": "Atherosclerotic cardiovascular disease",
+  "mesh": "Cardiovascular Diseases",
+  "mesh_id": "D002318"
+ },
+ {
+  "label": "Atrial fibrillation",
+  "canonical": "Atrial fibrillation",
+  "mesh": "Atrial Fibrillation",
+  "mesh_id": "D001281"
+ },
+ {
+  "label": "Barrett's esophagus",
+  "canonical": "Barrett's esophagus",
+  "mesh": "Barrett Esophagus",
+  "mesh_id": "D001471"
+ },
+ {
+  "label": "baseline biomarkers (fasting insulin, HOMA-IR, CRP, magnesium, IGF-1)",
+  "canonical": "Baseline biomarkers",
   "mesh": null,
   "mesh_id": null
  },
@@ -138,14 +234,50 @@
   "mesh_id": null
  },
  {
+  "label": "baseline depressive symptoms",
+  "canonical": "Baseline depressive symptoms",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Baseline eGFR",
   "canonical": "Baseline eGFR",
   "mesh": "Glomerular Filtration Rate",
   "mesh_id": "D005919"
  },
  {
+  "label": "Baseline fasting glucose",
+  "canonical": "Fasting glucose",
+  "mesh": "Glucose",
+  "mesh_id": "D005947"
+ },
+ {
+  "label": "Baseline glycemia",
+  "canonical": "Baseline glycemia",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Baseline hypercholesterolemia",
+  "canonical": "Hypercholesterolemia",
+  "mesh": "Hypercholesterolemia",
+  "mesh_id": "D006937"
+ },
+ {
+  "label": "Baseline hypertension",
+  "canonical": "Hypertension",
+  "mesh": "Hypertension",
+  "mesh_id": "D006973"
+ },
+ {
   "label": "benzodiazepines",
   "canonical": "Benzodiazepines",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Beta blockers",
+  "canonical": "Beta blockers",
   "mesh": null,
   "mesh_id": null
  },
@@ -163,6 +295,12 @@
  },
  {
   "label": "Body mass index",
+  "canonical": "Body mass index",
+  "mesh": "Body Mass Index",
+  "mesh_id": "D015992"
+ },
+ {
+  "label": "Body-mass index",
   "canonical": "Body mass index",
   "mesh": "Body Mass Index",
   "mesh_id": "D015992"
@@ -186,6 +324,12 @@
   "mesh_id": null
  },
  {
+  "label": "cancer",
+  "canonical": "Cancer",
+  "mesh": "Neoplasms",
+  "mesh_id": "D009369"
+ },
+ {
   "label": "Cardiovascular disease",
   "canonical": "Cardiovascular disease",
   "mesh": null,
@@ -196,6 +340,24 @@
   "canonical": "Cardiovascular medication",
   "mesh": "Cardiovascular Agents",
   "mesh_id": "D002317"
+ },
+ {
+  "label": "cDDD 121-365",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
+ },
+ {
+  "label": "cDDD 31-120",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
+ },
+ {
+  "label": "cDDD >365",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
  },
  {
   "label": "charlson",
@@ -234,8 +396,20 @@
   "mesh_id": null
  },
  {
+  "label": "Chronic obstructive pulmonary disease",
+  "canonical": "Chronic obstructive pulmonary disease",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Chronic renal failure",
   "canonical": "Chronic renal failure",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Clozapine or olanzapine use",
+  "canonical": "Clozapine or olanzapine use",
   "mesh": null,
   "mesh_id": null
  },
@@ -244,6 +418,12 @@
   "canonical": "Coffee and tea consumption",
   "mesh": null,
   "mesh_id": null
+ },
+ {
+  "label": "Coffee intake",
+  "canonical": "Coffee intake",
+  "mesh": "Coffee",
+  "mesh_id": "D003069"
  },
  {
   "label": "Cognitive Difficulties Scale score",
@@ -258,16 +438,40 @@
   "mesh_id": null
  },
  {
+  "label": "Cognitive impairment",
+  "canonical": "Cognitive impairment",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "comorbidities",
   "canonical": "Comorbidities",
   "mesh": "Comorbidity",
   "mesh_id": "D015897"
  },
  {
+  "label": "Competitiveness",
+  "canonical": "Competitiveness",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Coronary artery disease",
   "canonical": "Coronary artery disease",
   "mesh": "Coronary Artery Disease",
   "mesh_id": "D003324"
+ },
+ {
+  "label": "coronary heart disease",
+  "canonical": "Coronary heart disease",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Corticosteroid use",
+  "canonical": "Corticosteroid use",
+  "mesh": null,
+  "mesh_id": null
  },
  {
   "label": "Cups of coffee/tea per day",
@@ -330,6 +534,12 @@
   "mesh_id": null
  },
  {
+  "label": "Diabetes mellitus",
+  "canonical": "Diabetes",
+  "mesh": "Diabetes Mellitus",
+  "mesh_id": "D003920"
+ },
+ {
   "label": "Diabetes status",
   "canonical": "Diabetes",
   "mesh": null,
@@ -340,6 +550,12 @@
   "canonical": "Dietary patterns",
   "mesh": null,
   "mesh_id": null
+ },
+ {
+  "label": "Dietary high carbohydrate intake",
+  "canonical": "High carbohydrate intake",
+  "mesh": "Dietary Carbohydrates",
+  "mesh_id": "D004040"
  },
  {
   "label": "Dietary intake",
@@ -366,16 +582,34 @@
   "mesh_id": null
  },
  {
+  "label": "Dietary sugar intake",
+  "canonical": "Dietary sugar intake",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "disease risk index",
   "canonical": "Disease risk index",
   "mesh": null,
   "mesh_id": null
  },
  {
+  "label": "Diuretics",
+  "canonical": "Diuretics",
+  "mesh": "Diuretics",
+  "mesh_id": "D004232"
+ },
+ {
   "label": "Donor age",
   "canonical": "Donor age",
   "mesh": null,
   "mesh_id": null
+ },
+ {
+  "label": "Dyslipidemia",
+  "canonical": "Dyslipidemia",
+  "mesh": "Dyslipidemias",
+  "mesh_id": "D050171"
  },
  {
   "label": "education level",
@@ -408,16 +642,34 @@
   "mesh_id": "D002149"
  },
  {
+  "label": "Esomeprazole",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
+ },
+ {
   "label": "Estimated glomerular filtration rate",
   "canonical": "Estimated glomerular filtration rate",
   "mesh": "Glomerular Filtration Rate",
   "mesh_id": "D005919"
  },
  {
+  "label": "ethnic background",
+  "canonical": "Ethnicity",
+  "mesh": "Ethnicity",
+  "mesh_id": "D005006"
+ },
+ {
   "label": "Ethnicity",
   "canonical": "Ethnicity",
   "mesh": "Ethnicity",
   "mesh_id": "D005006"
+ },
+ {
+  "label": "ethnicity, education, household income",
+  "canonical": "Ethnicity, education, household income",
+  "mesh": null,
+  "mesh_id": null
  },
  {
   "label": "Fall history",
@@ -430,6 +682,26 @@
   "canonical": "Family depression",
   "mesh": "Depression",
   "mesh_id": "D003863"
+ },
+ {
+  "label": "Family history depression",
+  "canonical": "Family history of depression",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Family history diabetes",
+  "canonical": "Family history of diabetes",
+  "mesh": null,
+  "mesh_id": null,
+  "source": "review",
+  "previous": "Family history diabetes"
+ },
+ {
+  "label": "Family history of diabetes",
+  "canonical": "Family history of diabetes",
+  "mesh": null,
+  "mesh_id": null
  },
  {
   "label": "Fatigue severity",
@@ -462,10 +734,34 @@
   "mesh_id": "D012727"
  },
  {
+  "label": "general health status",
+  "canonical": "General health status",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "GERD",
+  "canonical": "GERD",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "GI disease severity",
+  "canonical": "GI disease severity",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "GI indication for PPI",
   "canonical": "GI indication for PPI",
   "mesh": null,
   "mesh_id": null
+ },
+ {
+  "label": "Glomerular filtration rate",
+  "canonical": "Glomerular filtration rate",
+  "mesh": "Glomerular Filtration Rate",
+  "mesh_id": "D005919"
  },
  {
   "label": "Glucocorticoid use",
@@ -474,14 +770,44 @@
   "mesh_id": "D005938"
  },
  {
+  "label": "Glucose",
+  "canonical": "Glucose",
+  "mesh": "Glucose",
+  "mesh_id": "D005947"
+ },
+ {
+  "label": "Gout and/or hyperuricemia",
+  "canonical": "Gout",
+  "mesh": "Gout",
+  "mesh_id": "D006073"
+ },
+ {
   "label": "grip strength",
   "canonical": "Grip strength",
   "mesh": "Hand Strength",
   "mesh_id": "D018737"
  },
  {
+  "label": "H2 receptor antagonists",
+  "canonical": "H2 receptor antagonists",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "H2-blocker use",
+  "canonical": "H2 blocker use",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "HDL cholesterol",
   "canonical": "High-density lipoprotein cholesterol",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Healthcare utilization",
+  "canonical": "Healthcare utilization",
   "mesh": null,
   "mesh_id": null
  },
@@ -492,10 +818,28 @@
   "mesh_id": "D006562"
  },
  {
+  "label": "high cholesterol",
+  "canonical": "High cholesterol",
+  "mesh": "Hypercholesterolemia",
+  "mesh_id": "D006937"
+ },
+ {
+  "label": "High density lipoprotein cholesterol",
+  "canonical": "High density lipoprotein cholesterol",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "High dose PPI",
   "canonical": "High dose PPI",
   "mesh": "Proton Pump Inhibitors",
   "mesh_id": "D054328"
+ },
+ {
+  "label": "highest qualification",
+  "canonical": "Education",
+  "mesh": "Education",
+  "mesh_id": "D004493"
  },
  {
   "label": "Hip fracture",
@@ -558,10 +902,28 @@
   "mesh_id": null
  },
  {
+  "label": "Hypercholesterolemia",
+  "canonical": "Hypercholesterolemia",
+  "mesh": "Hypercholesterolemia",
+  "mesh_id": "D006937"
+ },
+ {
+  "label": "Hyperlipidemia",
+  "canonical": "Hyperlipidemia",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Hypertension",
   "canonical": "Hypertension",
   "mesh": "Hypertension",
   "mesh_id": "D006973"
+ },
+ {
+  "label": "Hypothyroidism",
+  "canonical": "Hypothyroidism",
+  "mesh": "Hypothyroidism",
+  "mesh_id": "D007037"
  },
  {
   "label": "illicit drug use",
@@ -582,6 +944,18 @@
   "mesh_id": null
  },
  {
+  "label": "incident dementia",
+  "canonical": "Incident dementia",
+  "mesh": "Dementia",
+  "mesh_id": "D003704"
+ },
+ {
+  "label": "Incident depression",
+  "canonical": "Incident depression",
+  "mesh": "Depressive Disorder",
+  "mesh_id": "D003866"
+ },
+ {
   "label": "Incident depressive symptoms",
   "canonical": "Incident depressive symptoms",
   "mesh": null,
@@ -592,6 +966,14 @@
   "canonical": "Incident stroke and dementia",
   "mesh": null,
   "mesh_id": null
+ },
+ {
+  "label": "incident type 2 diabetes mellitus",
+  "canonical": "Diabetes",
+  "mesh": null,
+  "mesh_id": null,
+  "source": "review",
+  "previous": "Incident type 2 diabetes mellitus"
  },
  {
   "label": "Income",
@@ -612,6 +994,12 @@
   "mesh_id": null
  },
  {
+  "label": "Lansoprazole",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
+ },
+ {
   "label": "LDL cholesterol",
   "canonical": "Low-density lipoprotein cholesterol",
   "mesh": null,
@@ -630,6 +1018,12 @@
   "mesh_id": null
  },
  {
+  "label": "Low density lipoprotein cholesterol",
+  "canonical": "Low density lipoprotein cholesterol",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Low socioeconomic status",
   "canonical": "Low socioeconomic status",
   "mesh": null,
@@ -642,8 +1036,20 @@
   "mesh_id": "D017533"
  },
  {
+  "label": "Medication adherence",
+  "canonical": "Medication adherence",
+  "mesh": "Medication Adherence",
+  "mesh_id": "D055118"
+ },
+ {
   "label": "Medication use",
   "canonical": "Medication use",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Mediterranean diet adherence",
+  "canonical": "Mediterranean diet adherence",
   "mesh": null,
   "mesh_id": null
  },
@@ -660,6 +1066,18 @@
   "mesh_id": "D007182"
  },
  {
+  "label": "multivitamin",
+  "canonical": "Multivitamin",
+  "mesh": "Dietary Supplements",
+  "mesh_id": "D019587"
+ },
+ {
+  "label": "MUP intake",
+  "canonical": "MUP intake",
+  "mesh": "Dietary Supplements",
+  "mesh_id": "D019587"
+ },
+ {
   "label": "natural mortality",
   "canonical": "All-cause mortality",
   "mesh": null,
@@ -674,6 +1092,24 @@
  {
   "label": "Nicotine dependence",
   "canonical": "Nicotine dependence",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "non-aspirin NSAIDs",
+  "canonical": "Non-aspirin NSAIDs",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Non-statin lipid lowering drugs",
+  "canonical": "Non-statin lipid lowering drugs",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "NSAID use",
+  "canonical": "NSAID use",
   "mesh": null,
   "mesh_id": null
  },
@@ -750,6 +1186,18 @@
   "mesh_id": "D016273"
  },
  {
+  "label": "occupational stress",
+  "canonical": "Occupational stress",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Omeprazole",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
+ },
+ {
   "label": "opioid dose",
   "canonical": "Opioid dose",
   "mesh": null,
@@ -780,6 +1228,24 @@
   "mesh_id": null
  },
  {
+  "label": "Pancreatitis",
+  "canonical": "Pancreatitis",
+  "mesh": "Pancreatitis",
+  "mesh_id": "D010195"
+ },
+ {
+  "label": "Pantoprazole",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
+ },
+ {
+  "label": "past PPI use",
+  "canonical": "Past PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
+ },
+ {
   "label": "Past psychotropic use",
   "canonical": "Past psychotropic use",
   "mesh": null,
@@ -792,6 +1258,12 @@
   "mesh_id": "D010437"
  },
  {
+  "label": "Perceived stress",
+  "canonical": "Perceived stress",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Physical activity",
   "canonical": "Physical activity",
   "mesh": null,
@@ -800,6 +1272,12 @@
  {
   "label": "Physical activity level",
   "canonical": "Physical activity",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Physical inactivity",
+  "canonical": "Physical inactivity",
   "mesh": null,
   "mesh_id": null
  },
@@ -820,6 +1298,12 @@
   "canonical": "PM10 exposure",
   "mesh": "Particulate Matter",
   "mesh_id": "D052638"
+ },
+ {
+  "label": "PPI exposure",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
  },
  {
   "label": "PPI use",
@@ -870,6 +1354,12 @@
   "mesh_id": null
  },
  {
+  "label": "Psychological dependence",
+  "canonical": "Psychological dependence",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "QT‑prolonging medication use",
   "canonical": "QT-prolonging medication use",
   "mesh": null,
@@ -880,6 +1370,12 @@
   "canonical": "Qualification",
   "mesh": "Education",
   "mesh_id": "D004493"
+ },
+ {
+  "label": "Rabeprazole",
+  "canonical": "PPI use",
+  "mesh": "Proton Pump Inhibitors",
+  "mesh_id": "D054328"
  },
  {
   "label": "Race and ethnicity",
@@ -908,6 +1404,12 @@
  {
   "label": "Renal dysfunction",
   "canonical": "Renal dysfunction",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "renal function",
+  "canonical": "Renal function",
   "mesh": null,
   "mesh_id": null
  },
@@ -954,6 +1456,12 @@
   "mesh_id": "D012723"
  },
  {
+  "label": "sleep apnea",
+  "canonical": "Sleep apnea",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Sleep deprivation",
   "canonical": "Sleep deprivation",
   "mesh": "Sleep Deprivation",
@@ -964,6 +1472,12 @@
   "canonical": "Sleep duration",
   "mesh": "Sleep Duration",
   "mesh_id": "D000094362"
+ },
+ {
+  "label": "Sleep quality",
+  "canonical": "Sleep quality",
+  "mesh": "Sleep Quality",
+  "mesh_id": "D000089943"
  },
  {
   "label": "Smoking",
@@ -984,10 +1498,22 @@
   "mesh_id": null
  },
  {
+  "label": "Snacking",
+  "canonical": "Snacking",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Social isolation",
   "canonical": "Social isolation",
   "mesh": "Social Isolation",
   "mesh_id": "D012934"
+ },
+ {
+  "label": "social support",
+  "canonical": "Social support",
+  "mesh": null,
+  "mesh_id": null
  },
  {
   "label": "socioeconomic index",
@@ -1008,8 +1534,20 @@
   "mesh_id": null
  },
  {
+  "label": "Special diet",
+  "canonical": "Special diet",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "SSRI antidepressants",
   "canonical": "SSRI antidepressants",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "statin use",
+  "canonical": "Statin use",
   "mesh": null,
   "mesh_id": null
  },
@@ -1022,6 +1560,12 @@
  {
   "label": "Sugar addition",
   "canonical": "Sugar addiction",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Sugar intake",
+  "canonical": "Sugar intake",
   "mesh": null,
   "mesh_id": null
  },
@@ -1056,16 +1600,60 @@
   "mesh_id": "D064424"
  },
  {
+  "label": "Total cholesterol",
+  "canonical": "Total cholesterol",
+  "mesh": "Cholesterol",
+  "mesh_id": "D002784"
+ },
+ {
   "label": "Total dietary sugar",
   "canonical": "Total dietary sugar",
   "mesh": null,
   "mesh_id": null
  },
  {
+  "label": "Total energy intake",
+  "canonical": "Total energy intake",
+  "mesh": "Energy Intake",
+  "mesh_id": "D002149"
+ },
+ {
   "label": "Total number of drugs dispensed",
   "canonical": "Total number of drugs dispensed",
   "mesh": null,
   "mesh_id": null
+ },
+ {
+  "label": "Townsend deprivation index",
+  "canonical": "Townsend deprivation index",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Tranquilizer use",
+  "canonical": "Tranquilizer use",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Triglycerides",
+  "canonical": "Triglycerides",
+  "mesh": "Triglycerides",
+  "mesh_id": "D014280"
+ },
+ {
+  "label": "TV watching hours",
+  "canonical": "TV watching hours",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "Type 2 diabetes mellitus",
+  "canonical": "Diabetes",
+  "mesh": null,
+  "mesh_id": null,
+  "source": "review",
+  "previous": "Type 2 diabetes mellitus"
  },
  {
   "label": "Ultra-processed food proportion (%UPF)",
@@ -1084,6 +1672,12 @@
   "canonical": "Ultraprocessed food proportion",
   "mesh": null,
   "mesh_id": null
+ },
+ {
+  "label": "Urbanization level",
+  "canonical": "Urbanization level",
+  "mesh": "Urbanization",
+  "mesh_id": "D014507"
  },
  {
   "label": "Use of anticoagulants",
@@ -1128,6 +1722,12 @@
   "mesh_id": null
  },
  {
+  "label": "vitamin B12",
+  "canonical": "Vitamin B12",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Vitamin D deficiency",
   "canonical": "Vitamin D deficiency",
   "mesh": "Vitamin D Deficiency",
@@ -1140,8 +1740,20 @@
   "mesh_id": null
  },
  {
+  "label": "Years of university studies",
+  "canonical": "Years of university studies",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
   "label": "Years since cancer diagnosis",
   "canonical": "Years since cancer diagnosis",
+  "mesh": null,
+  "mesh_id": null
+ },
+ {
+  "label": "z-hypnotics",
+  "canonical": "Z-hypnotics",
   "mesh": null,
   "mesh_id": null
  }

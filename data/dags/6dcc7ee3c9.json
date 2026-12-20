@@ -1,0 +1,461 @@
+{
+  "id": "6dcc7ee3c9",
+  "schema_version": "1.1",
+  "status": "approved",
+  "created_at": "2026-12-20T01:05:18Z",
+  "approved_at": "2026-12-20T01:18:54Z",
+  "paper": {
+    "title": "Proton pump inhibitors are associated with incident type 2 diabetes mellitus in a prospective population-based cohort study",
+    "authors": "Czarniak P, Ahmadizar F, Hughes J, Parsons R, Kavousi M, Ikram M, Stricker BH.",
+    "year": "2022",
+    "journal": "British journal of clinical pharmacology",
+    "doi": "10.1111/bcp.15182",
+    "pmcid": "PMC9303945",
+    "pmid": "34907592",
+    "reference_pmids": [
+      "10480466",
+      "12372848",
+      "15920065",
+      "16700898",
+      "19124169",
+      "19629403",
+      "20358262",
+      "21392266",
+      "21488144",
+      "21868780",
+      "22374641",
+      "22972441",
+      "24166671",
+      "24676324",
+      "26123862",
+      "26575606",
+      "26657899",
+      "27022033",
+      "27428221",
+      "27840364",
+      "28224192",
+      "28390093",
+      "28930292",
+      "3060722",
+      "30671013",
+      "30730235",
+      "30838685",
+      "31057420",
+      "31152740",
+      "31689852",
+      "31720949",
+      "32367290",
+      "32989021",
+      "3899825",
+      "8505087",
+      "9484994"
+    ],
+    "license": "cc by-nc"
+  },
+  "study": {
+    "study_design": "cohort",
+    "population": "9531 individuals without type 2 diabetes at baseline from the Rotterdam Study, a prospective population-based cohort of 14 926 individuals aged 45 years or older, followed from 1 April 1997 to 1 January 2012.",
+    "sample_size": "9531 (n exposed not stated)",
+    "follow_up": "median 4.0 years (IQR 2.1-6.0 years)",
+    "exposure": {
+      "name": "PPI use",
+      "definition": "current use of proton pump inhibitors classified as current, past, or never use based on pharmacy records and index date within prescription duration"
+    },
+    "outcome": {
+      "name": "incident type 2 diabetes mellitus",
+      "definition": "diagnosed by fasting serum glucose \u22657.0 mmol/L or nonfasting \u226511.1 mmol/L or use of glucose-lowering medication, identified via general practitioner records, hospital discharge letters, pharmacy data, and adjudicated by two physicians"
+    },
+    "reported_effect": {
+      "measure": "HR",
+      "value": "1.69",
+      "ci": "1.36-2.10",
+      "adjusted": true
+    }
+  },
+  "dag": {
+    "nodes": [
+      {
+        "id": "ppi_use",
+        "label": "PPI use",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "current use of PPI",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "incident_t2dm",
+        "label": "incident type 2 diabetes mellitus",
+        "role": "outcome",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "incident T2DM",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "age_sex",
+        "label": "age and sex",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "adjusted for age and sex",
+        "timing": "before_exposure",
+        "timing_quote": "adjusted for age and sex",
+        "ai_suggested": false
+      },
+      {
+        "id": "bmi_hypertension_smoking_alcohol_activit",
+        "label": "BMI, hypertension, smoking, alcohol, physical activity, education",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "before_exposure",
+        "timing_quote": "further adjusted for BMI, hypertension, current smoking, alcohol consumption, physical activity and education levels",
+        "ai_suggested": false
+      },
+      {
+        "id": "past_ppi_use",
+        "label": "past PPI use",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "baseline_biomarkers",
+        "label": "baseline biomarkers (fasting insulin, HOMA-IR, CRP, magnesium, IGF-1)",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "socioeconomic_status",
+        "label": "Socioeconomic status",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "family_history_diabetes",
+        "label": "Family history diabetes",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "dietary_sugar_intake",
+        "label": "Dietary sugar intake",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "corticosteroid_use",
+        "label": "Corticosteroid use",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      }
+    ],
+    "edges": [
+      {
+        "source": "ppi_use",
+        "target": "incident_t2dm",
+        "ai_suggested": false,
+        "origin": "reconstructed",
+        "quote": ""
+      },
+      {
+        "source": "socioeconomic_status",
+        "target": "ppi_use",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "socioeconomic_status",
+        "target": "incident_t2dm",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "family_history_diabetes",
+        "target": "ppi_use",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "family_history_diabetes",
+        "target": "incident_t2dm",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "dietary_sugar_intake",
+        "target": "ppi_use",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "dietary_sugar_intake",
+        "target": "incident_t2dm",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "corticosteroid_use",
+        "target": "ppi_use",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "corticosteroid_use",
+        "target": "incident_t2dm",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      }
+    ]
+  },
+  "dagitty": "dag {\nppi_use [exposure]\nincident_t2dm [outcome]\nage_sex [adjusted]\nbmi_hypertension_smoking_alcohol_activit [adjusted]\npast_ppi_use [adjusted]\nbaseline_biomarkers [adjusted]\nsocioeconomic_status\nfamily_history_diabetes\ndietary_sugar_intake\ncorticosteroid_use\nppi_use -> incident_t2dm\nsocioeconomic_status -> ppi_use\nsocioeconomic_status -> incident_t2dm\nfamily_history_diabetes -> ppi_use\nfamily_history_diabetes -> incident_t2dm\ndietary_sugar_intake -> ppi_use\ndietary_sugar_intake -> incident_t2dm\ncorticosteroid_use -> ppi_use\ncorticosteroid_use -> incident_t2dm\n}",
+  "open_backdoors": [
+    "Socioeconomic status",
+    "Family history diabetes",
+    "Dietary sugar intake",
+    "Corticosteroid use"
+  ],
+  "critique": {
+    "missing_confounders": [
+      {
+        "label": "GI disease severity",
+        "rationale": "More severe gastrointestinal conditions increase the likelihood of PPI prescribing and are associated with systemic inflammation and higher diabetes risk.",
+        "edges_to_add": [
+          {
+            "source": "GI disease severity",
+            "target": "ppi_use",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "GI disease severity",
+            "target": "incident_t2dm",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "EUR Research Information Portal",
+            "url": "https://pure.eur.nl/ws/portalfiles/portal/66094143/Proton_pump_inhibitors_are_associated_with_incident_type_2_diabetes_mellitus_in_a_prospective_population_based_cohort_study.pdf"
+          },
+          {
+            "title": "https://sites.duke.edu/gijournalclub/files/2021/06/Yuan-et-al-PPI-type-2-DM-Gut-2021.full_.pdf",
+            "url": "https://sites.duke.edu/gijournalclub/files/2021/06/Yuan-et-al-PPI-type-2-DM-Gut-2021.full_.pdf"
+          },
+          {
+            "title": "Dose-Dependent Proton Pump Inhibitor Exposure and Risk of Type 2 Diabetes: A Nationwide Nested Case\u2013Control Study",
+            "url": "https://www.mdpi.com/1660-4601/19/14/8739"
+          }
+        ],
+        "status": "rejected",
+        "review_note": "Baseline CRP adjustment serves as a close proxy for inflammation related to gastrointestinal disease severity, so this confounder is likely already controlled for."
+      },
+      {
+        "label": "Socioeconomic status",
+        "rationale": "Lower socioeconomic status is linked to both higher PPI use (through diet and healthcare access) and increased risk of type 2 diabetes.",
+        "edges_to_add": [
+          {
+            "source": "Socioeconomic status",
+            "target": "ppi_use",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Socioeconomic status",
+            "target": "incident_t2dm",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Regular use of acid influx drugs increase the risk of type-2 diabetes",
+            "url": "https://medicircle.in/owing-wide-usage-overall-number-diabetes-cases-associated-ppi-use-could-considerable"
+          },
+          {
+            "title": "EUR Research Information Portal",
+            "url": "https://pure.eur.nl/ws/portalfiles/portal/66094143/Proton_pump_inhibitors_are_associated_with_incident_type_2_diabetes_mellitus_in_a_prospective_population_based_cohort_study.pdf"
+          },
+          {
+            "title": "Education and Alzheimer Disease Genetic Risk in Associations of GLP-1 Receptor Agonists With Dementia Among Adults With Type 2 Diabetes",
+            "url": "https://www.medrxiv.org/content/10.64898/2026.09.04.26362304v1.full.pdf"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Lower socioeconomic status influences both PPI prescribing and diabetes risk, and education alone does not fully capture SES, leaving residual confounding."
+      },
+      {
+        "label": "Family history diabetes",
+        "rationale": "Genetic predisposition to diabetes raises disease risk and may lead to greater healthcare utilization, increasing chances of PPI prescription.",
+        "edges_to_add": [
+          {
+            "source": "Family history diabetes",
+            "target": "ppi_use",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Family history diabetes",
+            "target": "incident_t2dm",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Regular use of acid influx drugs increase the risk of type-2 diabetes",
+            "url": "https://medicircle.in/owing-wide-usage-overall-number-diabetes-cases-associated-ppi-use-could-considerable"
+          },
+          {
+            "title": "Regular use of PPIs linked with increased risk of type 2 diabetes, study suggests - The Pharmaceutical Journal",
+            "url": "https://pharmaceutical-journal.com/article/news/regular-use-of-ppis-linked-with-increased-risk-of-type-2-diabetes-study-suggests"
+          },
+          {
+            "title": "Impact of Parental or First-Degree Family History of Diabetes on Diabetes Incidence and Progression During Long-term Prevention Program Outcomes Study - Johns Hopkins University",
+            "url": "https://pure.johnshopkins.edu/en/publications/impact-of-parental-or-first-degree-family-history-of-diabetes-on-"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Genetic predisposition raises diabetes risk and increases healthcare utilization leading to PPI use, and it was not adjusted for in the analysis."
+      },
+      {
+        "label": "Dietary sugar intake",
+        "rationale": "High sugar consumption elevates diabetes risk and can provoke gastroesophageal reflux, prompting PPI use.",
+        "edges_to_add": [
+          {
+            "source": "Dietary sugar intake",
+            "target": "ppi_use",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Dietary sugar intake",
+            "target": "incident_t2dm",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "EUR Research Information Portal",
+            "url": "https://pure.eur.nl/ws/portalfiles/portal/66094143/Proton_pump_inhibitors_are_associated_with_incident_type_2_diabetes_mellitus_in_a_prospective_population_based_cohort_study.pdf"
+          },
+          {
+            "title": "Acid reflux drugs may increase risk of type 2 diabetes",
+            "url": "https://www.medicalnewstoday.com/articles/acid-reflux-drugs-may-increase-risk-of-type-2-diabetes"
+          },
+          {
+            "title": "Dietary Sugar Intake and Incident Type 2 Diabetes Risk: A Systematic Review and Dose-Response Meta-Analysis of Prospective Cohort Studies",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12145082"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "High sugar intake increases diabetes risk and can provoke gastroesophageal reflux prompting PPI use, and it was not accounted for in the covariate set."
+      },
+      {
+        "label": "Corticosteroid use",
+        "rationale": "Corticosteroids raise diabetes risk and are often prescribed for conditions that also necessitate PPI therapy (e.g., inflammatory diseases).",
+        "edges_to_add": [
+          {
+            "source": "Corticosteroid use",
+            "target": "ppi_use",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Corticosteroid use",
+            "target": "incident_t2dm",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Topical corticosteroid use and risk of type 2 diabetes mellitus: a nationwide cohort study | British Journal of Dermatology | Oxford Academic",
+            "url": "https://academic.oup.com/bjd/article-abstract/195/3/431/8663805"
+          },
+          {
+            "title": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1495107/",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1495107"
+          },
+          {
+            "title": "EUR Research Information Portal",
+            "url": "https://pure.eur.nl/ws/portalfiles/portal/66094143/Proton_pump_inhibitors_are_associated_with_incident_type_2_diabetes_mellitus_in_a_prospective_population_based_cohort_study.pdf"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Corticosteroid use elevates diabetes risk and is often co\u2011prescribed with PPI for inflammatory conditions, and it was not included among the adjusted variables."
+      }
+    ],
+    "bias_risks": [],
+    "overall_assessment": "",
+    "label": "AI-suggested"
+  },
+  "models": {
+    "extraction": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+    "extraction_prompt": "1.2",
+    "critique": "nvidia/nemotron-3-super-120b-a12b",
+    "evidence_search": "tavily",
+    "provider": "Nebius Token Factory"
+  },
+  "review": {
+    "by": "ai",
+    "model": "nvidia/nemotron-3-super-120b-a12b"
+  },
+  "role_audit": null,
+  "dataset_license": "CC-BY-4.0"
+}

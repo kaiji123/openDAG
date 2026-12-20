@@ -1,0 +1,29 @@
+dag {
+coffee_intake [exposure]
+depression [outcome]
+sex [adjusted]
+bmi [adjusted]
+physical_activity [adjusted]
+alcohol_intake [adjusted]
+smoking_status [adjusted]
+total_energy_intake [adjusted]
+meddiet_adherence [adjusted]
+years_university_studies [adjusted]
+marital_status [adjusted]
+tv_watching_hours [adjusted]
+snacking [adjusted]
+special_diet [adjusted]
+baseline_hypertension [adjusted]
+baseline_hypercholesterolemia [adjusted]
+competitiveness [adjusted]
+anxiety [adjusted]
+psychological_dependence [adjusted]
+tranquilizer_use [adjusted]
+family_history_depression
+socioeconomic_status
+coffee_intake -> depression
+family_history_depression -> coffee_intake
+family_history_depression -> depression
+socioeconomic_status -> coffee_intake
+socioeconomic_status -> depression
+}

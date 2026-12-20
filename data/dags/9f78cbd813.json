@@ -1,0 +1,519 @@
+{
+  "id": "9f78cbd813",
+  "schema_version": "1.1",
+  "status": "approved",
+  "created_at": "2026-12-20T01:09:22Z",
+  "approved_at": "2026-12-20T01:19:05Z",
+  "paper": {
+    "title": "The use of proton pump inhibitors decreases the risk of diabetes mellitus in patients with upper gastrointestinal disease: A population-based retrospective cohort study",
+    "authors": "Lin HC, Hsiao YT, Lin HL, Uang YS, Cheng HW, Wang Y, Wang LH.",
+    "year": "2016",
+    "journal": "Medicine",
+    "doi": "10.1097/md.0000000000004195",
+    "pmcid": "PMC4956815",
+    "pmid": "27428221",
+    "reference_pmids": [],
+    "license": "cc by"
+  },
+  "study": {
+    "study_design": "cohort",
+    "population": "Patients with upper gastrointestinal disease (UGID) diagnosed between 2000 and 2006 in Taiwan's National Health Insurance database",
+    "sample_size": "7384 (87,679 exposed)",
+    "follow_up": "5 years",
+    "exposure": {
+      "name": "PPI use",
+      "definition": "ever filled PPI prescription after index date with at least 90 daily doses within first 180 days"
+    },
+    "outcome": {
+      "name": "Diabetes mellitus (DM)",
+      "definition": "ICD-9 code 250.0 diagnosed at least twice with following HbA1C test during follow-up"
+    },
+    "reported_effect": {
+      "measure": "HR",
+      "value": "0.80",
+      "ci": "0.73-0.88",
+      "adjusted": true
+    }
+  },
+  "dag": {
+    "nodes": [
+      {
+        "id": "exposure",
+        "label": "PPI use",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "ever filled prescriptions for PPIs",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "outcome",
+        "label": "Diabetes mellitus",
+        "role": "outcome",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "followed for 5 years or until DM was diagnosed",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "age",
+        "label": "Age",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "matched to 2 UGID patients without PPI use by age",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "sex",
+        "label": "Sex",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "hypertension",
+        "label": "Hypertension",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "gout_hyperuricemia",
+        "label": "Gout and/or hyperuricemia",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "cad",
+        "label": "Coronary artery disease",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "stroke",
+        "label": "Stroke",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "pancreatitis",
+        "label": "Pancreatitis",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "hyperlipidemia",
+        "label": "Hyperlipidemia",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "obesity",
+        "label": "Obesity",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "h2blocker",
+        "label": "H2-blocker use",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "clozapine_olanzapine",
+        "label": "Clozapine or olanzapine use",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "socioeconomic_status",
+        "label": "Socioeconomic status",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "smoking_status",
+        "label": "Smoking status",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "alcohol_consumption",
+        "label": "Alcohol consumption",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "corticosteroid_use",
+        "label": "Corticosteroid use",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      }
+    ],
+    "edges": [
+      {
+        "source": "exposure",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "reconstructed",
+        "quote": ""
+      },
+      {
+        "source": "socioeconomic_status",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "socioeconomic_status",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "smoking_status",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "smoking_status",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "alcohol_consumption",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "alcohol_consumption",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "corticosteroid_use",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      }
+    ]
+  },
+  "dagitty": "dag {\nexposure [exposure]\noutcome [outcome]\nage [adjusted]\nsex [adjusted]\nhypertension [adjusted]\ngout_hyperuricemia [adjusted]\ncad [adjusted]\nstroke [adjusted]\npancreatitis [adjusted]\nhyperlipidemia [adjusted]\nobesity [adjusted]\nh2blocker [adjusted]\nclozapine_olanzapine [adjusted]\nsocioeconomic_status\nsmoking_status\nalcohol_consumption\ncorticosteroid_use\nexposure -> outcome\nsocioeconomic_status -> exposure\nsocioeconomic_status -> outcome\nsmoking_status -> exposure\nsmoking_status -> outcome\nalcohol_consumption -> exposure\nalcohol_consumption -> outcome\ncorticosteroid_use -> exposure\n}",
+  "open_backdoors": [
+    "Socioeconomic status",
+    "Smoking status",
+    "Alcohol consumption"
+  ],
+  "critique": {
+    "missing_confounders": [
+      {
+        "label": "Socioeconomic status",
+        "rationale": "Lower income/education is linked to both higher likelihood of receiving PPIs (due to limited access to alternative treatments) and increased diabetes risk via poorer diet, obesity, and reduced preventive care.",
+        "edges_to_add": [
+          {
+            "source": "Socioeconomic status",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Socioeconomic status",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "The effects of economic status on metabolic control in type 2 diabetes mellitus at 10 metabolic management centers in China - Gu - 2024 - Journal of Diabetes - Wiley Online Library",
+            "url": "https://onlinelibrary.wiley.com/doi/full/10.1111/1753-0407.13466"
+          },
+          {
+            "title": "Proton pump inhibitors linked to higher risk of diabetes",
+            "url": "https://www.pharmacymagazine.co.uk/news/proton-pump-inhibitors-linked-to-higher-risk-of-diabetes"
+          },
+          {
+            "title": "https://turkjgastroenterol.org/index.php/tjg/article/view/3890/3552",
+            "url": "https://turkjgastroenterol.org/index.php/tjg/article/view/3890/3552"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Lower socioeconomic status increases both the likelihood of receiving PPIs (due to higher burden of gastrointestinal disease) and diabetes risk via poorer diet and limited preventive care, and it is not captured by any adjusted variable."
+      },
+      {
+        "label": "Smoking status",
+        "rationale": "Smoking raises diabetes risk and may increase gastrointestinal symptoms leading to PPI prescribing, creating a confounding pathway if not measured.",
+        "edges_to_add": [
+          {
+            "source": "Smoking status",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Smoking status",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Chronic Proton Pump Inhibitor Use and Glycemic Control in Older Adults with Type 2 Diabetes Mellitus: A Retrospective Cross-Sectional Study",
+            "url": "https://www.mdpi.com/2227-9059/14/10/2244"
+          },
+          {
+            "title": "A Comprehensive Analysis of Predictors of Marginal Ulcers After Roux-en-Y Gastric Bypass: A Cohort Review of 2106 Patients",
+            "url": "https://www.mdpi.com/1648-9144/62/5/838"
+          },
+          {
+            "title": "https://bmjopen.bmj.com/content/bmjopen/14/3/e080018.full.pdf",
+            "url": "https://bmjopen.bmj.com/content/bmjopen/14/3/e080018.full.pdf"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Smoking elevates diabetes risk and can increase gastrointestinal symptoms leading to PPI prescribing, and it is not adjusted for in the model."
+      },
+      {
+        "label": "Alcohol consumption",
+        "rationale": "Heavy alcohol use elevates diabetes risk and is associated with gastritis/ulcer disease that prompts PPI use, potentially confounding the observed association.",
+        "edges_to_add": [
+          {
+            "source": "Alcohol consumption",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Alcohol consumption",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Diabetes: A Risk Factor for PPI Failure? | Pharmacy Times",
+            "url": "https://www.pharmacytimes.com/view/diabetes-a-risk-factor-for-ppi-failure"
+          },
+          {
+            "title": "Clinical research",
+            "url": "https://www.archivesofmedicalscience.com/pdf-93098-80678?filename=Factors-associated-with-g.pdf"
+          },
+          {
+            "title": "ASSOCIATION BETWEEN ALCOHOL CONSUMPTION AND TYPE 2 DIABETES MELLITUS: A CASE-CONTROL STUDY",
+            "url": "http://mulinet11.li.mahidol.ac.th/e-thesis/2551/cd427/4837154.pdf"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Heavy alcohol use raises diabetes risk and is associated with gastritis/ulcer disease prompting PPI use, and it is not accounted for among the covariates."
+      },
+      {
+        "label": "Baseline glycemia",
+        "rationale": "Pre\u2011diabetes or impaired fasting glucose strongly predicts future diabetes and may influence clinicians\u2019 prescribing of PPIs (e.g., avoiding PPIs in metabolically vulnerable patients).",
+        "edges_to_add": [
+          {
+            "source": "Baseline glycemia",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Baseline glycemia",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Proton pump inhibitors are associated with incident type 2 diabetes mellitus in a prospective population\u2010based cohort study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9303945"
+          },
+          {
+            "title": "Chronic Proton Pump Inhibitor Use and Glycemic Control in Older Adults with Type 2 Diabetes Mellitus: A Retrospective Cross-Sectional Study",
+            "url": "https://www.mdpi.com/2227-9059/14/10/2244"
+          },
+          {
+            "title": "https://www.turkjgastroenterol.org/public/pdfs/321/2022%20Haziran%20say%C4%B1s%C4%B1/TJG_June_2022-49-56.pdf",
+            "url": "https://www.turkjgastroenterol.org/public/pdfs/321/2022%20Haziran%20say%C4%B1s%C4%B1/TJG_June_2022-49-56.pdf"
+          }
+        ],
+        "status": "rejected",
+        "review_note": "Baseline glycemia (pre\u2011diabetes) is a strong predictor of incident diabetes but there is no plausible mechanism whereby it influences PPI prescribing in this claims\u2011based cohort, so it does not satisfy the confounder criterion."
+      },
+      {
+        "label": "Corticosteroid use",
+        "rationale": "Oral or systemic corticosteroids increase diabetes risk and are often co\u2011prescribed with PPIs for gastrointestinal protection, confounding the PPI\u2011diabetes relationship.",
+        "edges_to_add": [
+          {
+            "source": "Corticosteroid use",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Corticosteroid use",
+            "target": "outake",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Google Scholar",
+            "url": "https://scholar.google.com/scholar_lookup?journal=J+Gen+Intern+Med&title=Quantification+of+the+risk+of+corticosteroid-induced+diabetes+mellitus+among+the+elderly&author=D+Blackburn&author=J+Hux&author=M+Mamdani&volume=17&issue=9&publication_year=2002&pages=717-720&pmid=12220369&doi=10.1046%2Fj.1525-1497.2002.10649.x"
+          },
+          {
+            "title": "Quantification of the Risk of Corticosteroid-induced Diabetes Mellitus Among the Elderly - PMC",
+            "url": "http://www.ncbi.nlm.nih.gov/pmc/articles/PMC1495107"
+          },
+          {
+            "title": "A regional comparison of developing diabetes among VA patients exposed to typical and atypical antipsychotics relative to corticosteroids and proton pump inhibitors - PubMed",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/16517447"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Corticosteroid use increases diabetes risk and is frequently co\u2011prescribed with PPIs for gastrointestinal protection, making it a common cause not already adjusted for."
+      }
+    ],
+    "bias_risks": [
+      {
+        "type": "immortal time bias",
+        "explanation": "Exposure required at least 90 daily doses of PPIs within the first 180 days; subjects must survive and remain PPI\u2011filled during this period to be classified as exposed, potentially biasing the HR toward a protective effect if not handled as time\u2011varying.",
+        "severity": "medium"
+      },
+      {
+        "type": "selection bias",
+        "explanation": "PPI users likely have more frequent healthcare contacts, increasing the chance of diabetes detection and HbA1c testing (surveillance bias), which could distort the observed association.",
+        "severity": "medium"
+      },
+      {
+        "type": "confounding by indication",
+        "explanation": "PPIs are prescribed for more severe upper gastrointestinal disease (e.g., bleeding ulcers), which may be related to stressors, NSAID use, or other factors influencing diabetes risk beyond the covariates adjusted for.",
+        "severity": "medium"
+      },
+      {
+        "type": "measurement error",
+        "explanation": "Exposure was defined by pharmacy dispensing records; actual pill ingestion may differ, leading to non\u2011differential misclassification that generally attenuates true effects.",
+        "severity": "low"
+      },
+      {
+        "type": "loss to follow-up",
+        "explanation": "Although the NHI database is comprehensive, emigration or death not captured could lead to informative censoring if related to both PPI use and diabetes onset.",
+        "severity": "low"
+      }
+    ],
+    "overall_assessment": "The study adjusted for a broad set of clinical comorbidities, but important lifestyle and socioeconomic factors remain unmeasured, leaving room for residual confounding. Additionally, the exposure definition may introduce immortal time bias and measurement error, while differential healthcare utilization could cause selection bias. Consequently, while the observed protective association is intriguing, confidence in a causal interpretation is moderate at best.",
+    "label": "AI-suggested"
+  },
+  "models": {
+    "extraction": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+    "extraction_prompt": "1.2",
+    "critique": "nvidia/nemotron-3-super-120b-a12b",
+    "evidence_search": "tavily",
+    "provider": "Nebius Token Factory"
+  },
+  "review": {
+    "by": "ai",
+    "model": "nvidia/nemotron-3-super-120b-a12b"
+  },
+  "role_audit": null,
+  "dataset_license": "CC-BY-4.0"
+}

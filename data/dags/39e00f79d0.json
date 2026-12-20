@@ -1,0 +1,610 @@
+{
+  "id": "39e00f79d0",
+  "schema_version": "1.1",
+  "status": "approved",
+  "created_at": "2026-12-20T01:14:41Z",
+  "approved_at": "2026-12-20T01:19:39Z",
+  "paper": {
+    "title": "Dose-Dependent Proton Pump Inhibitor Exposure and Risk of Type 2 Diabetes: A Nationwide Nested Case-Control Study",
+    "authors": "Kuo HY, Liang CS, Tsai SJ, Chen TJ, Chu CS, Chen MH.",
+    "year": "2022",
+    "journal": "International journal of environmental research and public health",
+    "doi": "10.3390/ijerph19148739",
+    "pmcid": "PMC9316003",
+    "pmid": "35886592",
+    "reference_pmids": [],
+    "license": "cc by"
+  },
+  "study": {
+    "study_design": "case-control",
+    "population": "Patients with upper gastrointestinal disease from Taiwan's National Health Insurance Research Database between 1998 and 2013",
+    "sample_size": "41880 (20940 exposed cases, 20940 exposed controls)",
+    "follow_up": null,
+    "exposure": {
+      "name": "PPI exposure",
+      "definition": "Cumulative defined daily dose (cDDD) of proton pump inhibitors during follow-up"
+    },
+    "outcome": {
+      "name": "Type 2 diabetes mellitus",
+      "definition": "Incident T2DM diagnosed by board-certified physicians based on laboratory examination"
+    },
+    "reported_effect": {
+      "measure": "OR",
+      "value": "1.20",
+      "ci": "1.13-1.26",
+      "adjusted": true
+    }
+  },
+  "dag": {
+    "nodes": [
+      {
+        "id": "exposure",
+        "label": "PPI exposure",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "outcome",
+        "label": "Type 2 diabetes mellitus",
+        "role": "outcome",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "cddd_31_120",
+        "label": "cDDD 31-120",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "cddd_121_365",
+        "label": "cDDD 121-365",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "cddd_365",
+        "label": "cDDD >365",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "pantoprazole",
+        "label": "Pantoprazole",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "lansoprazole",
+        "label": "Lansoprazole",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "omeprazole",
+        "label": "Omeprazole",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "esomeprazole",
+        "label": "Esomeprazole",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "rabeprazole",
+        "label": "Rabeprazole",
+        "role": "exposure",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "obesity",
+        "label": "Obesity",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "Obesity",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "dyslipidemia",
+        "label": "Dyslipidemia",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "hypertension",
+        "label": "Hypertension",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "alcohol_use_disorders",
+        "label": "Alcohol use disorders",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "urbanization",
+        "label": "Urbanization level",
+        "role": "unknown",
+        "role_origin": null,
+        "adjusted": true,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": false
+      },
+      {
+        "id": "baseline_fasting_glucose",
+        "label": "Baseline fasting glucose",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "family_history_of_diabetes",
+        "label": "Family history of diabetes",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "physical_inactivity",
+        "label": "Physical inactivity",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "dietary_high_carbohydrate_intake",
+        "label": "Dietary high carbohydrate intake",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      },
+      {
+        "id": "nsaid_use",
+        "label": "NSAID use",
+        "role": "confounder",
+        "role_origin": null,
+        "adjusted": false,
+        "snippet": "",
+        "timing": "unknown",
+        "timing_quote": "",
+        "ai_suggested": true
+      }
+    ],
+    "edges": [
+      {
+        "source": "exposure",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "extracted",
+        "quote": "higher dosage of PPI exposure was associated with an increased risk of T2DM development"
+      },
+      {
+        "source": "cddd_121_365",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "extracted",
+        "quote": "cDDD 121\u2013365 (OR: 1.26, 95% CI: 1.19\u20131.33)"
+      },
+      {
+        "source": "cddd_365",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "extracted",
+        "quote": "cDDD > 365 (OR: 1.34, 95% CI: 1.23\u20131.46)"
+      },
+      {
+        "source": "pantoprazole",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "extracted",
+        "quote": "pantoprazole (OR: 1.14, 95% CI: 1.07\u20131.21)"
+      },
+      {
+        "source": "lansoprazole",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "extracted",
+        "quote": "lansoprazole (OR: 1.08, 95% CI: 1.03\u20131.12)"
+      },
+      {
+        "source": "omeprazole",
+        "target": "outcome",
+        "ai_suggested": false,
+        "origin": "extracted",
+        "quote": "omeprazole (OR: 1.11, 95% CI: 1.06\u20131.16)"
+      },
+      {
+        "source": "baseline_fasting_glucose",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "baseline_fasting_glucose",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "family_history_of_diabetes",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "family_history_of_diabetes",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "physical_inactivity",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "physical_inactivity",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "dietary_high_carbohydrate_intake",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "dietary_high_carbohydrate_intake",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "nsaid_use",
+        "target": "exposure",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      },
+      {
+        "source": "nsaid_use",
+        "target": "outcome",
+        "ai_suggested": true,
+        "origin": "ai_suggested",
+        "quote": ""
+      }
+    ]
+  },
+  "dagitty": "dag {\nexposure [exposure]\noutcome [outcome]\ncddd_31_120 [exposure]\ncddd_121_365 [exposure]\ncddd_365 [exposure]\npantoprazole [exposure]\nlansoprazole [exposure]\nomeprazole [exposure]\nesomeprazole [exposure]\nrabeprazole [exposure]\nobesity [adjusted]\ndyslipidemia [adjusted]\nhypertension [adjusted]\nalcohol_use_disorders [adjusted]\nurbanization [adjusted]\nbaseline_fasting_glucose\nfamily_history_of_diabetes\nphysical_inactivity\ndietary_high_carbohydrate_intake\nnsaid_use\nexposure -> outcome\ncddd_121_365 -> outcome\ncddd_365 -> outcome\npantoprazole -> outcome\nlansoprazole -> outcome\nomeprazole -> outcome\nbaseline_fasting_glucose -> exposure\nbaseline_fasting_glucose -> outcome\nfamily_history_of_diabetes -> exposure\nfamily_history_of_diabetes -> outcome\nphysical_inactivity -> exposure\nphysical_inactivity -> outcome\ndietary_high_carbohydrate_intake -> exposure\ndietary_high_carbohydrate_intake -> outcome\nnsaid_use -> exposure\nnsaid_use -> outcome\n}",
+  "open_backdoors": [
+    "Baseline fasting glucose",
+    "Family history of diabetes",
+    "Physical inactivity",
+    "Dietary high carbohydrate intake",
+    "NSAID use"
+  ],
+  "critique": {
+    "missing_confounders": [
+      {
+        "label": "Baseline fasting glucose",
+        "rationale": "Higher baseline glucose increases the likelihood of both receiving PPIs (due to gastrointestinal symptoms of hyperglycemia) and developing incident T2DM.",
+        "edges_to_add": [
+          {
+            "source": "Baseline fasting glucose",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Baseline fasting glucose",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "https://rcastoragev2.blob.core.windows.net/8ee98b1e19a0869847dbecc3cb1878f7/PMC9303945.pdf",
+            "url": "https://rcastoragev2.blob.core.windows.net/8ee98b1e19a0869847dbecc3cb1878f7/PMC9303945.pdf"
+          },
+          {
+            "title": "Proton pump inhibitors are associated with incident type 2 diabetes mellitus in a prospective population\u2010based cohort study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9303945"
+          },
+          {
+            "title": "EUR Research Information Portal",
+            "url": "https://pure.eur.nl/ws/portalfiles/portal/66094143/Proton_pump_inhibitors_are_associated_with_incident_type_2_diabetes_mellitus_in_a_prospective_population_based_cohort_study.pdf"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Accept: Baseline fasting glucose influences both PPI prescription (via hyperglycemia\u2011related GI symptoms) and incident T2DM risk, is not adjusted for, and is measured prior to exposure so not caused by PPI."
+      },
+      {
+        "label": "Family history of diabetes",
+        "rationale": "A positive family history raises diabetes risk and may lead to greater healthcare contact, resulting in more frequent PPI prescriptions.",
+        "edges_to_add": [
+          {
+            "source": "Family history of diabetes",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Family history of diabetes",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Regular use of acid influx drugs increase the risk of type-2 diabetes",
+            "url": "https://medicircle.in/owing-wide-usage-overall-number-diabetes-cases-associated-ppi-use-could-considerable"
+          },
+          {
+            "title": "Regular use of acid reflux drugs linked to heightened risk of type 2 diabetes | ScienceDaily",
+            "url": "https://www.sciencedaily.com/releases/2020/09/200928191238.htm"
+          },
+          {
+            "title": "Does PPI Use Affect Risk of Developing Diabetes? | Drug Topics",
+            "url": "https://www.drugtopics.com/view/does-ppi-use-affect-risk-of-developing-diabetes-"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Accept: Family history of diabetes increases diabetes likelihood and likely raises healthcare contact leading to more PPI prescriptions, satisfying confounder criteria; not adjusted for and not caused by PPI."
+      },
+      {
+        "label": "Physical inactivity",
+        "rationale": "Sedentary behavior elevates diabetes risk and is associated with gastrointestinal disorders that prompt PPI use.",
+        "edges_to_add": [
+          {
+            "source": "Physical inactivity",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Physical inactivity",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Regular use of acid influx drugs increase the risk of type-2 diabetes",
+            "url": "https://medicircle.in/owing-wide-usage-overall-number-diabetes-cases-associated-ppi-use-could-considerable"
+          },
+          {
+            "title": "Regular use of acid reflux drugs linked to heightened risk of type 2 diabetes | ScienceDaily",
+            "url": "https://www.sciencedaily.com/releases/2020/09/200928191238.htm"
+          },
+          {
+            "title": "https://rcastoragev2.blob.core.windows.net/8ee98b1e19a0869847dbecc3cb1878f7/PMC9303945.pdf",
+            "url": "https://rcastoragev2.blob.core.windows.net/8ee98b1e19a0869847dbecc3cb1878f7/PMC9303945.pdf"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Accept: Physical inactivity raises diabetes risk and is associated with gastrointestinal disorders that increase PPI prescribing, meeting confounder criteria; not adjusted for and not caused by PPI."
+      },
+      {
+        "label": "Dietary high carbohydrate intake",
+        "rationale": "High carbohydrate consumption raises diabetes risk and can provoke upper\u2011GI symptoms that increase PPI prescribing.",
+        "edges_to_add": [
+          {
+            "source": "Dietary high carbohydrate intake",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "Dietary high carbohydrate intake",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Glycemic Index, Glycemic Load, Carbohydrates, and Type 2 Diabetes",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3836142"
+          },
+          {
+            "title": "promoting access to White Rose research papers",
+            "url": "https://eprints.whiterose.ac.uk/id/eprint/77109/7/greenwoodd22repository.pdf"
+          },
+          {
+            "title": "Dietary glycemic index, glycemic load, and digestible carbohydrate intake are not associated with risk of type 2 diabetes in eight European countries \u2013 IARC",
+            "url": "https://www.iarc.who.int/reference/dietary-glycemic-index-glycemic-load-and-digestible-carbohydrate-intake-are-not-associated-with-risk-of-type-2-diabetes-in-eight-european-countries"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Accept: High carbohydrate intake elevates diabetes risk and can provoke upper\u2011GI symptoms that prompt PPI use, fulfilling confounder criteria; not adjusted for and not caused by PPI."
+      },
+      {
+        "label": "NSAID use",
+        "rationale": "NSAID\u2011induced gastropathy drives PPI prescribing, while NSAIDs themselves may impair glucose metabolism and increase diabetes risk.",
+        "edges_to_add": [
+          {
+            "source": "NSAID use",
+            "target": "exposure",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          },
+          {
+            "source": "NSAID use",
+            "target": "outcome",
+            "ai_suggested": false,
+            "origin": "unknown",
+            "quote": ""
+          }
+        ],
+        "evidence": [
+          {
+            "title": "Association between Non-Steroidal Anti-Inflammatory Drugs Use and the Risk of Type 2 Diabetes Mellitus: A Nationwide Retrospective Cohort Study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9181422"
+          },
+          {
+            "title": "Regular use of acid influx drugs increase the risk of type-2 diabetes",
+            "url": "https://medicircle.in/owing-wide-usage-overall-number-diabetes-cases-associated-ppi-use-could-considerable"
+          },
+          {
+            "title": "https://journals.eco-vector.com/1573-3998/article/xml/642951",
+            "url": "https://journals.eco-vector.com/1573-3998/article/xml/642951"
+          }
+        ],
+        "status": "accepted",
+        "review_note": "Accept: NSAID use drives PPI prescribing through gastropathy and may independently increase diabetes risk, making it a confounder; not adjusted for and not caused by PPI."
+      }
+    ],
+    "bias_risks": [
+      {
+        "type": "Selection bias",
+        "explanation": "Controls were drawn from the same database but may differ in healthcare utilization; if controls with PPI use are under\u2011ascertained, the odds ratio could be inflated.",
+        "severity": "medium"
+      },
+      {
+        "type": "Confounding by indication",
+        "explanation": "More severe upper\u2011GI disease leads to higher PPI dosing and also to higher diabetes risk via stress, steroids, or inflammation, which may not be fully captured by the adjusted comorbidities.",
+        "severity": "high"
+      },
+      {
+        "type": "Measurement error",
+        "explanation": "Pharmacy claims reflect dispensing, not actual ingestion; non\u2011adherence can cause nondifferential misclassification of PPI exposure, biasing the estimate toward the null.",
+        "severity": "medium"
+      },
+      {
+        "type": "Outcome misclassification",
+        "explanation": "T2DM identification relies on diagnostic codes; undiagnosed diabetes is missed, and if PPI users receive more glucose testing, differential misclassification could exaggerate the association.",
+        "severity": "medium"
+      },
+      {
+        "type": "Reverse causation",
+        "explanation": "Early, undiagnosed diabetes can cause gastrointestinal symptoms (e.g., dyspepsia) that increase PPI use, creating a protopathic bias that inflates the observed association.",
+        "severity": "high"
+      }
+    ],
+    "overall_assessment": "The study adjusted for several comorbidities but likely omitted important metabolic and lifestyle confounders such as baseline glucose, family history, physical activity, diet, and NSAID use. Combined with potential selection bias, confounding by indication, and reverse causation, the observed dose\u2011response association may be partially or wholly spurious. Consequently, confidence in a causal interpretation of the PPI\u2013T2DM link should be limited pending further research that addresses these biases.",
+    "label": "AI-suggested"
+  },
+  "models": {
+    "extraction": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+    "extraction_prompt": "1.2",
+    "critique": "nvidia/nemotron-3-super-120b-a12b",
+    "evidence_search": "tavily",
+    "provider": "Nebius Token Factory"
+  },
+  "review": {
+    "by": "ai",
+    "model": "nvidia/nemotron-3-super-120b-a12b"
+  },
+  "role_audit": null,
+  "dataset_license": "CC-BY-4.0"
+}

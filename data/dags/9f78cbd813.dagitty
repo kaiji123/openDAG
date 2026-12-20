@@ -1,0 +1,27 @@
+dag {
+exposure [exposure]
+outcome [outcome]
+age [adjusted]
+sex [adjusted]
+hypertension [adjusted]
+gout_hyperuricemia [adjusted]
+cad [adjusted]
+stroke [adjusted]
+pancreatitis [adjusted]
+hyperlipidemia [adjusted]
+obesity [adjusted]
+h2blocker [adjusted]
+clozapine_olanzapine [adjusted]
+socioeconomic_status
+smoking_status
+alcohol_consumption
+corticosteroid_use
+exposure -> outcome
+socioeconomic_status -> exposure
+socioeconomic_status -> outcome
+smoking_status -> exposure
+smoking_status -> outcome
+alcohol_consumption -> exposure
+alcohol_consumption -> outcome
+corticosteroid_use -> exposure
+}
