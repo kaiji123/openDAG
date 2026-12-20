@@ -1559,13 +1559,19 @@ function drawNetLabels() {
 
 function stopNetLabels() { if (net.raf) cancelAnimationFrame(net.raf); net.raf = null; }
 
+// One promise per script: a second caller waits for the same download instead of
+// returning while the library is still loading. A failed load can be retried.
+const scriptLoads = new Map();
 function loadScript(src) {
-  return new Promise((ok, fail) => {
-    if (document.querySelector(`script[src="${src}"]`)) return ok();
-    const s = document.createElement("script");
-    s.src = src; s.onload = ok; s.onerror = () => fail(new Error("Couldn't load the 3D library."));
-    document.head.appendChild(s);
-  });
+  if (!scriptLoads.has(src)) {
+    scriptLoads.set(src, new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = ok;
+      s.onerror = () => { scriptLoads.delete(src); s.remove(); fail(new Error("Couldn't load the 3D library.")); };
+      document.head.appendChild(s);
+    }));
+  }
+  return scriptLoads.get(src);
 }
 
 const netFilters = $("#net-filters");
