@@ -196,6 +196,69 @@ def test_compare_two_papers_side_by_side(server, browser):
     assert not errors, errors
 
 
+def test_quantum_page_screens_differences_and_defines_the_model(server, browser):
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    expect = sync_api.expect
+    page.goto(f"{server}/#/quantum/model")
+    expect(page.locator("#q-tiles .tile")).to_have_count(6)
+    # Physical activity is the exposure of one paper and a confounder in five: explained by the question.
+    row = page.locator("#q-screen tr", has=page.locator("a", has_text=VARIABLE))
+    expect(row.locator(".verdict")).to_have_text("Explained by the question")
+    expect(page.locator("#q-tiles")).to_contain_text("Candidate disagreements")
+    card = page.locator("#q-model-body")
+    expect(card).to_contain_text("does not estimate the probability that one variable causes another")
+    expect(card.locator("table").last).to_contain_text("Held-out predictions")
+    expect(page.locator("#q-timeline")).to_contain_text(f"{VARIABLE} became a Quantum Node")
+    assert not errors, errors
+
+
+def test_propose_an_alternative_and_compare_adjustment(server, browser):
+    from app import db
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    expect = sync_api.expect
+    record = db.get_record(RECORD)
+    node = next(n for n in record["dag"]["nodes"] if n["label"] == VARIABLE)
+
+    page.goto(f"{server}/#/record/{RECORD}")
+    dags = page.locator("#cmp-body table").first.locator("tbody tr")
+    expect(dags).to_have_count(1)
+    expect(page.locator("#impact-body")).not_to_contain_text("Loading")
+
+    # Proposing happens on the Alternative DAGs page.
+    page.locator("#cmp-propose").click()
+    expect(page).to_have_url(f"{server}/#/models/{RECORD}")
+    page.select_option("#model-action", "role")
+    page.select_option("#model-node", node["id"])
+    page.select_option("#model-role", "mediator")
+    page.fill("#model-reason", "Activity may be changed by diet, so it could mediate rather than confound.")
+    page.fill("#model-author", "Browser Test")
+    page.locator("#model-form button").click()
+    expect(page.locator("#model-pick option")).to_have_count(2)   # the page reopens on the new diagram
+
+    page.goto(f"{server}/#/record/{RECORD}")
+    expect(dags).to_have_count(2)
+    expect(dags.nth(1)).to_contain_text("proposed · unreviewed")
+    page.locator('#cmp-body [data-dag="1"]').click()
+    expect(page.locator("#cmp-detail")).to_contain_text(f"{VARIABLE}: confounder → mediator")
+    expect(page.locator("#cmp-dag canvas").first).to_be_visible()
+    expect(page.locator(".adj-table thead th")).to_have_count(3)
+
+    # The proposal shows beside the variable in Network › Compare, and the record itself is unchanged.
+    page.goto(f"{server}/#/network")
+    page.locator("#net-detail .qn-pick", has_text=VARIABLE).click()
+    page.locator("#qn-compare").click()
+    expect(page.locator("#screen-body .metric")).to_have_count(5)
+    expect(page.locator("#model-body")).to_contain_text("Role when used as a covariate")
+    expect(page.locator("#alts-body .alt-item").first).to_contain_text("Browser Test")
+    expect(page.locator("#alt-open")).to_have_attribute("href", re.compile(r"^#/models/"))
+    assert next(n for n in db.get_record(RECORD)["dag"]["nodes"] if n["id"] == node["id"])["role"] == node["role"]
+    assert not errors, errors
+
+
 def test_reviewer_splits_a_wrong_merge(server, browser):
     from app import config, db
     config.ADMIN_TOKEN, saved = "test-token", config.ADMIN_TOKEN

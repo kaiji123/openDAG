@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import adjustment, ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
-from . import quantum
+from . import disagreement, quantum
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -341,6 +341,62 @@ def ask_dataset(body: Question, request: Request):
         monitor.count("asks")
     result.pop("usage", None)
     return result
+
+
+# ---------- Quantum Nodes 3.0 (app/disagreement.py) ----------
+
+def _quantum_inputs(include_drafts: bool):
+    records = db.list_records(None if include_drafts else "approved")
+    table = export._mapping()
+    return records, table, disagreement.proposals(records, table)
+
+
+@app.get("/api/quantum")
+def quantum_summary(include_drafts: bool = False):
+    """Quantum Nodes, the context-aware screen, effect directions, competing questions and the model card."""
+    return disagreement.summary(*_quantum_inputs(include_drafts))
+
+
+@app.get("/api/quantum/variable")
+def quantum_variable(name: str, include_drafts: bool = False):
+    try:
+        return disagreement.variable_report(name, *_quantum_inputs(include_drafts))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get("/api/quantum/timeline")
+def quantum_timeline(include_drafts: bool = False):
+    return disagreement.timeline(*_quantum_inputs(include_drafts))
+
+
+@app.get("/api/quantum/model")
+def quantum_model(include_drafts: bool = False):
+    records, table, _alts = _quantum_inputs(include_drafts)
+    return {"model_card": disagreement.MODEL_CARD, "calibration": disagreement.calibration_for(records, table),
+            "n_papers": len(records)}
+
+
+@app.get("/api/records/{rec_id}/competing")
+def record_competing(rec_id: str):
+    """Every DAG for this paper's research question, compared, with adjustment checked across them."""
+    rec = _record(rec_id)
+    approved = db.list_records("approved")
+    table = export._mapping()
+    return disagreement.competing(rec, approved, disagreement.proposals([rec, *approved], table), table)
+
+
+@app.get("/api/records/{rec_id}/impact")
+def record_impact(rec_id: str):
+    """Knowledge update: what this paper changes (drafts: would change) in the approved dataset."""
+    return disagreement.impact(_record(rec_id), db.list_records("approved"), export._mapping())
+
+
+@app.get("/api/alternatives")
+def list_alternatives(variable: Optional[str] = None, include_drafts: bool = False):
+    """Alternative diagrams from Alternative DAGs, with the merged variables each one changes."""
+    rows = _quantum_inputs(include_drafts)[2]
+    return [{k: v for k, v in a.items() if k != "dag"} for a in rows if not variable or variable in a["variables"]]
 
 
 @app.get("/api/dataset.jsonl")

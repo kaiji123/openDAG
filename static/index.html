@@ -16,6 +16,7 @@
   <nav>
     <a href="#/" data-nav="dataset">Dataset</a>
     <a href="#/network" data-nav="network">Network</a>
+    <a href="#/quantum" data-nav="quantum">Quantum Nodes</a>
     <a href="#/add" data-nav="home">Add a paper</a>
     <a href="#/about" data-nav="about">About</a>
   </nav>
@@ -182,6 +183,18 @@
       <summary>Diagram history <span id="revision-count" class="small muted"></span></summary>
       <div id="revisions" class="small" aria-live="polite"></div>
     </details>
+
+    <!-- Quantum Nodes 3.0: other diagrams for this question, and what this paper changes -->
+    <div class="record-quantum">
+      <section class="panel" id="r-competing" aria-labelledby="r-competing-title">
+        <h3 id="r-competing-title">Competing DAGs for this question</h3>
+        <div id="cmp-body" aria-live="polite"><p class="small muted">Loading…</p></div>
+      </section>
+      <section class="panel" id="r-impact" aria-labelledby="r-impact-title">
+        <h3 id="r-impact-title">Knowledge update</h3>
+        <div id="impact-body" aria-live="polite"><p class="small muted">Loading…</p></div>
+      </section>
+    </div>
     <div class="small muted" id="models"></div>
   </section>
 
@@ -404,6 +417,24 @@
         </div>
         <div id="r-roles"></div>
       </div>
+      <section id="r-screen" aria-labelledby="r-screen-title">
+        <h3 id="r-screen-title">Disagreement screen</h3>
+        <p class="small muted">Every pair of papers that treats this variable differently, checked for what could
+          explain it: the research question, the evidence behind each side, the country and the follow-up.
+          Only a difference that none of these explains counts as a <b>candidate disagreement</b>.</p>
+        <div id="screen-body" aria-live="polite"></div>
+      </section>
+      <section id="r-model" aria-labelledby="r-model-title">
+        <h3 id="r-model-title">Evidence-weighted estimate <span class="tag">model</span></h3>
+        <p class="small muted">What the next comparable paper in this dataset is likely to <i>record</i>, not the
+          probability that one variable causes another. <a href="#/quantum/model">How it is defined and validated</a>.</p>
+        <div id="model-body" aria-live="polite"></div>
+      </section>
+      <section id="r-alts" aria-labelledby="r-alts-title">
+        <h3 id="r-alts-title">Alternative states <span class="tag">researcher-proposed</span></h3>
+        <p class="small muted">Readings proposed by researchers. A proposal never changes the paper's record or the counts above.</p>
+        <div id="alts-body" aria-live="polite"></div>
+      </section>
       <section id="r-scenario" aria-labelledby="r-scenario-title" hidden>
         <h3 id="r-scenario-title">Scenario <span class="tag">what-if</span></h3>
         <p class="small muted">Give two interpretations hypothetical weights and watch which arrows above each one
@@ -419,7 +450,11 @@
         </div>
         <p id="sc-readout" class="small" aria-live="polite"></p>
         <div id="sc-changes"></div>
-        <button type="button" class="secondary mini" id="sc-reset">Reset</button>
+        <div class="row">
+          <button type="button" class="secondary mini" id="sc-reset">Reset</button>
+          <button type="button" class="secondary mini" id="sc-model" disabled>Use the evidence-weighted estimate</button>
+          <span class="small muted" id="sc-model-note"></span>
+        </div>
       </section>
       <section id="r-pair" aria-labelledby="r-pair-title">
         <h3 id="r-pair-title">Compare two papers</h3>
@@ -452,6 +487,51 @@
     </section>
   </section>
 
+  <!-- QUANTUM NODES -->
+  <section id="view-quantum" class="view" hidden>
+    <div class="record-head">
+      <div>
+        <h1>Quantum Nodes</h1>
+        <p class="muted intro">Variables that papers treat differently: a different causal role, or arrows in opposite
+          directions. This page asks <i>why</i> they differ, how much, and what changes when new evidence or a
+          researcher's alternative arrives. Paper counts are descriptive; the one model on this page is defined,
+          and validated against held-out papers, at the bottom.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="q-drafts"> show drafts</label>
+    </div>
+    <div id="q-tiles" class="tiles q-tiles"></div>
+    <div class="q-grid">
+      <section class="panel q-wide" aria-labelledby="q-screen-title">
+        <h3 id="q-screen-title">Disagreement screen</h3>
+        <div id="q-screen"></div>
+      </section>
+      <section class="panel" aria-labelledby="q-effects-title">
+        <h3 id="q-effects-title">Reported effect directions</h3>
+        <p class="small muted">Papers on the same exposure whose 95% confidence intervals point different ways.</p>
+        <div id="q-effects"></div>
+      </section>
+      <section class="panel" aria-labelledby="q-alts-title">
+        <h3 id="q-alts-title">Alternative states <span class="tag">researcher-proposed</span></h3>
+        <div id="q-alts"></div>
+      </section>
+      <section class="panel q-wide" aria-labelledby="q-questions-title">
+        <h3 id="q-questions-title">Competing DAGs</h3>
+        <p class="small muted">Research questions with more than one diagram (papers or researchers' alternatives),
+          and papers that share an exposure or an outcome.</p>
+        <div id="q-questions"></div>
+      </section>
+      <section class="panel q-wide" aria-labelledby="q-timeline-title">
+        <h3 id="q-timeline-title">Knowledge updates</h3>
+        <p class="small muted">The dataset replayed in approval order: what each paper or proposal changed.</p>
+        <div id="q-timeline"></div>
+      </section>
+      <section class="panel q-wide" id="q-model" aria-labelledby="q-model-title">
+        <h3 id="q-model-title">The evidence-weighted model: definition and calibration</h3>
+        <div id="q-model-body"></div>
+      </section>
+    </div>
+  </section>
+
   <!-- ABOUT -->
   <section id="view-about" class="view prose" hidden>
     <h1>About OpenDAG</h1>
@@ -476,5 +556,6 @@
 
 <script src="/static/quantum.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/disagreement.js"></script>
 </body>
 </html>
