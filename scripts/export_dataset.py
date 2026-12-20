@@ -12,3 +12,6 @@ if __name__ == "__main__":
     from app import arrow_review
     r = arrow_review.export_reviews()
     print(f"Exported {r} arrow reviews to data/arrow_reviews.jsonl")
+    from app import mechanisms
+    t = mechanisms.export_tags()
+    print(f"Exported {t} variable mechanism tags to data/variable_tags.json")

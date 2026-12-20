@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import time
 
-from . import arrow_review, canonical, db, quantum
+from . import arrow_review, canonical, db, mechanisms, quantum
 
 FORMAT = 2
 
@@ -21,6 +21,7 @@ def make() -> dict:
             "records": records,
             "perspectives": quantum.entries(),
             "arrow_reviews": arrow_review.all_reviews(),
+            "variable_tags": mechanisms.history(),
             "history": {r["id"]: db.revisions(r) for r in records},
             "mappings": [{"label": m["raw_label"], "canonical": m["canonical"], "mesh": m.get("mesh"),
                           "mesh_id": m.get("mesh_id"), "source": m.get("source"), "previous": m.get("previous")}
@@ -75,4 +76,5 @@ def restore(data: dict) -> dict:
         canonical._save(rows)
         quantum.restore(data.get("perspectives", []), data.get("history", {}), kept)
         reviews = arrow_review.import_reviews(rows=data.get("arrow_reviews") or [])
+        mechanisms.import_tags(rows=data.get("variable_tags") or [])
     return {"records": restored, "kept_newer_approval": kept, "mappings": len(rows), "arrow_reviews": reviews}

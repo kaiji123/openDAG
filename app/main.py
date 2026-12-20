@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import adjustment, ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
-from . import arrow_review, disagreement, quantum
+from . import arrow_review, disagreement, mechanisms, quantum
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -28,6 +28,9 @@ async def lifespan(_app):
     m = canonical.import_mappings()
     if m:
         print(f"Imported {m} variable-name mappings from data/variable_mappings.json")
+    t = mechanisms.import_tags()
+    if t:
+        print(f"Imported {t} variable mechanism tags from data/variable_tags.json")
     a = arrow_review.import_reviews()
     if a:
         print(f"Imported {a} arrow reviews from data/arrow_reviews.jsonl")
@@ -453,6 +456,25 @@ def review_arrow(rec_id: str, body: arrow_review.Review, request: Request):
 def review_queue():
     """Arrows of approved papers still to check against their papers, most useful first."""
     return arrow_review.queue(db.list_records("approved"), export._mapping())
+
+
+@app.get("/api/records/{rec_id}/mechanisms")
+def record_mechanisms(rec_id: str):
+    """How each variable of this paper came to be in the data, and the checks that suggests."""
+    return mechanisms.record_report(_reviewed(rec_id), export._mapping())
+
+
+@app.get("/api/mechanisms/variable")
+def variable_mechanism(name: str):
+    return {"variable": name, "tag": mechanisms.tag_for(name), "mechanisms": mechanisms.MECHANISMS,
+            "history": [t for t in mechanisms.history() if t["variable"] == name]}
+
+
+@app.post("/api/mechanisms")
+def tag_mechanism(body: mechanisms.Tag, request: Request):
+    """A reviewer tags a merged variable with its data-generating mechanism (applies across papers)."""
+    _require_reviewer(request)
+    return mechanisms.save(body)
 
 
 @app.get("/api/quantum/ancestry")

@@ -192,6 +192,7 @@ async function loadRecordQuantum(r) {
   if (request !== quantumRecordRequest || state.rec !== r) return;
   if (dis.status === "fulfilled") renderRecordDisagreements(dis.value);
   else $("#dis-potential").innerHTML = `<p class="small">Couldn't compare with other papers: ${esc(dis.reason.message)}</p>`;
+  loadMechanisms(r);
   if (cmp.status === "fulfilled") renderCompeting(r, cmp.value);
   else $("#cmp-body").innerHTML = `<p class="small">Couldn't compare diagrams: ${esc(cmp.reason.message)}</p>`;
   if (imp.status === "fulfilled") renderImpact(imp.value);
@@ -638,4 +639,78 @@ async function loadReviewQueue() {
         `<li><a href="${link(p, a)}">${esc(a.source_label)} → ${esc(a.target_label)}</a> · ${esc(q.verdict_labels[a.review.verdict])} <span class="muted">by ${esc(a.review.by)}</span></li>`).join("")}</ul></details>` : ""}
     </section>`;
   }).join("");
+}
+
+
+// ---------- data-generating mechanisms ----------
+let mechRequest = 0;
+async function loadMechanisms(r) {
+  const request = ++mechRequest;
+  $("#mech-body").innerHTML = `<p class="small muted">Loading…</p>`;
+  let d;
+  try { d = await api(`/api/records/${encodeURIComponent(r.id)}/mechanisms`); }
+  catch (e) { if (request === mechRequest) $("#mech-body").textContent = e.message; return; }
+  if (request !== mechRequest || state.rec !== r) return;
+  state.mechanisms = d;
+  const groups = Object.entries(d.mechanisms).map(([key, label]) => {
+    const vars = d.variables.filter((v) => v.tag?.mechanism === key);
+    return vars.length ? `<div class="mech-group"><b>${esc(label)}</b> <span class="muted small">(${vars.length})</span><div>${vars.map((v) =>
+      `<button type="button" class="alias mech-var ${v.tag.source === "reviewer" ? "mech-reviewed" : ""}" data-node="${esc(v.id)}"
+        title="${esc(v.tag.source === "reviewer" ? `Tagged by ${v.tag.by}` : "Suggested from the name; not reviewed")}">${esc(v.label)}${v.tag.source === "reviewer" ? "" : "*"}</button>`).join(" ")}</div></div>` : "";
+  }).join("");
+  const untagged = d.variables.filter((v) => !v.tag);
+  $("#mech-body").innerHTML = (d.checks.length ? `<ul class="mech-checks">${d.checks.map((c) => `<li class="mech-${esc(c.kind)}">${esc(c.text)}</li>`).join("")}</ul>`
+      : `<p class="small">No mechanism check applies to this diagram.</p>`)
+    + `<div class="mech-groups">${groups}</div>`
+    + (untagged.length ? `<p class="small muted">No suggestion for: ${untagged.map((v) => esc(v.label)).join(", ")}. Select one in the diagram to tag it.</p>` : "")
+    + `<p class="small muted">${d.reviewed} of ${d.variables.length} variables tagged by a reviewer.</p>`;
+  document.querySelectorAll("#mech-body [data-node]").forEach((b) => (b.onclick = () => {
+    selectNode(b.dataset.node);
+    $("#node-detail").scrollIntoView({ block: "nearest" });
+  }));
+  if (state.selected?.type === "node") showNodeMechanism(state.selected.id);
+}
+
+function mechanismLine(tag) {
+  if (!tag) return `<span class="muted">Mechanism not tagged.</span>`;
+  return `How it arose: <b>${esc(tag.label)}</b> <span class="muted">· ${tag.source === "reviewer"
+    ? `tagged by ${esc(tag.by)}${tag.note ? ` (${esc(tag.note)})` : ""}` : "suggested from the name, not reviewed"}</span>`;
+}
+
+function showNodeMechanism(id) {
+  const box = $("#node-mechanism"), d = state.mechanisms;
+  if (!box || !d || d !== state.mechanisms) return;
+  const v = d.variables.find((x) => x.id === id);
+  if (!v) { box.innerHTML = ""; return; }
+  box.innerHTML = `<p class="small">${mechanismLine(v.tag)}</p>
+    <details class="small"><summary>Tag how ${esc(v.variable)} arose (applies to every paper)</summary>
+    <form class="review-form mech-form">
+      <label>Mechanism <select name="mechanism">${Object.entries(d.mechanisms).map(([k, label]) =>
+        `<option value="${k}" ${v.tag?.mechanism === k ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
+      <label>Why (optional) <input name="note" maxlength="500"></label>
+      <label>Your name or alias (public) <input name="reviewer" maxlength="80" value="${esc(localStorage.getItem("opendag-reviewer") || "")}"></label>
+      ${state.config.review_token_required ? '<label>Reviewer token <input name="token" type="password" autocomplete="off"></label>' : ""}
+      <button type="submit" class="mini">Save tag</button><p class="review-msg" role="status"></p>
+    </form></details>`;
+  const form = box.querySelector("form");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const headers = { "Content-Type": "application/json" };
+    if (form.elements.token) headers["X-Review-Token"] = form.elements.token.value.trim();
+    try {
+      await api("/api/mechanisms", { method: "POST", headers, body: JSON.stringify({ variable: v.variable,
+        mechanism: form.mechanism.value, note: form.note.value, reviewer: form.reviewer.value }) });
+      localStorage.setItem("opendag-reviewer", form.reviewer.value);
+      await loadMechanisms(state.rec);
+    } catch (err) { form.querySelector(".review-msg").textContent = err.message; }
+  };
+}
+
+async function showNetMechanism(node) {
+  const el = $("#net-mech");
+  if (!el) return;
+  try {
+    const d = await api(`/api/mechanisms/variable?name=${encodeURIComponent(node.id)}`);
+    if (net.selected === node && $("#net-mech")) $("#net-mech").innerHTML = mechanismLine(d.tag);
+  } catch { /* optional detail */ }
 }

@@ -390,8 +390,9 @@ function selectNode(id) {
     html += `<p class="small">Across ${node.n_papers} ${node.n_papers === 1 ? "paper" : "papers"} · ${facts.join(" · ")}</p>
       <a class="button secondary" href="${esc(href)}">Explore Quantum Node →</a>`;
   }
-  $("#node-detail").innerHTML = html;
+  $("#node-detail").innerHTML = html + '<div id="node-mechanism"></div>';
   $("#node-detail").hidden = false;
+  showNodeMechanism(id);   // disagreement.js: how this variable came to be in the data
   if (canEditRole) {
     const select = $("#edit-role");
     select.value = n.role;
@@ -2067,6 +2068,7 @@ function selectNetNode(node) {
   $(".net-side").scrollTop = 0;
   $("#net-detail").innerHTML = `<button class="mini secondary" id="net-back">← Back to results</button>
     <h3>${esc(node.label)}</h3>
+    <p class="small" id="net-mech"></p>
     <p class="small muted">${node.n_papers} of ${net.data.n_papers} papers · ${net.neighbours.size} visible neighbors</p>
     ${node.quantum ? '<div class="qn-label">Quantum Node</div>' : ""}
     <h4 class="role-heading">${multiple ? "Multiple recorded roles" : "One recorded role"}</h4>
@@ -2091,6 +2093,7 @@ function selectNetNode(node) {
         </form></details>` : ""}`;
   wireSplit(node);
   renderPathFinder(node);
+  showNetMechanism(node);
   showPerspectives(node);
   if (window.matchMedia("(max-width: 900px)").matches)
     $(node.quantum ? "#net3d" : ".net-side").scrollIntoView({block: "nearest"});

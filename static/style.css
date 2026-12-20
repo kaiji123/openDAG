@@ -655,3 +655,9 @@ select { max-width: 100%; }
 .path-pick select { width: 100%; }
 .path-steps { padding-left: 1.2rem; margin: .2rem 0 .6rem; }
 .path-steps summary { cursor: pointer; }
+.mech-checks { padding-left: 1.1rem; margin: .3rem 0 .8rem; font-size: .9rem; }
+.mech-checks li { margin: .3rem 0; }
+.mech-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .6rem 1.2rem; }
+.mech-group > div { margin-top: .25rem; display: flex; flex-wrap: wrap; gap: .3rem; }
+.mech-var { border: 1px solid var(--line); cursor: pointer; font: inherit; font-size: .8rem; color: var(--ink); }
+.mech-var.mech-reviewed { border-color: #2bb38a; background: #e4f3ec; }
