@@ -627,3 +627,10 @@ h4 { font-size: .9rem; margin: 1rem 0 .4rem; }
 .cmp-table td:first-child { min-width: 14rem; }
 select { max-width: 100%; }
 .ctx-shared { background: #fff1cc; color: #7a5200; }
+.disagree-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.4rem; }
+.disagree-grid h4 { margin-top: 0; }
+@media (max-width: 900px) { .disagree-grid { grid-template-columns: minmax(0, 1fr); } }
+.dis-list { list-style: none; padding: 0; margin: .3rem 0; }
+.dis-list > li { border-bottom: 1px solid var(--line); padding: .45rem 0; font-size: .9rem; }
+.opp { border-bottom: 1px solid var(--line); padding: .5rem 0; }
+.opp q { display: block; color: var(--muted); font-style: italic; margin: .15rem 0; }

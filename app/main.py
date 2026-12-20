@@ -396,6 +396,12 @@ def record_competing(rec_id: str):
     return disagreement.competing(rec, approved, disagreement.proposals([rec, *approved], table), table)
 
 
+@app.get("/api/records/{rec_id}/disagreements")
+def record_disagreements(rec_id: str):
+    """This paper against the approved papers: strict flags, screened differences and opposite arrows."""
+    return disagreement.record_disagreements(_record(rec_id), db.list_records("approved"), export._mapping())
+
+
 @app.get("/api/records/{rec_id}/impact")
 def record_impact(rec_id: str):
     """Knowledge update: what this paper changes (drafts: would change) in the approved dataset."""

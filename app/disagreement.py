@@ -1145,3 +1145,76 @@ def impact(record: dict, approved: List[dict], table: dict) -> dict:
     events = diff(snapshot(views, ar, ae), snapshot(views + [view], ar, ae), view)
     return {"record": ref(view), "events": events, "compared_with": len(others),
             "approved": record.get("status") == "approved"}
+
+
+# ---------- one record against the rest: potential disagreements and opposite arrows ----------
+
+def _edge_details(rec: dict, table: dict) -> Dict[Tuple[str, str], List[dict]]:
+    """Each arrow of a record in merged names, with the paper's own labels, origin and quote."""
+    nodes = {n["id"]: n for n in rec["dag"]["nodes"]}
+    roles = {i: n.get("role") for i, n in nodes.items()}
+    canon = {i: export.canonical_for(n.get("label") or i, n.get("role", "other"), table) for i, n in nodes.items()}
+    out: Dict[Tuple[str, str], List[dict]] = {}
+    for e in rec["dag"]["edges"]:
+        s, t = canon.get(e["source"]), canon.get(e["target"])
+        if not s or not t or s == t:
+            continue
+        origin = edge_origin(e, roles)
+        out.setdefault((s, t), []).append({
+            "source_label": nodes[e["source"]].get("label") or e["source"],
+            "target_label": nodes[e["target"]].get("label") or e["target"],
+            "origin": origin, "origin_label": export_origin(origin),
+            "quote": e.get("quote", "") if origin == "extracted" else ""})
+    return out
+
+
+def record_disagreements(record: dict, records: List[dict], table: dict) -> dict:
+    """How this paper differs from the others: strict flags, screened differences and opposite arrows."""
+    others = [r for r in records if r["id"] != record["id"]]
+    base = paper_view(record, table)
+    views = {r["id"]: paper_view(r, table) for r in others}
+    by_id = {r["id"]: r for r in others}
+
+    # The strict screen (Network › Potential disagreement) over this paper and the approved papers.
+    with_this = [record] + others
+    net = export.network(with_this)
+    strict = []
+    for n in net["nodes"]:
+        for d in n.get("disagreements") or []:
+            if record["id"] in (d["a"], d["b"]):
+                other = d["b"] if d["a"] == record["id"] else d["a"]
+                if other in views:
+                    strict.append({"variable": n["id"], "paper": ref(views[other]),
+                                   "differences": d["differences"], "shared_data": d.get("shared_data", [])})
+
+    # Every difference about this paper's variables, classified by the context-aware screen.
+    screened = []
+    for name in sorted(base["vars"]):
+        for v in views.values():
+            if name in v["vars"]:
+                row = screen_pair(name, base, v)
+                if row:
+                    screened.append({"variable": name, "paper": ref(v), "verdict": row["verdict"],
+                                     "label": row["label"], "parts": row["parts"], "context": row["context"]})
+    screened.sort(key=lambda r: (-_RANK[r["verdict"]], r["variable"], r["paper"]["title"]))
+
+    # Arrows another paper draws the other way.
+    mine = _edge_details(record, table)
+    opposite = []
+    for (s, t), details in sorted(mine.items()):
+        rows = []
+        for oid, v in views.items():
+            if (t, s) not in v["edges"]:
+                continue
+            check = screen_pair(s, base, v)
+            part = next((p for p in (check or {}).get("parts", []) if p.get("arrow") in ([s, t], [t, s])), None)
+            rows.append({"paper": ref(v), "theirs": _edge_details(by_id[oid], table).get((t, s), []),
+                         "verdict": part["verdict"] if part else "unverified",
+                         "reason": part["reason"] if part else "",
+                         "context": context(base, v)})
+        if rows:
+            rows.sort(key=lambda r: -_RANK[r["verdict"]])
+            opposite.append({"arrow": [s, t], "this": details, "others": rows})
+    counts = {v: sum(r["verdict"] == v for r in screened) for v in VERDICTS}
+    return {"record": ref(base), "strict": strict, "screened": screened, "screened_counts": counts,
+            "opposite": opposite, "compared_with": len(others), "verdict_labels": VERDICT_LABEL}

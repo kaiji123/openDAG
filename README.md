@@ -435,6 +435,11 @@ turn "papers treat this variable differently" into something a reader can check 
   vs "Sleep quality"), and report pairs that draw on the same cohort as *same data*: a disagreement
   about assumptions, not independent evidence. The constructed pairs test the rules; they do not
   estimate performance on new papers.
+- **Disagreements on each record.** A record's *Disagreements with other papers* panel lists
+  *Potential disagreement* (pairs the strict Network screen flags with this paper, and every difference
+  the context-aware screen classified for its variables) and *Opposite arrows* (each of its arrows that
+  another paper draws the other way, with both papers' sources and quotes and the screen's verdict).
+  `GET /api/records/{id}/disagreements`.
 - **Reused data.** Papers naming the same cohort or database (population text, the methods scan in
   `data/source_review.json`, or a reviewer's `study.data_source`) are listed on the Quantum Nodes page.
 

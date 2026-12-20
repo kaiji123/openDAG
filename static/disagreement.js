@@ -185,13 +185,46 @@ let quantumRecordRequest = 0, competingGraph = null;
 async function loadRecordQuantum(r) {
   const request = ++quantumRecordRequest;
   $("#cmp-body").innerHTML = $("#impact-body").innerHTML = `<p class="small muted">Loading…</p>`;
-  const [cmp, imp] = await Promise.allSettled([
-    api(`/api/records/${encodeURIComponent(r.id)}/competing`), api(`/api/records/${encodeURIComponent(r.id)}/impact`)]);
+  $("#dis-potential").innerHTML = $("#dis-opposite").innerHTML = `<p class="small muted">Loading…</p>`;
+  const [cmp, imp, dis] = await Promise.allSettled([
+    api(`/api/records/${encodeURIComponent(r.id)}/competing`), api(`/api/records/${encodeURIComponent(r.id)}/impact`),
+    api(`/api/records/${encodeURIComponent(r.id)}/disagreements`)]);
   if (request !== quantumRecordRequest || state.rec !== r) return;
+  if (dis.status === "fulfilled") renderRecordDisagreements(dis.value);
+  else $("#dis-potential").innerHTML = `<p class="small">Couldn't compare with other papers: ${esc(dis.reason.message)}</p>`;
   if (cmp.status === "fulfilled") renderCompeting(r, cmp.value);
   else $("#cmp-body").innerHTML = `<p class="small">Couldn't compare diagrams: ${esc(cmp.reason.message)}</p>`;
   if (imp.status === "fulfilled") renderImpact(imp.value);
   else $("#impact-body").innerHTML = `<p class="small">Couldn't compute the update: ${esc(imp.reason.message)}</p>`;
+}
+
+function arrowSide(x) {
+  return `<div class="small">${esc(x.source_label)} → ${esc(x.target_label)} <span class="muted">· ${esc(x.origin_label)}</span>
+    ${x.quote ? `<q>${esc(x.quote)}</q>` : ""}</div>`;
+}
+
+function renderRecordDisagreements(d) {
+  const strict = d.strict.length ? `<p class="small"><b>${d.strict.length}</b> flagged by the strict screen (same study context,
+      quoted on both sides):</p><ul class="dis-list">${d.strict.map((x) => `<li>${verdictBadge("candidate", "Potential disagreement")}
+      <b>${esc(x.variable)}</b> with ${recLink(x.paper)}<div class="small">${x.differences.map(esc).join("; ")}</div>
+      ${x.shared_data.length ? `<span class="ctx ctx-shared">Same data: ${esc(x.shared_data.join(", "))}</span>` : ""}</li>`).join("")}</ul>`
+    : `<p class="small">No paper with the same study context quotes a different role or the opposite arrow.</p>`;
+  const screened = d.screened.length ? `<p class="small">${d.screened.length} ${d.screened.length === 1 ? "difference" : "differences"}
+      about this paper's variables: ${verdictCounts(d.screened_counts)}.</p>
+    ${d.screened.map((x) => `<details class="screen-pair"><summary>${verdictBadge(x.verdict, x.label)}
+      <span class="pair-titles"><span><b>${esc(x.variable)}</b> with</span><span>${esc(x.paper.title)}</span></span></summary>
+      <ul class="small">${x.parts.map((p) => `<li><b>${esc(p.detail)}</b>. ${esc(p.reason)}</li>`).join("")}</ul>
+      ${contextChips(x.context)}<p class="small">${recLink(x.paper)}</p></details>`).join("")}`
+    : `<p class="small muted">No other paper gives this paper's variables a different role or arrow.</p>`;
+  $("#dis-potential").innerHTML = strict + screened;
+  $("#dis-opposite").innerHTML = d.opposite.length ? d.opposite.map((o) => `<div class="opp">
+      <div class="opp-arrow"><b>${esc(o.arrow[0])} → ${esc(o.arrow[1])}</b> in this paper</div>
+      ${o.this.map(arrowSide).join("")}
+      <ul class="dis-list">${o.others.map((x) => `<li>${verdictBadge(x.verdict)} ${recLink(x.paper)} draws
+        <b>${esc(o.arrow[1])} → ${esc(o.arrow[0])}</b>${x.theirs.map(arrowSide).join("")}
+        ${x.reason ? `<div class="small muted">${esc(x.reason)}</div>` : ""}${contextChips(x.context)}</li>`).join("")}</ul></div>`).join("")
+    : `<p class="small">No other paper draws any of this paper's ${state.rec.dag.edges.length} arrows in the opposite direction.</p>
+       <p class="small muted">Compared with ${d.compared_with} approved papers, after merging variable names.</p>`;
 }
 
 function dagName(d, i) {

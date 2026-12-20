@@ -256,3 +256,26 @@ def test_quantum_endpoints(monkeypatch):
     assert client.get("/api/quantum/model").json()["calibration"]["arrow"]["calibrated"]
     assert client.get("/api/records/b/impact").json()["events"]
     assert client.get("/api/alternatives").json() == []
+
+
+def test_record_disagreements_lists_strict_flags_screened_pairs_and_opposite_arrows():
+    from fastapi.testclient import TestClient
+    from app import main
+    q = "Sleep affects X levels"
+    cov = [("Sleep", "confounder", "We treated Sleep as a confounder.", True)]
+    a = paper("a", covariates=cov, edges=[("Sleep", "X", "extracted", q)])
+    b = paper("b", covariates=[("Sleep", "mediator", "Sleep is a likely mediator of the effect.", False)],
+              edges=[("X", "Sleep", "extracted", "X disrupts sleep")])
+    c = paper("c", outcome="Z", covariates=[("Sleep", "unknown", "", False)], edges=[("X", "Sleep", "unknown", "")])
+    for r in (a, b, c):
+        r["study"]["exposure"]["definition"] = "Minutes walking"
+        r["study"]["outcome"]["definition"] = "Score"
+        db.save_record(r)
+    out = TestClient(main.app).get("/api/records/a/disagreements").json()
+    assert {(x["variable"], x["paper"]["id"]) for x in out["strict"]} == {("Sleep", "b"), ("X", "b")}
+    assert {x["paper"]["id"]: x["verdict"] for x in out["screened"] if x["variable"] == "Sleep"} == {
+        "b": "candidate", "c": "unverified"}
+    (opp,) = out["opposite"]
+    assert opp["arrow"] == ["Sleep", "X"] and opp["this"][0]["quote"] == q
+    assert [(x["paper"]["id"], x["verdict"]) for x in opp["others"]] == [("b", "candidate"), ("c", "unverified")]
+    assert opp["others"][0]["theirs"][0]["quote"] == "X disrupts sleep"
