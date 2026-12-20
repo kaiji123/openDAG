@@ -344,6 +344,26 @@ def test_network_two_hops_paths_and_saved_views(server, browser):
     assert not errors, errors
 
 
+def test_target_trial_panel(server, browser):
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    expect = sync_api.expect
+    page.goto(f"{server}/#/record/{RECORD}")
+    body = page.locator("#trial-body")
+    expect(body.locator(".tt-table")).to_be_visible()
+    expect(body).to_contain_text("Eligibility criteria")
+    body.locator("summary", has_text="Correct the specification").click()
+    body.locator("textarea[name=contrast]").fill("Intention-to-treat analogue")
+    body.locator("input[name=reviewer]").fill("Browser Test")
+    body.locator("button[type=submit]").click()
+    expect(body).to_contain_text("Last reviewed by Browser Test")
+    expect(body.locator("tr", has_text="Causal contrast").locator(".tt-rev")).to_be_visible()
+    page.goto(f"{server}/#/review")
+    expect(page.locator("#rq-trials")).to_contain_text("1 of 6 target trial specifications reviewed")
+    assert not errors, errors
+
+
 def test_reviewer_splits_a_wrong_merge(server, browser):
     from app import config, db
     config.ADMIN_TOKEN, saved = "test-token", config.ADMIN_TOKEN

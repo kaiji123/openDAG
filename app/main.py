@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import adjustment, ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
-from . import arrow_review, disagreement, mechanisms, quantum
+from . import arrow_review, disagreement, mechanisms, quantum, target_trial
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -28,6 +28,9 @@ async def lifespan(_app):
     m = canonical.import_mappings()
     if m:
         print(f"Imported {m} variable-name mappings from data/variable_mappings.json")
+    tt = target_trial.import_specs()
+    if tt:
+        print(f"Imported {tt} target trial specifications from data/target_trials.json")
     t = mechanisms.import_tags()
     if t:
         print(f"Imported {t} variable mechanism tags from data/variable_tags.json")
@@ -470,6 +473,27 @@ def review_queue():
 def record_mechanisms(rec_id: str):
     """How each variable of this paper came to be in the data, and the checks that suggests."""
     return mechanisms.record_report(_reviewed(rec_id), export._mapping())
+
+
+@app.get("/api/records/{rec_id}/target-trial")
+def record_target_trial(rec_id: str):
+    """The trial this paper emulates (drafted from the record, corrected by reviewers) and its design risks."""
+    return target_trial.report(_record(rec_id))
+
+
+@app.post("/api/records/{rec_id}/target-trial")
+def save_target_trial(rec_id: str, body: target_trial.Spec, request: Request):
+    _require_reviewer(request)
+    try:
+        return target_trial.save(_record(rec_id), body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/target-trials")
+def target_trials():
+    """Design risks of every approved paper's target trial."""
+    return target_trial.overview(db.list_records("approved"))
 
 
 @app.get("/api/mechanisms/variable")

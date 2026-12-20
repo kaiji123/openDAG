@@ -461,6 +461,13 @@ turn "papers treat this variable differently" into something a reader can check 
   (`app/arrow_review.py`); they are applied as an overlay wherever the network, the screens and the model
   read arrows, so a reviewed passage counts as quoted evidence. Saving needs `REVIEW_TOKEN` when set.
   `GET|POST /api/records/{id}/arrows`; exported to `data/arrow_reviews.jsonl`, included in backups.
+- **Target trial.** Each record drafts the randomised trial the study emulates: eligibility, treatment
+  strategies, assignment, time zero, follow-up, outcome, contrast and analysis, taken from the record
+  with no model call and each marked drafted, reviewed or unknown. Reviewers correct and save it. Checks
+  flag prevalent users (a treatment exposure with no new-user design), immortal time (an exposure
+  defined with information from after follow-up starts), an unstated time zero, the exposure window in
+  case-control designs and the lack of temporal order in cross-sectional ones.
+  `GET|POST /api/records/{id}/target-trial`, `GET /api/target-trials`; exported to `data/target_trials.json`.
 - **How the data arose.** Each record lists its variables by data-generating mechanism: biology,
   behaviour or environment, a clinical decision, a recorded diagnosis or measurement, healthcare
   access, or selection into the data. A reviewer tags a merged variable once for every paper (select it

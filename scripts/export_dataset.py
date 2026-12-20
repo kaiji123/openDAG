@@ -15,3 +15,6 @@ if __name__ == "__main__":
     from app import mechanisms
     t = mechanisms.export_tags()
     print(f"Exported {t} variable mechanism tags to data/variable_tags.json")
+    from app import target_trial
+    tt = target_trial.export_specs()
+    print(f"Exported {tt} target trial specifications to data/target_trials.json")

@@ -193,6 +193,7 @@ async function loadRecordQuantum(r) {
   if (dis.status === "fulfilled") renderRecordDisagreements(dis.value);
   else $("#dis-potential").innerHTML = `<p class="small">Couldn't compare with other papers: ${esc(dis.reason.message)}</p>`;
   loadMechanisms(r);
+  loadTargetTrial(r);
   if (cmp.status === "fulfilled") renderCompeting(r, cmp.value);
   else $("#cmp-body").innerHTML = `<p class="small">Couldn't compare diagrams: ${esc(cmp.reason.message)}</p>`;
   if (imp.status === "fulfilled") renderImpact(imp.value);
@@ -623,7 +624,8 @@ async function loadArrowReview(sel) {
 async function loadReviewQueue() {
   $("#rq-summary").innerHTML = `<p class="small muted">Loading…</p>`;
   $("#rq-papers").innerHTML = "";
-  const [q, agree] = await Promise.all([api("/api/review/queue"), api("/api/review/agreement")]);
+  const [q, agree, trials] = await Promise.all([api("/api/review/queue"), api("/api/review/agreement"), api("/api/target-trials")]);
+  renderTrialOverview(trials);
   const bar = (done, total) => `<span class="role-track rq-bar" role="img" aria-label="${done} of ${total} checked">
     <span style="width:${total ? (100 * done) / total : 0}%;background:#2bb38a"></span></span>`;
   $("#rq-summary").innerHTML = `<div class="tiles">
@@ -741,4 +743,54 @@ function agreementHtml(a) {
           <div class="muted">${esc(d.a.reviewer)}: ${name(d.a.verdict)} · ${esc(d.b.reviewer)}: ${name(d.b.verdict)}</div></li>`).join("")}</ul></details>` : ""}`
       : `<p class="small muted">No arrow has two named reviewers yet. For an independent second review, tick <b>Blind review</b> in the arrow's box so earlier verdicts stay hidden until you save yours.</p>`}
   </section>`;
+}
+
+
+// ---------- target trial ----------
+let trialRequest = 0;
+async function loadTargetTrial(r) {
+  const request = ++trialRequest;
+  $("#trial-body").innerHTML = `<p class="small muted">Loading…</p>`;
+  let d;
+  try { d = await api(`/api/records/${encodeURIComponent(r.id)}/target-trial`); }
+  catch (e) { if (request === trialRequest) $("#trial-body").textContent = e.message; return; }
+  if (request !== trialRequest || state.rec !== r) return;
+  const src = (f) => f.source === "reviewer" ? '<span class="tt-src tt-rev">reviewed</span>'
+    : f.source === "unknown" ? '<span class="tt-src tt-unk">unknown</span>' : '<span class="tt-src">drafted</span>';
+  $("#trial-body").innerHTML = `${d.checks.length ? `<ul class="mech-checks">${d.checks.map((c) =>
+      `<li><b>${esc(c.title)}.</b> ${esc(c.text)}</li>`).join("")}</ul>` : `<p class="small">No design risk is visible from this specification.</p>`}
+    <div class="pair-scroll"><table class="cmp-table tt-table"><tbody>${Object.entries(d.fields).map(([k, f]) =>
+      `<tr><th scope="row">${esc(f.label)}</th><td>${f.value ? esc(f.value) : '<span class="unknown">Not recorded</span>'}</td><td>${src(f)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="small muted">${d.reviewed_by ? `Last reviewed by ${esc(d.reviewed_by)} on ${esc((d.reviewed_at || "").slice(0, 10))}.` : "Not reviewed yet."}</p>
+    <details class="small"><summary>Correct the specification</summary>
+      <form class="review-form tt-form">${Object.entries(d.fields).map(([k, f]) =>
+        `<label>${esc(f.label)} <textarea name="${k}" rows="2" maxlength="600">${esc(f.value || "")}</textarea></label>`).join("")}
+        <label>Your name or alias (public) <input name="reviewer" maxlength="80" value="${esc(localStorage.getItem("opendag-reviewer") || "")}"></label>
+        <label>Note (optional) <input name="note" maxlength="500"></label>
+        ${state.config.review_token_required ? '<label>Reviewer token <input name="token" type="password" autocomplete="off"></label>' : ""}
+        <button type="submit" class="mini">Save specification</button><p class="review-msg" role="status"></p>
+      </form></details>`;
+  const form = $("#trial-body form");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const body = Object.fromEntries([...Object.keys(d.fields), "reviewer", "note"].map((k) => [k, form.elements[k].value]));
+    const headers = { "Content-Type": "application/json" };
+    if (form.elements.token) headers["X-Review-Token"] = form.elements.token.value.trim();
+    try {
+      await api(`/api/records/${encodeURIComponent(r.id)}/target-trial`, { method: "POST", headers, body: JSON.stringify(body) });
+      localStorage.setItem("opendag-reviewer", form.elements.reviewer.value);
+      loadTargetTrial(r);
+    } catch (err) { form.querySelector(".review-msg").textContent = err.message; }
+  };
+}
+
+function renderTrialOverview(t) {
+  const flagged = t.papers.filter((p) => p.checks.length);
+  $("#rq-trials").innerHTML = `<section class="panel"><h3>Target trials</h3>
+    <p class="small">${t.reviewed} of ${t.papers.length} target trial specifications reviewed. Design risks found in the drafts:
+      ${Object.entries(t.counts).map(([k, n]) => `${esc(k)} (${n})`).join(", ") || "none"}.</p>
+    <details class="small"><summary>Papers with design risks (${flagged.length})</summary><ul class="rq-list">${flagged.map((p) =>
+      `<li><a href="#/record/${encodeURIComponent(p.id)}">${esc(p.title)}</a> <span class="muted">· ${esc(p.design || "")} · ${p.checks.map(esc).join(", ")}</span>
+        ${p.reviewed_by ? `<span class="muted"> · reviewed by ${esc(p.reviewed_by)}</span>` : ""}</li>`).join("")}</ul></details></section>`;
 }

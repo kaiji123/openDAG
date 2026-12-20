@@ -27,7 +27,7 @@ RELEASES = DATA / "releases"
 CHANGELOG = DATA / "CHANGELOG.md"
 # What a release contains. Derived files (screen reports, the methods scan) are included because the
 # app reads them; the release pins exactly what readers of that version saw.
-INCLUDE = ["opendag.jsonl", "variable_mappings.json", "arrow_reviews.jsonl", "variable_tags.json", "citation_index.json",
+INCLUDE = ["opendag.jsonl", "variable_mappings.json", "arrow_reviews.jsonl", "variable_tags.json", "target_trials.json", "citation_index.json",
            "source_review.json", "cases/*.json", "validation/*.json", "dags/*"]
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
