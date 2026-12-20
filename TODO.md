@@ -11,15 +11,25 @@ These block the milestone. The tooling for each is in place.
 - [ ] **Review the [BMI example](data/cases/bmi.json) against full text** with an independent reviewer: timing, population, contrast and selection, before promoting any new diagram to the approved network.
 - [ ] **Decide on the legacy role audit.** Version 1.0 records give 159 confounder roles on the strength of adjustment alone. Preview with **Study filters → Recheck legacy confounders** or `python -m scripts.audit_roles`; `--apply` keeps the original diagram and logs each correction. After the corrections, no multi-role variables remain apart from AI suggestions.
 - [ ] **Test backup and restore around a real Render redeploy** ([SQLite backup guide](docs/STORAGE.md)). Keep the original file until recovery is verified.
+- [ ] **Tag how each variable arose.** Name rules suggest a mechanism for 144 of the 153 variables; a reviewer should confirm or correct them, starting with exposures and outcomes (select a variable on a paper › *Tag how it arose*).
 - [ ] **Label real study pairs for the disagreement screens** once reviewed arrows produce some. Add them to `data/validation/screen_pairs.json` (`real_pairs`) and run `python -m scripts.validate_screen`.
 - [ ] **Cut the first dataset release** when the reviewed arrows are worth freezing: `python -m scripts.export_dataset`, then `python -m scripts.release 1.0.0 --notes "…"`, commit, tag `data-v1.0.0` and publish a GitHub release; with Zenodo's GitHub integration switched on, that mints the DOI.
 - [ ] **Turn automatic GitHub checks back on** when they stop being in the way: revert commit `0440ebb` (they run manually from the Actions tab until then).
 
 ## Next to build
 
-- [ ] **Data-generating mechanisms.** Let reviewers tag a variable as biology, a clinical decision, a recorded diagnosis, healthcare access or selection into the data, and show the tags in the diagram and the network.
+The first build list is done. Candidates for the next round, from the roadmap:
+
+- [ ] **Comments on individual arrows** next to the arrow review on the record page, beyond Alternative DAGs comments.
+- [ ] **Blinded second review.** Let two reviewers check the same arrow without seeing each other's verdict, then report agreement (Cohen's kappa) per paper.
+- [ ] **Target trial specification.** For each paper, record the target trial it emulates (eligibility, treatment strategies, time zero, outcome, contrast) and flag immortal-time and prevalent-user risks.
+- [ ] **Extraction benchmark.** Once arrows are reviewed, score extraction precision and recall for variables and arrow directions per model, with a reproducible script.
 
 ## Done
+
+### Data-generating mechanisms
+
+- [x] Reviewers tag each merged variable as biology, behaviour or environment, a clinical decision, a recorded diagnosis or measurement, healthcare access, or selection into the data (`app/mechanisms.py`); untagged variables show a suggestion from their name, marked as such. Each record's **How the data arose** panel groups its variables and runs three checks: a recorded exposure or outcome without healthcare access in the diagram, a clinical-decision exposure (confounding by indication, listing its drawn health-related causes), and adjustment for selection into the data. Exported to `data/variable_tags.json`, included in backups and releases.
 
 ### Dataset releases
 

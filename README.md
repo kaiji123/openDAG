@@ -461,6 +461,14 @@ turn "papers treat this variable differently" into something a reader can check 
   (`app/arrow_review.py`); they are applied as an overlay wherever the network, the screens and the model
   read arrows, so a reviewed passage counts as quoted evidence. Saving needs `REVIEW_TOKEN` when set.
   `GET|POST /api/records/{id}/arrows`; exported to `data/arrow_reviews.jsonl`, included in backups.
+- **How the data arose.** Each record lists its variables by data-generating mechanism: biology,
+  behaviour or environment, a clinical decision, a recorded diagnosis or measurement, healthcare
+  access, or selection into the data. A reviewer tags a merged variable once for every paper (select it
+  › *Tag how it arose*); untagged variables show a suggestion from their name, marked *. Three checks
+  follow: a recorded exposure or outcome with no healthcare access in the diagram, a clinical-decision
+  exposure (confounding by indication, with the health-related causes drawn into it), and adjustment
+  for selection into the data. `GET /api/records/{id}/mechanisms`, `POST /api/mechanisms`; exported to
+  `data/variable_tags.json`.
 - **Network tools.** Select a variable and open *Paths to another variable* for the shortest chain of
   arrows to or from another variable (or ignoring direction), with each step's sources; a chain of
   arrows from different papers is not one paper's claim. *Two hops* shows neighbours of neighbours.
