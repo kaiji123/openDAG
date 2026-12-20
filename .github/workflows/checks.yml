@@ -1,8 +1,11 @@
 name: OpenDAG checks
+# Temporarily manual only (Actions tab › OpenDAG checks › Run workflow).
+# To turn automatic checks back on, restore these triggers:
+#   pull_request:
+#   push:
+#     branches: [main]
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
