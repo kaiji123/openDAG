@@ -47,6 +47,14 @@ async function route() {
     if (parts[0] === "record" && parts[1]) {
       show("record");
       await loadRecord(parts[1]);
+      if (parts[2] === "arrow" && parts[4] && state.rec?.id === parts[1]) {   // #/record/<id>/arrow/<source>/<target>
+        const source = decodeURIComponent(parts[3]), target = decodeURIComponent(parts[4]);
+        if (state.rec.dag.edges.some((e) => e.source === source && e.target === target)) {
+          state.cy?.edges().filter((e) => e.data("source") === source && e.data("target") === target).select();
+          select({ type: "edge", source, target });
+          setTimeout(() => $("#node-detail").scrollIntoView({ block: "start" }), 0);
+        }
+      }
     } else if (parts[0] === "add") {
       show("home");
       enter(".hero > *", { stagger: 0.07 });
@@ -59,6 +67,9 @@ async function route() {
     } else if (parts[0] === "case" && parts[1] === "bmi") {
       show("case");
       await loadBmiCase();
+    } else if (parts[0] === "review") {
+      show("review");
+      await loadReviewQueue();
     } else if (parts[0] === "quantum") {
       show("quantum");
       await loadQuantumPage(parts[1] || "");

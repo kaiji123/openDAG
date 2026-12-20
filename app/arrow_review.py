@@ -229,12 +229,13 @@ def assumption_ancestry(records: List[dict], table: dict) -> dict:
     reviews = all_reviews()
     by_id = {r["id"]: r for r in records}
     arrows: Dict[Tuple[str, str], List[dict]] = {}
-    reviewed_edges, total_edges = 0, sum(len(r["dag"]["edges"]) for r in records)
+    checkable = lambda rec: [e for e in rec["dag"]["edges"] if not e.get("ai_suggested")]   # AI suggestions are not the paper's
+    reviewed_edges, total_edges = 0, sum(len(checkable(r)) for r in records)
     for rec in records:
         nodes = {n["id"]: n for n in rec["dag"]["nodes"]}
         name = lambda i: export.canonical_for(nodes[i].get("label") or i, nodes[i].get("role", "other"), table)
         mine = latest(rec, [r for r in reviews if r["record_id"] == rec["id"]])
-        reviewed_edges += sum(1 for e in rec["dag"]["edges"] if (e["source"], e["target"]) in mine)
+        reviewed_edges += sum(1 for e in checkable(rec) if (e["source"], e["target"]) in mine)
         for (s, t), r in mine.items():
             if r["verdict"] not in ("supports", "opposite") or s not in nodes or t not in nodes:
                 continue
@@ -291,3 +292,54 @@ def import_reviews(path: Path = EXPORT, rows: Optional[list] = None) -> int:
             _insert(r)
             n += 1
     return n
+
+
+# ---------- review queue ----------
+
+TIER_LABEL = {1: "Arrows touching a Quantum Node", 2: "Other arrows in papers that use a Quantum Node",
+              3: "Everything else"}
+
+
+def queue(records: List[dict], table: dict) -> dict:
+    """Arrows still to check, most useful first.
+
+    Tier 1: arrows touching a Quantum Node (a variable papers treat differently), where a checked passage can
+    turn a difference into evidence. Tier 2: the rest of the papers that use one. Tier 3: everything else.
+    Within a paper, arrows with candidate passages from the methods scan come first.
+    """
+    from . import disagreement
+    views = {r["id"]: disagreement.paper_view(r, table) for r in records}
+    quantum = set(disagreement.quantum_nodes(list(views.values())))
+    reviews = all_reviews()
+    papers = []
+    for rec in records:
+        nodes = {n["id"]: n for n in rec["dag"]["nodes"]}
+        name = lambda i: export.canonical_for(nodes[i].get("label") or i, nodes[i].get("role", "other"), table)
+        done = latest(rec, [r for r in reviews if r["record_id"] == rec["id"]])
+        scan = candidates(rec)
+        uses = sorted(quantum & set(views[rec["id"]]["vars"]))
+        rows = []
+        for e in rec["dag"]["edges"]:
+            s, t = e["source"], e["target"]
+            if s not in nodes or t not in nodes or e.get("ai_suggested"):
+                continue
+            touches = sorted({name(s), name(t)} & quantum)
+            tier = 1 if touches else 2 if uses else 3
+            n_cand = sum(1 for c in scan if {c["source"], c["target"]} == {s, t})
+            r = done.get((s, t))
+            rows.append({"source": s, "target": t, "source_label": nodes[s].get("label") or s,
+                         "target_label": nodes[t].get("label") or t, "tier": tier, "quantum": touches,
+                         "candidates": n_cand, "origin": e.get("origin") or "unknown",
+                         "review": {"verdict": r["verdict"], "by": r["reviewer"]} if r else None})
+        rows.sort(key=lambda x: (x["review"] is not None, x["tier"], -x["candidates"], x["source_label"].lower()))
+        open_rows = [x for x in rows if not x["review"]]
+        papers.append({"id": rec["id"], "title": rec["paper"].get("title") or rec["id"], "year": rec["paper"].get("year"),
+                       "tier": min((x["tier"] for x in open_rows), default=min((x["tier"] for x in rows), default=3)),
+                       "quantum": uses, "total": len(rows), "reviewed": len(rows) - len(open_rows), "arrows": rows})
+    papers.sort(key=lambda p: (p["reviewed"] == p["total"], p["tier"], -len(p["quantum"]), p["title"].lower()))
+    total = sum(p["total"] for p in papers)
+    reviewed = sum(p["reviewed"] for p in papers)
+    tiers = {k: {"label": v, "open": sum(1 for p in papers for a in p["arrows"] if a["tier"] == k and not a["review"]),
+                 "total": sum(1 for p in papers for a in p["arrows"] if a["tier"] == k)} for k, v in TIER_LABEL.items()}
+    return {"total": total, "reviewed": reviewed, "tiers": tiers, "quantum": sorted(quantum), "papers": papers,
+            "verdict_labels": VERDICT_LABEL}

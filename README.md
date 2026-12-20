@@ -448,6 +448,10 @@ turn "papers treat this variable differently" into something a reader can check 
   (`app/arrow_review.py`); they are applied as an overlay wherever the network, the screens and the model
   read arrows, so a reviewed passage counts as quoted evidence. Saving needs `REVIEW_TOKEN` when set.
   `GET|POST /api/records/{id}/arrows`; exported to `data/arrow_reviews.jsonl`, included in backups.
+- **Review queue.** *Review* in the menu lists every arrow of the approved papers still to check, most
+  useful first: arrows touching a Quantum Node, then the rest of the papers that use one, then everything
+  else, with progress per paper. Each opens its paper with the arrow selected
+  (`#/record/<id>/arrow/<source>/<target>`). `GET /api/review/queue`.
 - **Where assumptions come from.** The Quantum Nodes page traces each reviewed arrow to its passages
   and cited sources, and says whether papers stating the same arrow repeat a common cited source, reuse
   the same data, cite each other or only share methods literature (`GET /api/quantum/ancestry`).

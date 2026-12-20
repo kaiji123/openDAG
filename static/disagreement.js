@@ -605,3 +605,37 @@ async function loadArrowReview(sel) {
     }
   };
 }
+
+
+// ---------- review queue ----------
+async function loadReviewQueue() {
+  $("#rq-summary").innerHTML = `<p class="small muted">Loading…</p>`;
+  $("#rq-papers").innerHTML = "";
+  const q = await api("/api/review/queue");
+  const bar = (done, total) => `<span class="role-track rq-bar" role="img" aria-label="${done} of ${total} checked">
+    <span style="width:${total ? (100 * done) / total : 0}%;background:#2bb38a"></span></span>`;
+  $("#rq-summary").innerHTML = `<div class="tiles">
+      ${tile("Checked", `${q.reviewed} of ${q.total}`, "arrows in approved papers", "")}
+      ${Object.entries(q.tiers).map(([k, t]) => tile(`Priority ${k}`, `${t.open} open`, `${t.label} (${t.total})`, k === "1" && t.open ? "warn" : "")).join("")}
+    </div>
+    ${bar(q.reviewed, q.total)}
+    <p class="small muted">Quantum Nodes now: ${q.quantum.map(esc).join(", ") || "none"}. AI-suggested arrows are left out: they are not the paper's claims.</p>`;
+  const link = (p, a) => `#/record/${encodeURIComponent(p.id)}/arrow/${encodeURIComponent(a.source)}/${encodeURIComponent(a.target)}`;
+  $("#rq-papers").innerHTML = q.papers.map((p) => {
+    const open = p.arrows.filter((a) => !a.review), done = p.arrows.filter((a) => a.review);
+    return `<section class="panel rq-paper">
+      <div class="rq-head"><div>${recLink(p)}
+        ${p.quantum.length ? `<div class="small">Uses ${p.quantum.map((v) => `<span class="alias">${esc(v)}</span>`).join(" ")}</div>` : ""}</div>
+        <div class="small rq-count"><b>${p.reviewed}</b> of ${p.total} checked${bar(p.reviewed, p.total)}</div></div>
+      ${open.length ? `<ol class="rq-list">${open.slice(0, 8).map((a) => `<li><span class="verdict v-${a.tier === 1 ? "candidate" : a.tier === 2 ? "unverified" : "explained"}">Priority ${a.tier}</span>
+          <a href="${link(p, a)}">${esc(a.source_label)} → ${esc(a.target_label)}</a>
+          ${a.candidates ? `<span class="small muted">· ${a.candidates} candidate ${a.candidates === 1 ? "passage" : "passages"}</span>` : ""}
+          ${a.quantum.length ? `<span class="small muted">· touches ${esc(a.quantum.join(", "))}</span>` : ""}</li>`).join("")}</ol>
+        ${open.length > 8 ? `<details class="small"><summary>${open.length - 8} more to check</summary><ol class="rq-list">${open.slice(8).map((a) =>
+          `<li><a href="${link(p, a)}">${esc(a.source_label)} → ${esc(a.target_label)}</a></li>`).join("")}</ol></details>` : ""}`
+        : `<p class="small">Every arrow in this paper has been checked.</p>`}
+      ${done.length ? `<details class="small"><summary>${done.length} checked</summary><ul class="rq-list">${done.map((a) =>
+        `<li><a href="${link(p, a)}">${esc(a.source_label)} → ${esc(a.target_label)}</a> · ${esc(q.verdict_labels[a.review.verdict])} <span class="muted">by ${esc(a.review.by)}</span></li>`).join("")}</ul></details>` : ""}
+    </section>`;
+  }).join("");
+}

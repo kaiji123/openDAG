@@ -17,6 +17,7 @@
     <a href="#/" data-nav="dataset">Dataset</a>
     <a href="#/network" data-nav="network">Network</a>
     <a href="#/quantum" data-nav="quantum">Quantum Nodes</a>
+    <a href="#/review" data-nav="review">Review</a>
     <a href="#/add" data-nav="home">Add a paper</a>
     <a href="#/about" data-nav="about">About</a>
   </nav>
@@ -500,6 +501,19 @@
       </section>
       <div id="r-sources" aria-live="polite"></div>
     </section>
+  </section>
+
+  <!-- REVIEW QUEUE -->
+  <section id="view-review" class="view" hidden>
+    <div class="record-head">
+      <div>
+        <h1>Review queue</h1>
+        <p class="muted intro">Arrows in approved papers that nobody has checked against the paper yet, most useful first.
+          Open one to see candidate passages and record what the paper says. Reviews never edit the published diagrams.</p>
+      </div>
+    </div>
+    <div id="rq-summary"></div>
+    <div id="rq-papers"></div>
   </section>
 
   <!-- QUANTUM NODES -->

@@ -643,3 +643,10 @@ select { max-width: 100%; }
 .review-msg { color: #8a2a17; min-height: 1em; margin: 0; }
 .anc-support { border-left: 3px solid #b9cde3; padding-left: .6rem; margin: .35rem 0; }
 .anc-link { color: #7a5200; }
+.rq-bar { margin: .4rem 0; }
+.rq-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.rq-count { min-width: 12rem; }
+.rq-list { margin: .5rem 0; padding-left: 1.3rem; font-size: .9rem; }
+.rq-list li { margin: .25rem 0; }
+.rq-list .verdict { margin-right: .35rem; }
+#rq-summary .tiles { margin-bottom: .6rem; }

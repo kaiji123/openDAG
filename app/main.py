@@ -448,6 +448,12 @@ def review_arrow(rec_id: str, body: arrow_review.Review, request: Request):
         raise HTTPException(400, str(e))
 
 
+@app.get("/api/review/queue")
+def review_queue():
+    """Arrows of approved papers still to check against their papers, most useful first."""
+    return arrow_review.queue(db.list_records("approved"), export._mapping())
+
+
 @app.get("/api/quantum/ancestry")
 def assumption_ancestry():
     """Each reviewed assumption traced to its passages, cited sources, data and shared references."""

@@ -7,7 +7,7 @@ Keep the MVP on SQLite and preserve the published records while reviewers check 
 
 These block the milestone. The tooling for each is in place.
 
-- [ ] **Check the 430 arrows of the 14 original records against their papers.** Start with the two coffee papers and the studies that use Physical activity. Select an arrow on a paper and use **Check against the paper**: save a passage for each supported direction and mark reconstructions explicitly. The methods-scan candidates are mostly adjustment sentences, which do not support a direction, so each needs a reviewer's judgement. Progress shows under **Where assumptions come from** on the Quantum Nodes page.
+- [ ] **Check the 339 arrows of the 14 original records against their papers** (AI suggestions excluded). Start with the two coffee papers and the studies that use Physical activity. Work through the **Review** queue, which opens each arrow's **Check against the paper** box: save a passage for each supported direction and mark reconstructions explicitly. The methods-scan candidates are mostly adjustment sentences, which do not support a direction, so each needs a reviewer's judgement. Progress shows under **Where assumptions come from** on the Quantum Nodes page.
 - [ ] **Review the [BMI example](data/cases/bmi.json) against full text** with an independent reviewer: timing, population, contrast and selection, before promoting any new diagram to the approved network.
 - [ ] **Decide on the legacy role audit.** Version 1.0 records give 159 confounder roles on the strength of adjustment alone. Preview with **Study filters → Recheck legacy confounders** or `python -m scripts.audit_roles`; `--apply` keeps the original diagram and logs each correction. After the corrections, no multi-role variables remain apart from AI suggestions.
 - [ ] **Test backup and restore around a real Render redeploy** ([SQLite backup guide](docs/STORAGE.md)). Keep the original file until recovery is verified.
@@ -16,7 +16,6 @@ These block the milestone. The tooling for each is in place.
 
 ## Next to build
 
-- [ ] **Review queue.** A page listing the arrows still to check, in the order above: Quantum Node arrows first, then the coffee and Physical activity papers, then the rest. Show progress per paper.
 - [ ] **Paths between variables.** In Network, pick two variables and show the shortest directed and undirected paths, and each arrow's sources.
 - [ ] **Two-hop neighbourhood.** Extend *Include neighbors* to neighbours of neighbours.
 - [ ] **Geographic filter.** Filter the network by the country of each study's population.
@@ -28,6 +27,8 @@ These block the milestone. The tooling for each is in place.
 ## Done
 
 ### Scientific review
+
+- [x] Review queue (**Review** in the menu, `GET /api/review/queue`): the 339 arrows still to check, Quantum Node arrows first, then the rest of the papers that use one (the coffee and Physical activity papers), then everything else, with progress per paper. Each arrow opens its paper with the arrow selected (`#/record/<id>/arrow/<source>/<target>`).
 
 - [x] Validate the disagreement screens on hand-labelled study pairs: 21 pairs (18 constructed, 3 real) covering different questions, shared cohorts, reversed arrows and ambiguous merges. The first run found missed rewordings in the Network filter and false flags for duplicates and drafts in the Quantum Nodes screen; both are fixed and both now match every label (`python -m scripts.validate_screen`, `tests/test_validation.py`).
 - [x] Trace each assumption to its passage and cited sources, and tell repeated assumptions (a common cited source) from reused data (same cohort), direct citations and shared methods literature (**Where assumptions come from**, `GET /api/quantum/ancestry`).

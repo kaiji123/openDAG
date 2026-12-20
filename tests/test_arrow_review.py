@@ -147,3 +147,31 @@ def test_reviews_survive_backup_and_export(tmp_path):
     assert arrow_review.import_reviews(path) == 0   # only into an empty table
     db.reset_for_tests(str(tmp_path / "restored.db"))
     assert backup.restore(data)["arrow_reviews"] == 1
+
+
+def test_queue_puts_quantum_node_arrows_first_and_tracks_progress():
+    a = paper("a", "PMC1", [("sleep", "outcome")])
+    b = paper("b", "PMC2", [("sleep", "outcome")])
+    b["dag"]["nodes"][2]["role"] = "confounder"   # Sleep: confounder in b, mediator in a → a Quantum Node
+    b["dag"]["nodes"][2]["snippet"] = "Sleep was a confounder."
+    a["dag"]["nodes"][2]["role"] = "mediator"
+    a["dag"]["nodes"][2]["snippet"] = "Sleep is a mediator."
+    c = paper("c", "PMC3", [])
+    c["study"]["exposure"]["name"] = "Diet"
+    c["dag"]["nodes"][0]["label"] = "Diet"
+    c["dag"]["nodes"] = c["dag"]["nodes"][:2]   # no Sleep: nothing to do with the Quantum Node
+    c["dag"]["edges"].append({"source": "exposure", "target": "outcome", "ai_suggested": True})
+    for r in (a, b, c):
+        db.save_record(r)
+    q = arrow_review.queue(db.list_records("approved"), {})
+    assert q["quantum"] == ["Sleep"]
+    assert q["total"] == 5   # 2 + 2 + 1; the AI-suggested arrow is not the paper's claim
+    tiers = {(p["id"], a["source"], a["target"]): a["tier"] for p in q["papers"] for a in p["arrows"]}
+    assert tiers[("a", "sleep", "outcome")] == 1 and tiers[("a", "exposure", "outcome")] == 2
+    assert tiers[("c", "exposure", "outcome")] == 3
+    assert q["papers"][0]["arrows"][0]["candidates"] == 1   # a's Sleep → Mood has a scan passage
+    arrow_review.submit(db.get_record("a"), review())
+    q = arrow_review.queue(db.list_records("approved"), {})
+    assert q["reviewed"] == 1 and q["tiers"][1]["open"] == 1
+    a_row = next(p for p in q["papers"] if p["id"] == "a")
+    assert a_row["arrows"][-1]["review"]["verdict"] == "supports"   # checked arrows sink to the bottom

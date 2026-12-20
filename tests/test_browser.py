@@ -286,6 +286,23 @@ def test_check_an_arrow_against_the_paper(server, browser, monkeypatch):
     assert not errors, errors
 
 
+def test_review_queue_opens_an_arrow(server, browser):
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    expect = sync_api.expect
+    page.goto(f"{server}/#/review")
+    expect(page.locator("#rq-summary")).to_contain_text("Priority 1")
+    first = page.locator(".rq-list a").first
+    label = first.inner_text()
+    first.click()
+    expect(page).to_have_url(re.compile(r"#/record/[^/]+/arrow/[^/]+/[^/]+$"))
+    expect(page.locator("#node-detail h3")).to_have_text(label.upper().replace("→", "→"), ignore_case=True)
+    expect(page.locator("#arrow-review form")).to_be_visible()
+    assert page.evaluate("state.cy.edges(':selected').length") == 1
+    assert not errors, errors
+
+
 def test_reviewer_splits_a_wrong_merge(server, browser):
     from app import config, db
     config.ADMIN_TOKEN, saved = "test-token", config.ADMIN_TOKEN
