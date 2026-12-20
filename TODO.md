@@ -12,14 +12,18 @@ These block the milestone. The tooling for each is in place.
 - [ ] **Decide on the legacy role audit.** Version 1.0 records give 159 confounder roles on the strength of adjustment alone. Preview with **Study filters → Recheck legacy confounders** or `python -m scripts.audit_roles`; `--apply` keeps the original diagram and logs each correction. After the corrections, no multi-role variables remain apart from AI suggestions.
 - [ ] **Test backup and restore around a real Render redeploy** ([SQLite backup guide](docs/STORAGE.md)). Keep the original file until recovery is verified.
 - [ ] **Label real study pairs for the disagreement screens** once reviewed arrows produce some. Add them to `data/validation/screen_pairs.json` (`real_pairs`) and run `python -m scripts.validate_screen`.
+- [ ] **Cut the first dataset release** when the reviewed arrows are worth freezing: `python -m scripts.export_dataset`, then `python -m scripts.release 1.0.0 --notes "…"`, commit, tag `data-v1.0.0` and publish a GitHub release; with Zenodo's GitHub integration switched on, that mints the DOI.
 - [ ] **Turn automatic GitHub checks back on** when they stop being in the way: revert commit `0440ebb` (they run manually from the Actions tab until then).
 
 ## Next to build
 
 - [ ] **Data-generating mechanisms.** Let reviewers tag a variable as biology, a clinical decision, a recorded diagnosis, healthcare access or selection into the data, and show the tags in the diagram and the network.
-- [ ] **Versioned dataset releases.** A release script that freezes `data/`, writes checksums and a changelog of added, changed and removed records, ready for a DOI.
 
 ## Done
+
+### Dataset releases
+
+- [x] `python -m scripts.release <version>` pins every data file and record by SHA-256 (`data/releases/<version>/manifest.json`), adds the records added, changed and removed to `data/CHANGELOG.md`, and writes `CITATION.cff` and `.zenodo.json` for a DOI. `--check` reports drift from the latest release.
 
 ### Network
 

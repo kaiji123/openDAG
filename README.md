@@ -185,6 +185,19 @@ The browser tests drive the record and Network pages against a frozen six-paper 
 `pip install playwright==1.60.0 && playwright install chromium`. The page loads its graph libraries
 from public CDNs, so these tests need internet access.
 
+### Dataset releases
+
+```bash
+python -m scripts.export_dataset                         # data/ ← current approved records
+python -m scripts.release 1.0.0 --notes "What changed"   # manifest, changelog, CITATION.cff, .zenodo.json
+python -m scripts.release --check                        # does data/ still match the latest release?
+```
+
+Each release pins every data file and every record by SHA-256 in `data/releases/<version>/manifest.json`
+and lists the records added, changed and removed since the previous one in `data/CHANGELOG.md`. Tag the
+commit (`data-v1.0.0`) and publish a GitHub release; with Zenodo's GitHub integration switched on, that
+mints a DOI. The script never tags or pushes by itself.
+
 ### Seeding the dataset
 
 ```bash
