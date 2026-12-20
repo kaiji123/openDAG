@@ -1624,6 +1624,7 @@ function filterNetwork() {
     ? "No matching variables. Try a different search or reset the filters."
     : "No papers match these filters. Reset or include drafts.";
   // The renderer mutates endpoints. Keep the full dataset intact for sources and resets.
+  net.matchIds = ids;
   const previous = net.graph.graphData().nodes;
   const keepLayout = highlight && wasHighlight && nodes.length === previous.length && nodes.every((n,i) => n.id === previous[i].id);
   if (keepLayout) {
@@ -1844,7 +1845,9 @@ function fitCore(ms) {
 
 function dimLink(link) {
   if (net.selected) return link.source.id !== net.selected.id && link.target.id !== net.selected.id;
-  return net.visible?.highlight && link.source.contextOnly && link.target.contextOnly;
+  // Endpoints are ids until the renderer's next tick replaces them with node objects.
+  const context = (end) => !net.matchIds?.has(typeof end === "object" ? end.id : end);
+  return Boolean(net.visible?.highlight) && context(link.source) && context(link.target);
 }
 
 function refreshNetStyles() {
