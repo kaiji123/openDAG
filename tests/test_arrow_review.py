@@ -175,3 +175,40 @@ def test_queue_puts_quantum_node_arrows_first_and_tracks_progress():
     assert q["reviewed"] == 1 and q["tiers"][1]["open"] == 1
     a_row = next(p for p in q["papers"] if p["id"] == "a")
     assert a_row["arrows"][-1]["review"]["verdict"] == "supports"   # checked arrows sink to the bottom
+
+
+def test_cohen_kappa():
+    assert arrow_review.cohen_kappa([]) is None
+    assert arrow_review.cohen_kappa([("supports", "supports"), ("not_found", "not_found")]) == 1.0
+    assert arrow_review.cohen_kappa([("supports", "supports")] * 3) is None   # chance agreement is 1: undefined
+    k = arrow_review.cohen_kappa([("supports", "supports"), ("supports", "not_found"),
+                                  ("not_found", "not_found"), ("reconstruction", "not_found")])
+    assert -1 < k < 1
+
+
+def test_agreement_pairs_the_first_two_named_reviewers_of_each_arrow():
+    a = paper("a", "PMC1", [("sleep", "outcome")])
+    db.save_record(a)
+    rec = db.get_record("a")
+    arrow_review.submit(rec, review(reviewer="Ann"))
+    arrow_review.submit(rec, review(reviewer="Anonymous"))   # anonymous reviews are not counted
+    arrow_review.submit(rec, arrow_review.Review(source="sleep", target="outcome", verdict="not_found", reviewer="ben"))
+    arrow_review.submit(rec, arrow_review.Review(source="exposure", target="outcome", verdict="reconstruction", reviewer="Ann"))
+    arrow_review.submit(rec, arrow_review.Review(source="exposure", target="outcome", verdict="reconstruction", reviewer="Ben"))
+    out = arrow_review.agreement(db.list_records("approved"))
+    assert out["arrows"] == 2 and out["agree"] == 1
+    (d,) = out["disagreements"]
+    assert (d["a"]["verdict"], d["b"]["verdict"]) == ("supports", "not_found")
+
+
+def test_arrow_box_shows_comments_from_alternative_dags():
+    from fastapi.testclient import TestClient
+    from app import main
+    db.save_record(paper("a", "PMC1", [("sleep", "outcome")]))
+    rev = db.get_record("a")["revision"]
+    client = TestClient(main.app)
+    note = {"revision": rev, "action": "comment", "node": "sleep", "target": "outcome", "reason": "Check timing.", "author": "Cy"}
+    assert client.post("/api/records/a/perspectives", json=note).status_code == 200
+    got = client.get("/api/records/a/arrows", params={"source": "sleep", "target": "outcome"}).json()
+    assert [(c["text"], c["author"]) for c in got["comments"]] == [("Check timing.", "Cy")]
+    assert client.get("/api/review/agreement").json()["arrows"] == 0

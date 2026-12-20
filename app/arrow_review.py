@@ -343,3 +343,61 @@ def queue(records: List[dict], table: dict) -> dict:
                  "total": sum(1 for p in papers for a in p["arrows"] if a["tier"] == k)} for k, v in TIER_LABEL.items()}
     return {"total": total, "reviewed": reviewed, "tiers": tiers, "quantum": sorted(quantum), "papers": papers,
             "verdict_labels": VERDICT_LABEL}
+
+
+# ---------- comments and agreement between reviewers ----------
+
+def arrow_comments(record_id: str, source: str, target: str) -> List[dict]:
+    """Comments left on this arrow in Alternative DAGs (app/quantum.py), oldest first."""
+    from . import quantum
+    out = []
+    for e in quantum.entries(record_id):
+        ch = e.get("change") or {}
+        if ch.get("action") == "comment" and {ch.get("node"), ch.get("target")} == {source, target}:
+            out.append({"id": e["id"], "text": ch.get("reason", ""), "author": ch.get("author") or "Anonymous",
+                        "reference": ch.get("reference", ""), "revision": e.get("revision"),
+                        "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(e.get("created") or 0))})
+    return out
+
+
+def cohen_kappa(pairs: List[Tuple[str, str]]) -> Optional[float]:
+    """Agreement beyond chance between two raters over the four verdicts. None when undefined."""
+    n = len(pairs)
+    if not n:
+        return None
+    observed = sum(a == b for a, b in pairs) / n
+    expected = sum((sum(a == v for a, _ in pairs) / n) * (sum(b == v for _, b in pairs) / n) for v in VERDICTS)
+    return None if expected == 1 else round((observed - expected) / (1 - expected), 3)
+
+
+def agreement(records: List[dict]) -> dict:
+    """Arrows checked by two different named reviewers: how often they agree, and Cohen's kappa.
+
+    Each reviewer's newest verdict per arrow counts; the first two reviewers of an arrow form the pair.
+    Anonymous reviews are left out, since two of them cannot be told apart.
+    """
+    current = {r["id"]: r.get("revision", 1) for r in records}
+    titles = {r["id"]: r["paper"].get("title") or r["id"] for r in records}
+    by_arrow: Dict[Tuple[str, str, str], Dict[str, dict]] = {}
+    for r in all_reviews():
+        who = (r.get("reviewer") or "").strip()
+        if r["record_id"] not in current or r.get("revision", 1) != current[r["record_id"]] or who.lower() in ("", "anonymous"):
+            continue
+        by_arrow.setdefault((r["record_id"], r["source"], r["target"]), {})[who.casefold()] = r
+    pairs, papers, differ = [], {}, []
+    for (rid, s, t), people in by_arrow.items():
+        if len(people) < 2:
+            continue
+        first, second = sorted(people.values(), key=lambda r: r["created"])[:2]
+        pair = (first["verdict"], second["verdict"])
+        pairs.append(pair)
+        papers.setdefault(rid, []).append(pair)
+        if pair[0] != pair[1]:
+            differ.append({"record": {"id": rid, "title": titles[rid]}, "source": s, "target": t,
+                           "a": {"reviewer": first["reviewer"], "verdict": first["verdict"]},
+                           "b": {"reviewer": second["reviewer"], "verdict": second["verdict"]}})
+    return {"arrows": len(pairs), "agree": sum(a == b for a, b in pairs),
+            "kappa": cohen_kappa(pairs),
+            "papers": [{"id": k, "title": titles[k], "arrows": len(v), "agree": sum(a == b for a, b in v),
+                        "kappa": cohen_kappa(v)} for k, v in sorted(papers.items(), key=lambda kv: titles[kv[0]])],
+            "disagreements": differ, "verdict_labels": VERDICT_LABEL}

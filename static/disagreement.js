@@ -545,6 +545,7 @@ function renderModelCard(card, cal) {
 
 // ---------- record page: check one arrow against the paper ----------
 let arrowReviewRequest = 0;
+const revealed = new Set();   // arrows whose earlier verdicts this reader has unblinded by saving their own
 async function loadArrowReview(sel) {
   const box = $("#arrow-review"), rec = state.rec, request = ++arrowReviewRequest;
   if (!box) return;
@@ -559,10 +560,18 @@ async function loadArrowReview(sel) {
   const reviewItem = (r) => `<li><b>${esc(d.verdict_labels[r.verdict])}</b>${r.revision !== d.revision ? ' <span class="muted">(earlier diagram)</span>' : ""}
     ${r.quote ? `<q>${esc(r.quote)}</q>` : ""}<div class="muted">${esc(r.reviewer)} · ${esc((r.created || "").slice(0, 10))}${r.section ? ` · ${esc(r.section)}` : ""}${r.checked ? ` · found in the ${esc(r.checked)}` : ""}</div>
     ${r.cited_pmids?.length ? `<div>Cites: ${r.cited_pmids.map(pmidLink).join(", ")}</div>` : ""}${r.note ? `<div>${esc(r.note)}</div>` : ""}</li>`;
+  const key = `${rec.id}|${sel.source}|${sel.target}`;
+  const blind = localStorage.getItem("opendag-blind") === "1" && d.reviews.length && !revealed.has(key);
   box.innerHTML = `<h4>Check against the paper</h4>
-    <p class="small">${current ? `Reviewed: <b>${esc(d.verdict_labels[current.verdict])}</b>.` : "Not yet reviewed."}
+    <p class="small">${blind ? `${d.reviews.length} earlier ${d.reviews.length === 1 ? "review is" : "reviews are"} hidden until you save yours.`
+      : current ? `Reviewed: <b>${esc(d.verdict_labels[current.verdict])}</b>.` : "Not yet reviewed."}
       Reviews are kept beside the published diagram and never edit it.</p>
-    ${d.reviews.length ? `<ul class="small review-list">${d.reviews.slice().reverse().map(reviewItem).join("")}</ul>` : ""}
+    <label class="check small"><input type="checkbox" id="blind-review" ${localStorage.getItem("opendag-blind") === "1" ? "checked" : ""}>
+      Blind review: hide earlier verdicts until I save mine</label>
+    ${d.reviews.length && !blind ? `<ul class="small review-list">${d.reviews.slice().reverse().map(reviewItem).join("")}</ul>` : ""}
+    ${d.comments?.length ? `<div class="small"><b>Comments on this arrow</b><ul class="review-list">${d.comments.map((c) =>
+      `<li>${esc(c.text)}<div class="muted">${esc(c.author)} · ${esc(c.created.slice(0, 10))}${c.reference ? ` · ${esc(c.reference)}` : ""}</div></li>`).join("")}</ul></div>` : ""}
+    <p class="small"><a href="#/models/${encodeURIComponent(rec.id)}/${encodeURIComponent(sel.source)}">Comment on this arrow or propose a change →</a></p>
     ${d.candidates.length ? `<div class="small"><b>Passages that mention both variables</b> (methods scan; check the direction):
       <ul class="review-list">${d.candidates.map((c, i) => `<li><q>${esc(c.quote)}</q> <span class="muted">${esc(c.section)}</span>
         <button type="button" class="linklike" data-use="${i}">Use this passage</button></li>`).join("")}</ul></div>` : ""}
@@ -576,6 +585,7 @@ async function loadArrowReview(sel) {
       <button type="submit" class="mini">Save review</button>
       <p class="review-msg" role="status"></p>
     </form>`;
+  $("#blind-review").onchange = (e) => { localStorage.setItem("opendag-blind", e.target.checked ? "1" : "0"); loadArrowReview(sel); };
   const form = box.querySelector("form"), msg = form.querySelector(".review-msg");
   const quoteBox = form.elements.quote, verdict = form.elements.verdict;
   const sync = () => { const needs = ["supports", "opposite"].includes(verdict.value); quoteBox.disabled = !needs; if (!needs) quoteBox.value = ""; };
@@ -598,6 +608,7 @@ async function loadArrowReview(sel) {
         source: sel.source, target: sel.target, verdict: verdict.value, quote: quoteBox.value,
         reviewer: form.reviewer.value, note: form.note.value, revision: d.revision }) });
       localStorage.setItem("opendag-reviewer", form.reviewer.value);
+      revealed.add(key);
       loadArrowReview(sel);
       loadRecordQuantum(rec);
     } catch (err) {
@@ -612,7 +623,7 @@ async function loadArrowReview(sel) {
 async function loadReviewQueue() {
   $("#rq-summary").innerHTML = `<p class="small muted">Loading…</p>`;
   $("#rq-papers").innerHTML = "";
-  const q = await api("/api/review/queue");
+  const [q, agree] = await Promise.all([api("/api/review/queue"), api("/api/review/agreement")]);
   const bar = (done, total) => `<span class="role-track rq-bar" role="img" aria-label="${done} of ${total} checked">
     <span style="width:${total ? (100 * done) / total : 0}%;background:#2bb38a"></span></span>`;
   $("#rq-summary").innerHTML = `<div class="tiles">
@@ -620,7 +631,8 @@ async function loadReviewQueue() {
       ${Object.entries(q.tiers).map(([k, t]) => tile(`Priority ${k}`, `${t.open} open`, `${t.label} (${t.total})`, k === "1" && t.open ? "warn" : "")).join("")}
     </div>
     ${bar(q.reviewed, q.total)}
-    <p class="small muted">Quantum Nodes now: ${q.quantum.map(esc).join(", ") || "none"}. AI-suggested arrows are left out: they are not the paper's claims.</p>`;
+    <p class="small muted">Quantum Nodes now: ${q.quantum.map(esc).join(", ") || "none"}. AI-suggested arrows are left out: they are not the paper's claims.</p>
+    ${agreementHtml(agree)}`;
   const link = (p, a) => `#/record/${encodeURIComponent(p.id)}/arrow/${encodeURIComponent(a.source)}/${encodeURIComponent(a.target)}`;
   $("#rq-papers").innerHTML = q.papers.map((p) => {
     const open = p.arrows.filter((a) => !a.review), done = p.arrows.filter((a) => a.review);
@@ -713,4 +725,20 @@ async function showNetMechanism(node) {
     const d = await api(`/api/mechanisms/variable?name=${encodeURIComponent(node.id)}`);
     if (net.selected === node && $("#net-mech")) $("#net-mech").innerHTML = mechanismLine(d.tag);
   } catch { /* optional detail */ }
+}
+
+
+function agreementHtml(a) {
+  const name = (k) => esc(a.verdict_labels[k] || k);
+  const kappa = (k) => (k == null ? "—" : k.toFixed(2));
+  return `<section class="panel rq-agree"><h3>Second reviews</h3>
+    ${a.arrows ? `<p class="small"><b>${a.arrows}</b> ${a.arrows === 1 ? "arrow has" : "arrows have"} been checked by two named reviewers:
+      they agree on ${a.agree} (${Math.round((100 * a.agree) / a.arrows)}%), Cohen's kappa ${kappa(a.kappa)}
+      <span class="muted">(1 = perfect, 0 = no better than chance)</span>.</p>
+      ${a.papers.length > 1 ? `<ul class="small">${a.papers.map((p) => `<li>${recLink(p)}: ${p.agree} of ${p.arrows} agree, kappa ${kappa(p.kappa)}</li>`).join("")}</ul>` : ""}
+      ${a.disagreements.length ? `<details class="small"><summary>${a.disagreements.length} ${a.disagreements.length === 1 ? "arrow" : "arrows"} where they differ</summary>
+        <ul class="rq-list rq-differ">${a.disagreements.map((d) => `<li><a href="#/record/${encodeURIComponent(d.record.id)}/arrow/${encodeURIComponent(d.source)}/${encodeURIComponent(d.target)}">${esc(d.record.title)}: ${esc(d.source)} → ${esc(d.target)}</a>
+          <div class="muted">${esc(d.a.reviewer)}: ${name(d.a.verdict)} · ${esc(d.b.reviewer)}: ${name(d.b.verdict)}</div></li>`).join("")}</ul></details>` : ""}`
+      : `<p class="small muted">No arrow has two named reviewers yet. For an independent second review, tick <b>Blind review</b> in the arrow's box so earlier verdicts stay hidden until you save yours.</p>`}
+  </section>`;
 }

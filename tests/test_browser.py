@@ -283,6 +283,16 @@ def test_check_an_arrow_against_the_paper(server, browser, monkeypatch):
     box.locator("button[type=submit]").click()
     expect(box).to_contain_text("Reviewed: Reconstruction: not stated in the paper")
     assert db.get_record(RECORD)["dag"] == record["dag"]   # the published diagram is untouched
+    # Blind review: a second reviewer does not see the first verdict until saving their own.
+    page.evaluate("localStorage.setItem('opendag-blind', '1'); revealed.clear()")
+    page.evaluate(f"select({{type: 'edge', source: '{edge['source']}', target: '{edge['target']}'}})")
+    expect(box).to_contain_text("1 earlier review is hidden")
+    expect(box.locator(".review-list")).to_have_count(0)
+    box.locator("select[name=verdict]").select_option("not_found")
+    box.locator("input[name=reviewer]").fill("Second Reviewer")
+    box.locator("button[type=submit]").click()
+    expect(box.locator(".review-list li")).to_have_count(2)
+    page.evaluate("localStorage.removeItem('opendag-blind')")
     assert not errors, errors
 
 
@@ -293,7 +303,7 @@ def test_review_queue_opens_an_arrow(server, browser):
     expect = sync_api.expect
     page.goto(f"{server}/#/review")
     expect(page.locator("#rq-summary")).to_contain_text("Priority 1")
-    first = page.locator(".rq-list a").first
+    first = page.locator(".rq-paper .rq-list a").first
     label = first.inner_text()
     first.click()
     expect(page).to_have_url(re.compile(r"#/record/[^/]+/arrow/[^/]+/[^/]+$"))

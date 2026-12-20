@@ -479,6 +479,10 @@ turn "papers treat this variable differently" into something a reader can check 
   useful first: arrows touching a Quantum Node, then the rest of the papers that use one, then everything
   else, with progress per paper. Each opens its paper with the arrow selected
   (`#/record/<id>/arrow/<source>/<target>`). `GET /api/review/queue`.
+- **Second reviews.** Ticking *Blind review* in an arrow's box hides earlier verdicts until you save
+  yours. The Review page reports how often two named reviewers of the same arrow agree, with Cohen's
+  kappa overall and per paper, and lists the arrows where they differ (`GET /api/review/agreement`).
+  Comments left on an arrow in Alternative DAGs appear in its review box.
 - **Where assumptions come from.** The Quantum Nodes page traces each reviewed arrow to its passages
   and cited sources, and says whether papers stating the same arrow repeat a common cited source, reuse
   the same data, cite each other or only share methods literature (`GET /api/quantum/ancestry`).

@@ -433,7 +433,9 @@ def arrow_reviews(rec_id: str, source: str = "", target: str = ""):
     if source:
         rows = [r for r in rows if {r["source"], r["target"]} == {source, target}]
     current = arrow_review.latest(rec, rows)
+    comments = arrow_review.arrow_comments(rec_id, source, target) if source else []
     return {"revision": rec.get("revision", 1), "candidates": arrow_review.candidates(rec, source, target),
+            "comments": comments,
             "reviews": rows, "current": [current[k] for k in current], "verdict_labels": arrow_review.VERDICT_LABEL}
 
 
@@ -450,6 +452,12 @@ def review_arrow(rec_id: str, body: arrow_review.Review, request: Request):
         raise HTTPException(503, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@app.get("/api/review/agreement")
+def review_agreement():
+    """How often two named reviewers who checked the same arrow agree, with Cohen's kappa."""
+    return arrow_review.agreement(db.list_records("approved"))
 
 
 @app.get("/api/review/queue")
