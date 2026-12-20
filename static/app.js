@@ -54,6 +54,9 @@ async function route() {
       const focus = parts[1] ? decodeURIComponent(parts[1]) : "";
       if (focus) $("#n-drafts").checked = parts[2] === "drafts";
       await loadNetwork(focus);
+    } else if (parts[0] === "quantum") {
+      show("quantum");
+      await loadQuantumPage(parts[1] || "");
     } else if (parts[0] === "about") {
       show("about");
       enter("#view-about > *", { stagger: 0.05 });
@@ -564,6 +567,7 @@ function renderRecord({ entrance = false } = {}) {
   drawGraph();
   select(null);
   loadRecordNetwork(r);
+  loadRecordQuantum(r);   // quantum.js: competing DAGs and knowledge update
   if (entrance) {
     enter(".record-head > *", { stagger: 0.08 });
     enter("#keyfacts .tile", { delay: 0.05, stagger: 0.06 });
@@ -638,6 +642,7 @@ function showComparison(n) {
   showPair(n, items);
   showPaperDags(n);
   showScenario(n, items, links);
+  loadQuantumVariable(n, items);   // quantum.js: screen, model, alternatives
 }
 
 // ---- Scenario: a reader's what-if weighting of two interpretations. Never saved, never a probability. ----
@@ -1661,4 +1666,6 @@ api("/api/config").then((c) => {
   document.querySelectorAll(".mf").forEach((e) => (e.textContent = short(c.model_fast)));
   document.querySelectorAll(".mr").forEach((e) => (e.textContent = short(c.model_reason)));
 }).catch(() => {});
-route();
+// quantum.js loads after this file; route once both have run.
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", route);
+else route();

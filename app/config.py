@@ -35,6 +35,8 @@ RATE_LIMIT_PER_HOUR = _int("RATE_LIMIT_PER_HOUR", 5)
 DAILY_CAP = _int("DAILY_CAP", 50)
 ASK_PER_HOUR = _int("ASK_PER_HOUR", 20)        # dataset questions per IP per hour
 ASK_DAILY_CAP = _int("ASK_DAILY_CAP", 400)     # dataset questions across all users per day
+ALT_PER_HOUR = _int("ALT_PER_HOUR", 10)        # proposed alternative DAGs per IP per hour
+ALT_DAILY_CAP = _int("ALT_DAILY_CAP", 100)     # proposed alternative DAGs across all users per day
 ADMIN_TOKEN = _str("ADMIN_TOKEN")
 
 DB_PATH = _str("DB_PATH", "opendag.db")

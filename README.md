@@ -367,6 +367,69 @@ A variable merged by mistake can be split in its Network panel (*Split a wrongly
 the admin token). Papers keep their original names; counts, roles and Quantum Node status are
 recalculated, and the split is exported with `data/variable_mappings.json` by `scripts/export_dataset.py`.
 
+### Quantum Nodes 3.0: why papers disagree, and what follows
+
+The **Quantum Nodes** page (`#/quantum`) and new sections in Compare connections and on every record
+turn "papers treat this variable differently" into something a reader can check (`app/quantum.py`,
+`app/alternatives.py`, `static/quantum.js`).
+
+- **Context-aware disagreement screen.** Every pair of papers that gives a variable different roles, or
+  draws opposite arrows, is classified:
+  - *Explained by the question*: the variable is one paper's exposure or outcome.
+  - *Weak evidence*: one side rests on an adjustment list, an AI suggestion, an unrecorded arrow origin
+    or no supporting passage.
+  - *Different context*: different research questions (covariate roles are relative to the question),
+    countries or follow-up times.
+  - *Candidate disagreement*: none of the above.
+
+  Each pair shows the context it was judged on. In the current dataset all six differing pairs are
+  explained by the question, so no pair passes.
+- **Disagreement metrics.** Role diversity (Gini–Simpson), role entropy, the share of paper pairs
+  sharing no role, covariate-only role diversity and a direction-conflict index per variable. Between
+  two diagrams: structural Hamming distance, arrow and adjustment-set overlap (Jaccard), reversed
+  arrows and role differences, measured on the variables both share.
+- **Conflicting effect directions.** For papers on the same exposure, the reported 95% CI is read as
+  above, below or across the null. Same question with opposite directions is a *conflict*; an effect
+  against no clear effect is *inconsistent*. Opposite directions on different outcomes are listed as
+  not a contradiction.
+- **Competing DAGs.** A record's *Competing DAGs* panel lists every diagram for its research question:
+  other papers with the same exposure and outcome, plus researchers' alternatives. Papers sharing only
+  the exposure or the outcome are compared on shared structure. Every adjustment set is checked
+  against every diagram with the backdoor criterion: blocked paths, descendants of the exposure, and
+  one open path when a set fails. The panel names a set valid in all diagrams, or says there is none.
+- **Researcher-proposed alternative states.** Anyone can fork an approved paper's DAG: change a
+  covariate's role or adjustment, and add, remove or reverse arrows, with a rationale, optional
+  evidence (DOI, PMCID, PMID or URL), name, affiliation, perspective and optional ORCID iD. The
+  exposure and outcome are fixed, and cycles are refused. Proposals never edit the record or the
+  counts. They are published as *proposed · unreviewed*; a reviewer with the admin token can accept or
+  reject one (`POST /api/alternatives/{id}/status`). Proposed and accepted alternatives are exported to
+  `data/alternatives.jsonl`, and backups keep rejected ones. Rate limits: `ALT_PER_HOUR` (10) per IP,
+  `ALT_DAILY_CAP` (100).
+- **Evidence-weighted probabilities, defined before they are shown.** The model card on the Quantum
+  Nodes page states:
+  - *Event*: the role the next comparable paper records for a covariate, or whether it draws A → B,
+    B → A or no arrow. This is what papers *record*, never the probability that A causes B.
+  - *Population*: approved records after name merging.
+  - *Assumptions*: papers are exchangeable; the evidence weights are published.
+  - *Validation*: leave one paper out.
+
+  It is a Dirichlet–multinomial with 90% credible intervals. Being the study's exposure or outcome is
+  reported, not modelled. The scenario slider can take its weights from this estimate.
+- **Uncertainty calibration.** The prior concentration is chosen by leave-one-paper-out log score. The
+  page reports log score and Brier score against a uniform guess, expected calibration error and a
+  reliability chart. It says plainly when the model does not beat the uniform guess, or when fewer than
+  30 held-out predictions make the calibration untrustworthy.
+- **Knowledge updates.** The dataset is replayed in approval order. Each paper or proposal lists what
+  it changed: new Quantum Nodes, roles or opposite arrows; probability shifts of 0.15 or more; newly
+  passing pairs; effect conflicts. *Challenges an assumption* marks a paper that records what earlier
+  papers mostly did not. A record's *Knowledge update* panel shows what it changes, or for a draft,
+  what it would change if approved.
+
+API: `GET /api/quantum`, `/api/quantum/variable?name=`, `/api/quantum/timeline`, `/api/quantum/model`,
+`/api/records/{id}/competing`, `/api/records/{id}/impact`, `GET|POST /api/alternatives`,
+`POST /api/alternatives/preview`. Add `include_drafts=true` to the `/api/quantum` endpoints to include
+drafts.
+
 ### Worked example: Physical activity
 
 Physical activity appears in six papers. Five treat it as a confounder (one of them only as an AI
@@ -410,7 +473,12 @@ Two things to check before reading more into it:
   backup (`scripts/backup.py`, see Deployment).
 - AI-suggested confounders and bias risks can be wrong or generic; that's why approval requires a person to
   accept or reject each one.
-- The backdoor screen is a simple check, not a full adjustment-set analysis. Use DAGitty for that.
+- The backdoor screen on a record is a simple check. The Competing DAGs panel applies the full backdoor
+  criterion, but only to the diagrams as recorded: a diagram that omits a common cause can make any set
+  look sufficient. Use DAGitty for minimal adjustment sets.
+- The Quantum Nodes probability model describes what papers in this dataset record, with
+  14 papers and mostly schema 1.0 arrows of unrecorded origin. Its calibration rests on few held-out
+  predictions; read the reported numbers before relying on it.
 - Anyone using the public demo can review and approve drafts. Approved records are locked.
 - Europe PMC's search API is occasionally unavailable; DOI lookups fall back to NCBI.
 

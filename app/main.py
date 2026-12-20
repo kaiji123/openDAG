@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ask, backup, budget, canonical, config, db, export, monitor, pipeline
+from . import alternatives, ask, backup, budget, canonical, config, db, export, monitor, pipeline, quantum
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -27,6 +27,9 @@ async def lifespan(_app):
     m = canonical.import_mappings()
     if m:
         print(f"Imported {m} variable-name mappings from data/variable_mappings.json")
+    a = alternatives.import_alternatives()
+    if a:
+        print(f"Imported {a} proposed alternatives from data/alternatives.jsonl")
     yield
 
 
@@ -289,6 +292,121 @@ def ask_dataset(body: Question, request: Request):
         monitor.count("asks")
     result.pop("usage", None)
     return result
+
+
+# ---------- Quantum Nodes 3.0 ----------
+
+def _quantum_inputs(include_drafts: bool):
+    return db.list_records(None if include_drafts else "approved"), export._mapping(), alternatives.list_all()
+
+
+@app.get("/api/quantum")
+def quantum_summary(include_drafts: bool = False):
+    """Quantum Nodes, the disagreement screen, effect directions, competing questions and the model card."""
+    return quantum.summary(*_quantum_inputs(include_drafts))
+
+
+@app.get("/api/quantum/variable")
+def quantum_variable(name: str, include_drafts: bool = False):
+    try:
+        return quantum.variable_report(name, *_quantum_inputs(include_drafts))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get("/api/quantum/timeline")
+def quantum_timeline(include_drafts: bool = False):
+    return quantum.timeline(*_quantum_inputs(include_drafts))
+
+
+@app.get("/api/quantum/model")
+def quantum_model(include_drafts: bool = False):
+    records, table, _alts = _quantum_inputs(include_drafts)
+    return {"model_card": quantum.MODEL_CARD, "calibration": quantum.calibration_for(records, table),
+            "n_papers": len(records)}
+
+
+@app.get("/api/records/{rec_id}/competing")
+def record_competing(rec_id: str):
+    """Every DAG for this paper's research question, compared, with adjustment checked across them."""
+    rec = _record(rec_id)
+    others = db.list_records("approved")
+    return quantum.competing(rec, others, alternatives.list_all(), export._mapping())
+
+
+@app.get("/api/records/{rec_id}/impact")
+def record_impact(rec_id: str):
+    """Knowledge update: what this paper changes (drafts: would change) in the approved dataset."""
+    return quantum.impact(_record(rec_id), db.list_records("approved"), export._mapping())
+
+
+@app.get("/api/alternatives")
+def list_alternatives(record: Optional[str] = None, variable: Optional[str] = None):
+    return alternatives.list_all(record_id=record, variable=variable)
+
+
+@app.get("/api/alternatives/{alt_id}")
+def get_alternative(alt_id: str):
+    alt = alternatives.get(alt_id)
+    if not alt or alt["status"] == "rejected":
+        raise HTTPException(404, "No such alternative.")
+    rec = _record(alt["record_id"])
+    try:
+        dag = alternatives.apply(rec, alt["changes"])
+    except ValueError as e:
+        dag = None
+        alt = {**alt, "stale": str(e)}
+    return {**alt, "dag": dag}
+
+
+@app.post("/api/alternatives/preview")
+def preview_alternative(body: dict):
+    """Check a proposal without saving it: the alternative DAG, or why it does not fit."""
+    rec = _record(str(body.get("record_id") or ""))
+    try:
+        return {"dag": alternatives.apply(rec, body.get("changes") or {})}
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/alternatives")
+def propose_alternative(body: dict, request: Request):
+    """A researcher proposes an alternative reading of one paper's DAG. Never edits the paper."""
+    is_admin = config.ADMIN_TOKEN and request.headers.get("x-admin-token") == config.ADMIN_TOKEN
+    ip, now = client_ip(request), time.time()
+    if not is_admin:
+        if db.count_runs(now - 86400, kind="alternative") >= config.ALT_DAILY_CAP:
+            raise HTTPException(429, "Today's limit for proposed alternatives has been reached. Please try again tomorrow.")
+        if db.count_runs(now - 3600, ip, kind="alternative") >= config.ALT_PER_HOUR:
+            raise HTTPException(429, f"Limit reached: {config.ALT_PER_HOUR} proposals per hour.")
+    try:
+        alt = alternatives.create(body)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except FileExistsError as e:
+        raise HTTPException(409, str(e))
+    except ValueError as e:   # pydantic's ValidationError is a ValueError
+        errors = getattr(e, "errors", None)
+        msg = "; ".join(str(x.get("msg", "")).removeprefix("Value error, ") for x in errors()) if errors else str(e)
+        raise HTTPException(400, msg)
+    db.log_run(ip, kind="alternative")
+    return alt
+
+
+class Moderation(BaseModel):
+    status: str
+    note: str = ""
+
+
+@app.post("/api/alternatives/{alt_id}/status")
+def moderate_alternative(alt_id: str, body: Moderation, request: Request):
+    _require_admin(request, "Accepting or rejecting an alternative")
+    try:
+        return alternatives.moderate(alt_id, body.status, body.note)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/api/dataset.jsonl")

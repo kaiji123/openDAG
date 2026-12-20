@@ -23,4 +23,17 @@ The next milestone is to help readers explain **why two papers give the same var
 
 - [x] Let readers switch between paper-specific DAGs for the same variable. Keep opposite arrows in their respective diagrams and check each diagram for cycles.
 - [x] Prototype a scenario slider in Network. Let readers assign hypothetical weights to two interpretations, inspect what changes and reset without editing the source records.
-- [ ] Before displaying a causal probability, define the event, study population, assumptions and validation method. Keep paper counts descriptive. One paper can contribute to multiple roles.
+- [x] Before displaying a causal probability, define the event, study population, assumptions and validation method. Keep paper counts descriptive. One paper can contribute to multiple roles.
+  - The model card on the Quantum Nodes page defines all four; paper counts stay descriptive and a paper with two roles splits its weight.
+
+## Quantum Nodes 3.0
+
+- [x] Context-aware disagreement detection: each differing pair is explained by the question, rests on weak evidence, differs in context, or is a candidate disagreement.
+- [x] Competing DAGs for the same research question, with structural distances and the backdoor criterion checked for every adjustment set in every diagram.
+- [x] Researcher-proposed alternative states: fork a paper's DAG with a rationale, evidence and authorship; reviewer moderation; exported with the dataset.
+- [x] Conflicting effect direction detection from reported 95% CIs.
+- [x] Quantitative disagreement metrics per variable and per pair of diagrams.
+- [x] Probabilistic causal structures: an evidence-weighted Dirichlet model of recorded roles and arrows with 90% credible intervals.
+- [x] Knowledge updates when new evidence arrives: a replayed timeline, per-record impact, and "challenges an assumption" events.
+- [x] Uncertainty calibration: prior chosen by leave-one-paper-out log score; Brier, ECE and reliability bins reported against a uniform baseline.
+- [ ] Revisit once re-extracted papers carry quoted arrows: today every arrow in the 14 committed records has unrecorded origin, so no opposite-arrow pair can pass the screen.

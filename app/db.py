@@ -27,6 +27,14 @@ SCHEMA = """
         PRIMARY KEY (kind, key)
     );
     CREATE TABLE IF NOT EXISTS runs (ip TEXT, ts REAL);
+    CREATE TABLE IF NOT EXISTS alternatives (
+        id TEXT PRIMARY KEY,
+        record_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        data TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        updated_at REAL NOT NULL
+    );
 """
 
 
