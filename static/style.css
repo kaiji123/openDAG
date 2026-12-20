@@ -666,3 +666,4 @@ select { max-width: 100%; }
 .tt-src { font-size: .72rem; border-radius: 4px; padding: .05rem .4rem; background: #eef1f3; color: var(--muted); white-space: nowrap; }
 .tt-rev { background: #e4f3ec; color: #155e48; }
 .tt-unk { background: #fff1cc; color: #7a5200; }
+.qn-record { display:block; margin-top:4px; color:#b7d8ff; text-decoration:underline; }

@@ -154,3 +154,28 @@ def annotate(records, nodes, links):
             for var, differences in reasons.items():
                 by_id[var]["disagreements"].append({"a": i, "b": j, "differences": differences,
                                                     "shared_data": shared_data(a, b)})
+
+
+def ppi_effect_pair(records, nodes):
+    """Curated comparison of two published cohort estimates for PPI use and diabetes."""
+    contrasts = (
+        ("10.1097/md.0000000000004195", "0.80", "0.73-0.88"),
+        ("10.1111/bcp.15182", "1.69", "1.36-2.10"),
+    )
+    pair = []
+    for doi, estimate, interval in contrasts:
+        for record in records:
+            effect = (record.get("study") or {}).get("reported_effect") or {}
+            if (record.get("status") == "approved" and (record["paper"].get("doi") or "").lower() == doi
+                    and effect.get("measure") == "HR" and effect.get("adjusted")
+                    and effect.get("value") == estimate and effect.get("ci") == interval):
+                pair.append(record["id"])
+                break
+    if len(pair) == 2:
+        for node in nodes:
+            exposed = {p["id"] for p in node["papers"] if "exposure" in p["roles"]}
+            if exposed.issuperset(pair):
+                node["effect_pair"] = {"a": pair[0], "b": pair[1], "summary":
+                    "PPI use and new diabetes showed opposite associations. The Taiwanese upper GI disease "
+                    "cohort reported an adjusted HR of 0.80 (95% CI 0.73–0.88). The Rotterdam cohort "
+                    "reported 1.69 (1.36–2.10). The populations, prescription windows and diabetes definitions differ."}

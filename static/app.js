@@ -892,7 +892,7 @@ function showPair(node, items) {
   const papers = [...node.papers].sort((x, y) => (y.year || 0) - (x.year || 0) || x.title.localeCompare(y.title));
   $("#r-pair").hidden = papers.length < 2;
   if (papers.length < 2) return;
-  const flagged = node.disagreements?.[0];
+  const flagged = node.effect_pair || node.disagreements?.[0];
   const a = papers.find(p => p.id === flagged?.a) || items[0]?.papers[0] || papers[0];
   const b = papers.find(p => p.id === flagged?.b) || items.slice(1).flatMap(i => i.papers).find(p => p.id !== a.id) || papers.find(p => p.id !== a.id);
   const options = papers.map(p => `<option value="${esc(p.id)}">${esc(p.year || "n.d.")} · ${esc(p.title)} (${esc(p.roles.join(", ").replaceAll("_", " "))})</option>`).join("");
@@ -915,7 +915,7 @@ async function loadPair(node) {
   try {
     const data = await api(`/api/compare?variable=${encodeURIComponent(node.id)}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
     if (request !== pairRequest) return;
-    box.innerHTML = pairTable(data);
+    box.innerHTML = ([a,b].includes(node.effect_pair?.a) && [a,b].includes(node.effect_pair?.b) ? effectPairNote(node.effect_pair) : "") + pairTable(data);
   } catch (e) {
     if (request === pairRequest) box.innerHTML = `<p class="small">Couldn't load the comparison: ${esc(e.message)}</p>`;
   } finally {
@@ -1488,6 +1488,12 @@ function sphereFill(items) {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("#perspectives").hidden) $("#perspectives .qn-close").click();
 });
+function effectPairNote(pair) {
+  return pair ? `<div class="small"><b>Potential disagreement in reported effects</b><p>${esc(pair.summary)}</p>
+    <p>Taiwan cohort · <a href="#/record/${encodeURIComponent(pair.a)}">Go to record →</a><br>
+    Rotterdam cohort · <a href="#/record/${encodeURIComponent(pair.b)}">Go to record →</a></p></div>` : "";
+}
+
 function showPerspectives(node) {
   $("#r-quantum").hidden = true;
   const box = $("#perspectives");
@@ -1502,13 +1508,14 @@ function showPerspectives(node) {
     <div class="qn-choices ${items.length === 2 ? "paired" : ""}">${items.map(item =>
       `<button style="--tone:${item.color}">${esc(item.name)} <b>${item.papers.length}</b></button>`).join("")}</div>
     ${node.disagreements?.length ? `<p class="small">${node.disagreements.length} potentially conflicting paper pair${node.disagreements.length === 1 ? "" : "s"}</p>` : ""}
+    ${effectPairNote(node.effect_pair)}
     <button id="qn-compare" class="mini secondary">Compare connections</button>
     <div class="qn-caption">Source papers</div><div class="qn-list" aria-live="polite"></div>`;
   const choices = [...box.querySelectorAll(".qn-choices button")];
   function choose(i) {
     choices.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
     $(".qn-list").innerHTML = items[i].papers.map(p =>
-      `<a href="#/record/${encodeURIComponent(p.id)}"><small>${esc(p.year || "Paper")}${p.ai ? " · AI suggestion" : ""}</small>${esc(p.title || p.id)}</a>`).join("");
+      `<a href="#/record/${encodeURIComponent(p.id)}"><small>${esc(p.year || "Paper")}${p.ai ? " · AI suggestion" : ""}</small>${esc(p.title || p.id)}<span class="qn-record">Go to record →</span></a>`).join("");
   }
   choices.forEach((b,i) => b.onclick = () => choose(i));
   $("#qn-compare").onclick = () => {
@@ -1607,7 +1614,7 @@ const NODE_KINDS = {
   quantum: (n) => n.quantum,
   roles: (n) => n.multiRole,
   reverse: (n) => n.hasReverse,
-  contested: (n) => Boolean(n.disagreements?.length),
+  contested: (n) => Boolean(n.effect_pair || n.disagreements?.length),
   regular: (n) => !n.quantum,
 };
 function countNodeKinds() {
@@ -2147,7 +2154,7 @@ function showNetOverview() {
     <h3>Matching variables</h3>
     <p class="small muted">${d.links.length} links ${d.highlight ? "in the full network" : d.neighbors ? "including direct neighbors" : "between matches"}. Select a variable for all sources.</p>
     ${d.nodes.map(n => `<button class="linklike qn-pick" data-node="${esc(n.id)}">${esc(n.label)}
-      <small>${n.disagreements?.length ? "Check disagreement" : n.quantum ? "Quantum" : esc(n.group.replaceAll("_", " "))}</small></button>`).join("")}` : `
+      <small>${(n.effect_pair || n.disagreements?.length) ? "Check disagreement" : n.quantum ? "Quantum" : esc(n.group.replaceAll("_", " "))}</small></button>`).join("")}` : `
     ${varied.length ? `<h3>Quantum Nodes</h3>
       <p class="small">Split colors mark different roles or arrow directions. Sectors show categories, not probabilities.</p>
       ${varied.map(n => `<button class="linklike qn-pick" data-node="${esc(n.id)}">${esc(n.label)}

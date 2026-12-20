@@ -318,6 +318,7 @@ def network(records) -> dict:
                   "has_reverse": (v["target"], v["source"]) in links}
                  for v in links.values()]
     comparison.annotate(records, out_nodes, out_links)
+    comparison.ppi_effect_pair(records, out_nodes)
     from .quantum import timeline
     for node in out_nodes:
         node["timeline"] = timeline(node["papers"])
