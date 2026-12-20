@@ -134,7 +134,7 @@ COUNTRIES = {
     "France": r"\b(?:france|french)\b", "Denmark": r"\b(?:denmark|danish|copenhagen)\b",
     "Sweden": r"\b(?:sweden|swedish|gothenburg|stockholm|ume[aå])\b", "Taiwan": r"\btaiwan",
     "Canada": r"\b(?:canada|canadian|ontario|quebec|alberta)\b", "Spain": r"\b(?:spain|spanish|catalan|catalonia)\b",
-    "Netherlands": r"\b(?:netherlands|dutch|groningen)\b",
+    "Netherlands": r"\b(?:netherlands|dutch|groningen|rotterdam|amsterdam|utrecht)\b",
     "Belgium": r"\b(?:belgium|belgian|leuven|ghent|antwerp|brussels)\b", "Germany": r"\b(?:germany|german)\b",
     "China": r"\b(?:china|chinese)\b", "Japan": r"\b(?:japan|japanese)\b", "Korea": r"\bkorea",
     "Australia": r"\baustralia", "Italy": r"\b(?:italy|italian)\b", "Norway": r"\b(?:norway|norwegian)\b",

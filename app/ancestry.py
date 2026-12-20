@@ -81,11 +81,13 @@ COHORTS = {
     "NutriNet-Santé": r"nutrinet",
     "UK Biobank": r"\buk biobank\b",
     "Ontario Drug Benefit": r"ontario drug benefit|\bodb\b",
-    "National Health Insurance Research Database": r"national health insurance research database|\bnhird\b",
+    "National Health Insurance Research Database": r"national health insurance (?:research )?database|\bnhird\b",
     "Baltimore Longitudinal Study of Aging": r"baltimore longitudinal|\bblsa\b",
     "Copenhagen Male Study": r"copenhagen male",
     "Kaiser Permanente Southern California": r"kaiser permanente",
     "SIDIAP": r"\bsidiap\b",
+    "Rotterdam Study": r"\brotterdam study\b",
+    "SUN Project": r"\bsun (?:project|cohort)\b|seguimiento universidad de navarra",
 }
 SOURCE_REVIEW = Path(__file__).resolve().parents[1] / "data" / "source_review.json"
 
