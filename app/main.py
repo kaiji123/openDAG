@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import adjustment, ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
-from . import disagreement, quantum
+from . import arrow_review, disagreement, quantum
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -28,6 +28,9 @@ async def lifespan(_app):
     m = canonical.import_mappings()
     if m:
         print(f"Imported {m} variable-name mappings from data/variable_mappings.json")
+    a = arrow_review.import_reviews()
+    if a:
+        print(f"Imported {a} arrow reviews from data/arrow_reviews.jsonl")
     yield
 
 
@@ -163,7 +166,8 @@ def revision_history(rec_id: str):
 
 @app.get("/api/records/{rec_id}/network")
 def record_network(rec_id: str):
-    return export.record_network(_record(rec_id), db.list_records("approved"))
+    rec, = arrow_review.overlay([_record(rec_id)])
+    return export.record_network(rec, arrow_review.overlay(db.list_records("approved")))
 
 
 @app.get("/api/compare")
@@ -172,7 +176,7 @@ def compare(variable: str, a: str, b: str):
     if a == b:
         raise HTTPException(400, "Choose two different papers.")
     table = export._mapping()
-    records = [_record(a), _record(b)]
+    records = arrow_review.overlay([_record(a), _record(b)])
     context = comparison.compare_context(*records)
     network = export.network(records)
     signal = next((n["disagreements"] for n in network["nodes"] if n["id"] == variable), [])
@@ -306,7 +310,7 @@ def dataset_insights(include_drafts: bool = False):
 @app.get("/api/dataset/network")
 def dataset_network(include_drafts: bool = False, through: Optional[int] = None, design: str = "",
                     evidence: Literal["all", "no_ai", "quoted"] = "all", audit_legacy: bool = False):
-    return export.scoped_network(db.list_records(None if include_drafts else "approved"),
+    return export.scoped_network(arrow_review.overlay(db.list_records(None if include_drafts else "approved")),
                                  through=through, design=design, evidence=evidence, audit_legacy=audit_legacy)
 
 
@@ -345,8 +349,17 @@ def ask_dataset(body: Question, request: Request):
 
 # ---------- Quantum Nodes 3.0 (app/disagreement.py) ----------
 
+def _approved_reviewed():
+    """Approved records with reviewed arrows applied (app/arrow_review.py); stored records are unchanged."""
+    return arrow_review.overlay(db.list_records("approved"))
+
+
+def _reviewed(rec_id: str) -> dict:
+    return arrow_review.overlay([_record(rec_id)])[0]
+
+
 def _quantum_inputs(include_drafts: bool):
-    records = db.list_records(None if include_drafts else "approved")
+    records = arrow_review.overlay(db.list_records(None if include_drafts else "approved"))
     table = export._mapping()
     return records, table, disagreement.proposals(records, table)
 
@@ -390,8 +403,8 @@ def quantum_model(include_drafts: bool = False):
 @app.get("/api/records/{rec_id}/competing")
 def record_competing(rec_id: str):
     """Every DAG for this paper's research question, compared, with adjustment checked across them."""
-    rec = _record(rec_id)
-    approved = db.list_records("approved")
+    rec = _reviewed(rec_id)
+    approved = _approved_reviewed()
     table = export._mapping()
     return disagreement.competing(rec, approved, disagreement.proposals([rec, *approved], table), table)
 
@@ -399,13 +412,46 @@ def record_competing(rec_id: str):
 @app.get("/api/records/{rec_id}/disagreements")
 def record_disagreements(rec_id: str):
     """This paper against the approved papers: strict flags, screened differences and opposite arrows."""
-    return disagreement.record_disagreements(_record(rec_id), db.list_records("approved"), export._mapping())
+    return disagreement.record_disagreements(_reviewed(rec_id), _approved_reviewed(), export._mapping())
 
 
 @app.get("/api/records/{rec_id}/impact")
 def record_impact(rec_id: str):
     """Knowledge update: what this paper changes (drafts: would change) in the approved dataset."""
-    return disagreement.impact(_record(rec_id), db.list_records("approved"), export._mapping())
+    return disagreement.impact(_reviewed(rec_id), _approved_reviewed(), export._mapping())
+
+
+@app.get("/api/records/{rec_id}/arrows")
+def arrow_reviews(rec_id: str, source: str = "", target: str = ""):
+    """Candidate passages from the methods scan and the reviews of one arrow (or all arrows)."""
+    rec = _record(rec_id)
+    rows = arrow_review.all_reviews(rec_id)
+    if source:
+        rows = [r for r in rows if {r["source"], r["target"]} == {source, target}]
+    current = arrow_review.latest(rec, rows)
+    return {"revision": rec.get("revision", 1), "candidates": arrow_review.candidates(rec, source, target),
+            "reviews": rows, "current": [current[k] for k in current], "verdict_labels": arrow_review.VERDICT_LABEL}
+
+
+@app.post("/api/records/{rec_id}/arrows")
+def review_arrow(rec_id: str, body: arrow_review.Review, request: Request):
+    """A reviewer records what the paper says about one arrow. The record itself is not edited."""
+    _require_reviewer(request)
+    rec = _record(rec_id)
+    try:
+        return arrow_review.submit(rec, body)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ConnectionError as e:
+        raise HTTPException(503, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/quantum/ancestry")
+def assumption_ancestry():
+    """Each reviewed assumption traced to its passages, cited sources, data and shared references."""
+    return arrow_review.assumption_ancestry(db.list_records("approved"), export._mapping())
 
 
 @app.get("/api/alternatives")

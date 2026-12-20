@@ -440,6 +440,17 @@ turn "papers treat this variable differently" into something a reader can check 
   the context-aware screen classified for its variables) and *Opposite arrows* (each of its arrows that
   another paper draws the other way, with both papers' sources and quotes and the screen's verdict).
   `GET /api/records/{id}/disagreements`.
+- **Checking arrows against the paper.** Select an arrow on a record: *Check against the paper* shows
+  candidate passages from the methods scan and records a reviewer's verdict (passage supports this
+  direction, supports the opposite, reconstruction, or not found). A passage must be 3–20 words and occur
+  in the paper; it is matched against the scan or the Europe PMC full text, which is read in memory and
+  never stored, and keeps the PubMed IDs cited in its paragraph. Reviews never edit the published record
+  (`app/arrow_review.py`); they are applied as an overlay wherever the network, the screens and the model
+  read arrows, so a reviewed passage counts as quoted evidence. Saving needs `REVIEW_TOKEN` when set.
+  `GET|POST /api/records/{id}/arrows`; exported to `data/arrow_reviews.jsonl`, included in backups.
+- **Where assumptions come from.** The Quantum Nodes page traces each reviewed arrow to its passages
+  and cited sources, and says whether papers stating the same arrow repeat a common cited source, reuse
+  the same data, cite each other or only share methods literature (`GET /api/quantum/ancestry`).
 - **Reused data.** Papers naming the same cohort or database (population text, the methods scan in
   `data/source_review.json`, or a reviewer's `study.data_source`) are listed on the Quantum Nodes page.
 

@@ -6,12 +6,15 @@ Keep the MVP on SQLite and preserve the published records while reviewers check 
 ## Scientific review priorities
 
 - [ ] Revisit the 14 original records. All 404 merged arrows lack saved quotations. Start with the two coffee papers and the studies that use Physical activity. Save a passage for each supported direction and explicitly mark reconstructions.
+  - Tooling done: select an arrow on a paper and use **Check against the paper**. Verdicts: supports, opposite direction, reconstruction, not found. Passages (3–20 words) must occur in the paper (methods scan or Europe PMC full text, read in memory only) and keep the references cited in their paragraph. Reviews never edit the published record; they apply as an overlay to the network, both screens and the model. `python -m scripts.export_dataset` writes `data/arrow_reviews.jsonl`.
+  - Still to do: a person reviewing the arrows. The methods-scan candidates are mostly adjustment sentences, which do not support a direction.
 - [ ] Review the [BMI example](data/cases/bmi.json) against full text. Check timing, population, contrast and selection with an independent reviewer before promoting any new diagrams to the approved network.
 - [x] Validate the disagreement screen on hand-labelled study pairs. Include different questions, shared cohorts, reversed arrows and ambiguous variable merges. Report false positives and missed pairs.
   - 21 labelled pairs (18 constructed, 3 real) in `data/validation/screen_pairs.json`; `python -m scripts.validate_screen` scores both screens and the Quantum Nodes page shows the result.
   - First run: the Network filter missed the same setting described in other words (recall 67%); the Quantum Nodes screen flagged a duplicate import and a draft (precision 75%). Both fixed; both now match all 21 labels, and two papers on one cohort are reported as shared data.
   - Still to do: labels from an independent reviewer on real pairs, once re-extracted papers give some.
-- [ ] Trace individual assumptions to the relevant passage and cited source. Distinguish shared methods from reused data and repeated causal assumptions.
+- [x] Trace individual assumptions to the relevant passage and cited source. Distinguish shared methods from reused data and repeated causal assumptions.
+  - **Where assumptions come from** (Quantum Nodes page, `GET /api/quantum/ancestry`): each checked arrow with its passages and cited PMIDs. Papers stating the same arrow are related as a *repeated assumption* (their passages cite the same source), *reused data* (same cohort), a direct citation, or *shared methods literature* (shared references); otherwise independent. Fills in as arrows are reviewed.
 - [ ] Test a backup and restore around a real Render redeploy. Start with the [SQLite backup guide](docs/STORAGE.md) and keep the original file until recovery is verified.
 
 ## Implemented in the MVP

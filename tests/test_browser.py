@@ -259,6 +259,33 @@ def test_propose_an_alternative_and_compare_adjustment(server, browser):
     assert not errors, errors
 
 
+def test_check_an_arrow_against_the_paper(server, browser, monkeypatch):
+    from app import arrow_review, db
+    monkeypatch.setattr(arrow_review, "paragraphs", lambda pmcid: ())   # no live Europe PMC fetch
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    expect = sync_api.expect
+    record = db.get_record(RECORD)
+    edge = record["dag"]["edges"][1]
+    page.goto(f"{server}/#/record/{RECORD}")
+    page.wait_for_function("state.rec && state.cy")
+    page.evaluate(f"select({{type: 'edge', source: '{edge['source']}', target: '{edge['target']}'}})")
+    box = page.locator("#arrow-review")
+    expect(box).to_contain_text("Not yet reviewed")
+    box.locator("select[name=verdict]").select_option("supports")
+    box.locator("textarea[name=quote]").fill("this sentence is not in the paper at all")
+    box.locator("button[type=submit]").click()
+    expect(box.locator(".review-msg")).to_contain_text("not found in the paper")
+    box.locator("select[name=verdict]").select_option("reconstruction")
+    expect(box.locator("textarea[name=quote]")).to_be_disabled()
+    box.locator("input[name=reviewer]").fill("Browser Test")
+    box.locator("button[type=submit]").click()
+    expect(box).to_contain_text("Reviewed: Reconstruction: not stated in the paper")
+    assert db.get_record(RECORD)["dag"] == record["dag"]   # the published diagram is untouched
+    assert not errors, errors
+
+
 def test_reviewer_splits_a_wrong_merge(server, browser):
     from app import config, db
     config.ADMIN_TOKEN, saved = "test-token", config.ADMIN_TOKEN

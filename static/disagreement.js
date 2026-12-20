@@ -378,6 +378,8 @@ async function loadQuantumPage(anchor = "") {
   renderTimeline(tl);
   renderModelCard(s.model_card, s.calibration);
   renderReused(s.reused_data);
+  api("/api/quantum/ancestry").then((a) => { if (request === quantumPageRequest) renderAncestry(a); })
+    .catch((e) => ($("#q-ancestry").textContent = e.message));
   api("/api/quantum/validation").then((v) => { if (request === quantumPageRequest) renderValidation(v); })
     .catch((e) => ($("#q-validation").textContent = e.message));
   enter("#q-tiles .tile", { stagger: 0.05 });
@@ -459,6 +461,21 @@ function renderTimeline(tl) {
   $("#q-timeline").innerHTML = out.length ? `<ol class="timeline">${out.join("")}</ol>` : `<p class="small muted">No papers yet.</p>`;
 }
 
+const pmidLink = (p) => `<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(p)}/" target="_blank" rel="noopener">PMID ${esc(p)}</a>`;
+
+function renderAncestry(a) {
+  const progress = `<p class="small"><b>${a.reviewed_edges}</b> of ${a.total_edges} arrows in approved papers have been checked
+    against their paper (${a.reviews} ${a.reviews === 1 ? "review" : "reviews"}). Select an arrow on a paper to check it.</p>`;
+  $("#q-ancestry").innerHTML = progress + (a.arrows.length ? `<ul class="dis-list">${a.arrows.map((r) => `<li>
+      <b>${esc(r.arrow[0])} → ${esc(r.arrow[1])}</b> <span class="small muted">stated in ${r.n_papers} ${r.n_papers === 1 ? "paper" : "papers"},
+      ${r.independent_lines} independent ${r.independent_lines === 1 ? "line" : "lines"} of support</span>
+      ${r.support.map((s) => `<div class="small anc-support">${recLink(s.paper)} <span class="muted">· ${esc(s.section || "section unknown")}</span>
+        <q>${esc(s.quote)}</q>${s.cited_pmids.length ? `<div>Cites: ${s.cited_pmids.map(pmidLink).join(", ")}</div>` : `<div class="muted">No references cited in that paragraph.</div>`}</div>`).join("")}
+      ${r.links.map((l) => `<div class="small ${l.independent ? "muted" : "anc-link"}">${l.independent ? "Independent: no shared cited source, data or citation."
+        : esc(l.relations.join("; "))}</div>`).join("")}</li>`).join("")}</ul>`
+    : `<p class="small muted">No arrow has a checked passage yet.</p>`);
+}
+
 function renderReused(rows) {
   $("#q-reused").innerHTML = rows.length ? `<ul class="net-papers">${rows.map((r) => `<li><b>${esc(r.source)}</b>
       <span class="small muted">${r.papers.length} papers</span><div class="small">${r.papers.map(recLink).join("<br>")}</div></li>`).join("")}</ul>
@@ -522,4 +539,69 @@ function renderModelCard(card, cal) {
       <th title="Expected calibration error over five probability bins; 0 is perfectly calibrated">ECE</th></tr></thead>
       <tbody>${calRow("Role", cal.role)}${calRow("Arrow", cal.arrow)}</tbody></table></div>
     <div class="weights-grid">${bins("Role", cal.role)}${bins("Arrow", cal.arrow)}</div>`;
+}
+
+
+// ---------- record page: check one arrow against the paper ----------
+let arrowReviewRequest = 0;
+async function loadArrowReview(sel) {
+  const box = $("#arrow-review"), rec = state.rec, request = ++arrowReviewRequest;
+  if (!box) return;
+  box.innerHTML = `<p class="small muted">Loading reviews…</p>`;
+  let d;
+  try {
+    d = await api(`/api/records/${encodeURIComponent(rec.id)}/arrows?source=${encodeURIComponent(sel.source)}&target=${encodeURIComponent(sel.target)}`);
+  } catch (e) { if (request === arrowReviewRequest) box.innerHTML = `<p class="small">${esc(e.message)}</p>`; return; }
+  if (request !== arrowReviewRequest || state.rec !== rec) return;
+  const name = (id) => rec.dag.nodes.find((n) => n.id === id)?.label || id;
+  const current = d.current.find((r) => r.source === sel.source && r.target === sel.target);
+  const reviewItem = (r) => `<li><b>${esc(d.verdict_labels[r.verdict])}</b>${r.revision !== d.revision ? ' <span class="muted">(earlier diagram)</span>' : ""}
+    ${r.quote ? `<q>${esc(r.quote)}</q>` : ""}<div class="muted">${esc(r.reviewer)} · ${esc((r.created || "").slice(0, 10))}${r.section ? ` · ${esc(r.section)}` : ""}${r.checked ? ` · found in the ${esc(r.checked)}` : ""}</div>
+    ${r.cited_pmids?.length ? `<div>Cites: ${r.cited_pmids.map(pmidLink).join(", ")}</div>` : ""}${r.note ? `<div>${esc(r.note)}</div>` : ""}</li>`;
+  box.innerHTML = `<h4>Check against the paper</h4>
+    <p class="small">${current ? `Reviewed: <b>${esc(d.verdict_labels[current.verdict])}</b>.` : "Not yet reviewed."}
+      Reviews are kept beside the published diagram and never edit it.</p>
+    ${d.reviews.length ? `<ul class="small review-list">${d.reviews.slice().reverse().map(reviewItem).join("")}</ul>` : ""}
+    ${d.candidates.length ? `<div class="small"><b>Passages that mention both variables</b> (methods scan; check the direction):
+      <ul class="review-list">${d.candidates.map((c, i) => `<li><q>${esc(c.quote)}</q> <span class="muted">${esc(c.section)}</span>
+        <button type="button" class="linklike" data-use="${i}">Use this passage</button></li>`).join("")}</ul></div>` : ""}
+    <form class="review-form small">
+      <label>What does the paper say about ${esc(name(sel.source))} → ${esc(name(sel.target))}?
+        <select name="verdict">${Object.entries(d.verdict_labels).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
+      <label>Passage (copy 3 to 20 words exactly) <textarea name="quote" rows="2" maxlength="240"></textarea></label>
+      <label>Your name or alias (public) <input name="reviewer" maxlength="80"></label>
+      <label>Note (optional) <input name="note" maxlength="500"></label>
+      ${state.config.review_token_required ? '<label>Reviewer token <input name="token" type="password" autocomplete="off"></label>' : ""}
+      <button type="submit" class="mini">Save review</button>
+      <p class="review-msg" role="status"></p>
+    </form>`;
+  const form = box.querySelector("form"), msg = form.querySelector(".review-msg");
+  const quoteBox = form.elements.quote, verdict = form.elements.verdict;
+  const sync = () => { const needs = ["supports", "opposite"].includes(verdict.value); quoteBox.disabled = !needs; if (!needs) quoteBox.value = ""; };
+  verdict.onchange = sync;
+  sync();
+  box.querySelectorAll("[data-use]").forEach((b) => (b.onclick = () => {
+    const words = d.candidates[+b.dataset.use].quote.split(/\s+/).slice(0, 20).join(" ");
+    verdict.value = "supports"; sync(); quoteBox.value = words; quoteBox.focus();
+  }));
+  form.reviewer.value = localStorage.getItem("opendag-reviewer") || "";
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    msg.textContent = "Checking the passage against the paper…";
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (form.elements.token) headers["X-Review-Token"] = form.elements.token.value.trim();
+      await api(`/api/records/${encodeURIComponent(rec.id)}/arrows`, { method: "POST", headers, body: JSON.stringify({
+        source: sel.source, target: sel.target, verdict: verdict.value, quote: quoteBox.value,
+        reviewer: form.reviewer.value, note: form.note.value, revision: d.revision }) });
+      localStorage.setItem("opendag-reviewer", form.reviewer.value);
+      loadArrowReview(sel);
+      loadRecordQuantum(rec);
+    } catch (err) {
+      msg.textContent = err.message;
+      button.disabled = false;
+    }
+  };
 }

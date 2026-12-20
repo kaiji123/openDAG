@@ -9,3 +9,6 @@ if __name__ == "__main__":
     print(f"Exported {n} approved DAGs to data/")
     m = canonical.export_mappings()
     print(f"Exported {m} variable-name mappings to data/variable_mappings.json")
+    from app import arrow_review
+    r = arrow_review.export_reviews()
+    print(f"Exported {r} arrow reviews to data/arrow_reviews.jsonl")

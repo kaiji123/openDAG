@@ -634,3 +634,12 @@ select { max-width: 100%; }
 .dis-list > li { border-bottom: 1px solid var(--line); padding: .45rem 0; font-size: .9rem; }
 .opp { border-bottom: 1px solid var(--line); padding: .5rem 0; }
 .opp q { display: block; color: var(--muted); font-style: italic; margin: .15rem 0; }
+.review-list { list-style: none; padding: 0; margin: .3rem 0 .6rem; }
+.review-list li { border-bottom: 1px solid var(--line); padding: .35rem 0; }
+.review-list q, .anc-support q { display: block; font-style: italic; color: var(--ink); margin: .15rem 0; }
+.review-form { display: grid; gap: .45rem; margin-top: .5rem; }
+.review-form label { display: grid; gap: .2rem; font-weight: 600; color: var(--muted); }
+.review-form textarea, .review-form input, .review-form select { font: inherit; font-weight: 400; color: var(--ink); width: 100%; }
+.review-msg { color: #8a2a17; min-height: 1em; margin: 0; }
+.anc-support { border-left: 3px solid #b9cde3; padding-left: .6rem; margin: .35rem 0; }
+.anc-link { color: #7a5200; }

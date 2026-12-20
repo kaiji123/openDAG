@@ -329,8 +329,10 @@ function select(sel) {
     const edge = edges.find(e => e.source === sel.source && e.target === sel.target);
     const name = id => esc(nodes.find(n => n.id === id)?.label || id);
     $("#node-detail").innerHTML = `<h3>${name(sel.source)} → ${name(sel.target)}</h3>
-      <p>${arrowEvidence(edge)}</p><p class="small muted">Check the direction against the study design.</p>`;
+      <p>${arrowEvidence(edge)}</p><p class="small muted">Check the direction against the study design.</p>
+      <div id="arrow-review"></div>`;
     $(".side-scroll").scrollTop = 0;
+    loadArrowReview(sel);   // disagreement.js: check the arrow against the paper
   }
 }
 
