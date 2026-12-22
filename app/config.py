@@ -35,6 +35,8 @@ RATE_LIMIT_PER_HOUR = _int("RATE_LIMIT_PER_HOUR", 5)
 DAILY_CAP = _int("DAILY_CAP", 50)
 ASK_PER_HOUR = _int("ASK_PER_HOUR", 20)        # dataset questions per IP per hour
 ASK_DAILY_CAP = _int("ASK_DAILY_CAP", 400)     # dataset questions across all users per day
+COMMUNITY_PER_HOUR = _int("COMMUNITY_PER_HOUR", 5)       # challenges and applications sent per IP per hour
+COMMUNITY_DAILY_CAP = _int("COMMUNITY_DAILY_CAP", 50)    # and across everyone per day, so the inbox can't be flooded
 ADMIN_TOKEN = _str("ADMIN_TOKEN")
 REVIEW_TOKEN = _str("REVIEW_TOKEN")
 

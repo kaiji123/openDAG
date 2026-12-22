@@ -601,3 +601,93 @@ def test_alternative_models(server, browser):
     sync_api.expect(page.locator("#model-notes")).to_contain_text("Check measurement timing")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors
+
+
+def test_challenge_a_paper_preview_letter_and_send(server, browser, monkeypatch):
+    from app import arrow_review, monitor
+    quote = "models were adjusted for physical activity"
+    monkeypatch.setattr(arrow_review, "paragraphs", lambda pmcid: (
+        {"text": f"All {quote} and age.", "section": "Methods", "paragraph": 1, "cited_pmids": []},))   # no network
+    sent = []
+    monkeypatch.setattr(monitor, "RESEND_API_KEY", "test-key")
+    monkeypatch.setattr(monitor, "ALERT_EMAIL", "owner@example.org")
+    monkeypatch.setattr(monitor, "deliver", lambda to, subject, text, reply_to="": sent.append((subject, text, reply_to)) or True)
+    page = new_page(browser, viewport={"width": 1300, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    expect = sync_api.expect
+
+    page.goto(f"{server}/#/record/{RECORD}")
+    page.get_by_role("link", name="Challenge this paper or record").click()
+    expect(page.locator("#c-record_id")).to_have_value(RECORD)
+
+    # The questions follow the answer to "Where is the problem?".
+    page.get_by_role("radio", name="OpenDAG’s record of it").check()
+    expect(page.locator("#c-correction")).to_be_visible()
+    expect(page.locator("#c-impact")).to_be_hidden()
+    page.get_by_role("radio", name="The paper itself").check()
+    expect(page.locator("#c-correction")).to_be_hidden()
+
+    # Missing answers are named beside each field, and focus moves to the first one.
+    page.get_by_role("button", name="Check and preview").click()
+    expect(page.locator("#c-part-error")).to_be_visible()
+    expect(page.locator("#c-part")).to_be_focused()
+
+    page.select_option("#c-part", "confounding")
+    page.fill("#c-statement", "The study concludes that the food causes depression.")
+    page.fill("#c-quote", quote)
+    page.fill("#c-problem", "Physical activity may change after symptoms begin, so adjusting for it is not enough.")
+    page.fill("#c-impact", "Some of the association could come from early symptoms.")
+    page.select_option("#c-direction", "bigger")
+    page.fill("#c-name", "Dana <b>Reyes</b>")
+    page.fill("#c-email", "dana@hospital.org")
+    page.fill("#c-role", "Psychiatrist")
+    page.fill("#c-conflicts", "None")
+    page.select_option("#c-ai_use", "none")
+    page.check("#c-confirm_read")
+    page.check("#c-confirm_privacy")
+    page.get_by_role("button", name="Check and preview").click()
+    result = page.locator("#c-result")
+    expect(result).to_contain_text("We found your quote in the paper")
+    expect(page.locator("#c-text")).to_contain_text("Dana <b>Reyes</b>")      # shown as text, not markup
+    assert sent == []
+    with page.expect_download() as got:
+        page.locator("#c-letter").click()
+    assert got.value.suggested_filename == f"letter-draft-{RECORD}.docx"
+
+    # An edit withdraws the preview, so what is sent is always what was shown.
+    page.fill("#c-role", "Consultant psychiatrist")
+    expect(result).to_be_hidden()
+    page.get_by_role("button", name="Check and preview").click()
+    page.locator("#c-send").click()
+    expect(page.locator("#c-result-title")).to_contain_text("Your reference is CH-")
+    expect(page.locator("#c-send")).to_be_hidden()
+    assert len(sent) == 1 and "Consultant psychiatrist" in sent[0][1] and sent[0][2] == "dana@hospital.org"
+    assert not errors, errors
+
+
+def test_apply_to_review(server, browser, monkeypatch):
+    from app import monitor
+    sent = []
+    monkeypatch.setattr(monitor, "RESEND_API_KEY", "test-key")
+    monkeypatch.setattr(monitor, "ALERT_EMAIL", "owner@example.org")
+    monkeypatch.setattr(monitor, "deliver", lambda to, subject, text, reply_to="": sent.append(text) or True)
+    page = new_page(browser, viewport={"width": 390, "height": 844})
+    expect = sync_api.expect
+    page.goto(f"{server}/#/challenge")
+    page.locator("#view-challenge .record-head").get_by_role("link", name="Apply to review").click()
+    page.fill("#a-name", "Dana Reyes")
+    page.fill("#a-email", "dana@gmail.com")
+    page.fill("#a-role", "Nephrologist")
+    page.fill("#a-institution", "City Hospital")
+    page.get_by_label("Clinical medicine").check()
+    page.select_option("#a-capacity", "1")
+    page.fill("#a-conflicts", "None")
+    page.check("#a-confirm")
+    page.get_by_role("button", name="Send application").click()
+    expect(page.locator("#a-orcid-error")).to_contain_text("so we can check who you are")
+    page.fill("#a-orcid", "0000-0002-1825-0097")
+    page.get_by_role("button", name="Send application").click()
+    expect(page.locator("#a-result")).to_contain_text("Your reference is RV-")
+    assert len(sent) == 1 and "City Hospital" in sent[0]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")   # no sideways scrolling on a phone

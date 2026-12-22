@@ -123,6 +123,27 @@ The AI reviewer is a stopgap for when there isn't time to review every paper by 
 Its decisions are not always consistent between runs (in our testing, the same suggestion was rejected
 in one run and accepted in another), which matches the findings of Huntington-Klein & Murray (2024).
 
+## Challenges and reviewers
+
+**Challenge** (`#/challenge`, or *Challenge this paper or record* on any paper) lets a clinician or researcher dispute a
+study or OpenDAG's record of it (`app/community.py`, `static/community.js`).
+
+- **It first asks where the problem is:** the paper, OpenDAG's record, or not sure. Only a problem in the paper itself can
+  become a journal letter, so our extraction mistakes are not blamed on the authors.
+- **One template:** the point challenged, an exact quote (3 to 20 words, checked against the paper's main text), the
+  argument, its effect on the result, references, conflicts of interest and use of AI.
+- **Preview, then choose:** the person sees exactly what will be sent, then e-mails it to OpenDAG, downloads a Word draft of
+  a letter to the editor, or both. The letter is assembled from their own answers with no model call. OpenDAG never
+  submits anything to a journal.
+
+**Apply to review** (`#/apply`) collects a reviewer's name, institution, expertise, ORCID iD or profile, and conflicts.
+Someone using a personal e-mail address must add an ORCID iD or a profile link. Institutions are marked *not verified* in
+the e-mail, because anyone can type one.
+
+This is a first stage without accounts. Forms go to `COMMUNITY_EMAIL` (or `ALERT_EMAIL`) through Resend, and the maintainer
+approves reviewers, assigns two to each challenge and replies by hand. The e-mail is the only copy: submissions are not
+written to the database or the logs. If the e-mail can't be sent, the person is told so and can download their form.
+
 ## Related work
 
 OpenDAG sits next to several existing tools and studies. As far as we could find, none of them reconstructs

@@ -11,12 +11,12 @@ from pathlib import Path
 from typing import Dict, List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import adjustment, ancestry, ask, backup, budget, canonical, comparison, config, db, export, monitor, pipeline
-from . import arrow_review, disagreement, mechanisms, quantum, target_trial
+from . import arrow_review, community, disagreement, mechanisms, quantum, target_trial
 from .fetch import FetchError
 
 @asynccontextmanager
@@ -51,7 +51,6 @@ async def observe(request: Request, call_next):
         return await call_next(request)
     except Exception as e:
         monitor.server_error(f"{request.method} {request.url.path}", e)
-        from fastapi.responses import JSONResponse
         return JSONResponse({"detail": "Something went wrong on our side. It has been reported."}, status_code=500)
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -520,6 +519,91 @@ def list_alternatives(variable: Optional[str] = None, include_drafts: bool = Fal
     """Alternative diagrams from Alternative DAGs, with the merged variables each one changes."""
     rows = _quantum_inputs(include_drafts)[2]
     return [{k: v for k, v in a.items() if k != "dag"} for a in rows if not variable or variable in a["variables"]]
+
+
+# ---------- challenges and reviewer applications (app/community.py) ----------
+
+def _community_limit(request: Request, kind: str, per_hour: int, per_day: Optional[int] = None) -> str:
+    ip, now = client_ip(request), time.time()
+    if per_day is not None and db.count_runs(now - 86400, kind=kind) >= per_day:
+        raise HTTPException(429, "OpenDAG has received as many forms as it can take today. Please try again tomorrow. "
+                                 "Download your form so you don't lose it.")
+    if db.count_runs(now - 3600, ip, kind=kind) >= per_hour:
+        raise HTTPException(429, "Too many tries from your connection. Please wait an hour and try again.")
+    return ip
+
+
+def _not_automated(website: str) -> None:
+    if website.strip():
+        raise HTTPException(400, "This looked like an automated form. Reload the page and try again.")
+
+
+@app.exception_handler(community.Invalid)
+async def _invalid_answers(_request: Request, exc: community.Invalid):
+    return JSONResponse({"detail": str(exc), "fields": exc.fields}, status_code=422)
+
+
+def _checked(body: community.Challenge, request: Request) -> dict:
+    _not_automated(body.website)
+    ip = _community_limit(request, "challenge-check", 60)      # a check can fetch the paper from Europe PMC
+    db.log_run(ip, kind="challenge-check")
+    try:
+        return community.check_challenge(body)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+def _email_submission(request: Request, prefix: str, subject: str, render, reply_to: str) -> dict:
+    ip = _community_limit(request, "community", config.COMMUNITY_PER_HOUR, config.COMMUNITY_DAILY_CAP)
+    ref = community.reference(prefix)
+    if not monitor.send_submission(ref, f"{subject} {ref}", render(ref), reply_to):
+        raise HTTPException(503, "It couldn't be sent, so OpenDAG hasn't received it. Your answers are still here: "
+                                 "download a copy, then try again later.")
+    db.log_run(ip, kind="community")
+    monitor.count("submissions")
+    return {"sent": True, "reference": ref}
+
+
+@app.get("/api/community")
+def community_options():
+    return {**community.options(), "email_ready": monitor.inbox_ready()}
+
+
+@app.post("/api/challenges/preview")
+def preview_challenge(body: community.Challenge, request: Request):
+    """Check the answers and the quote, and show exactly what would be sent. Nothing is sent or stored."""
+    checked = _checked(body, request)
+    letter = community.letter_paragraphs(checked) if body.where == "paper" else []
+    return {"text": community.challenge_text(checked, site=str(request.base_url).rstrip("/")), "letter": letter,
+            "letter_words": sum(len(p.split()) for p in letter),
+            "quote_checked": bool(checked["passage"] and checked["passage"]["checked"])}
+
+
+@app.post("/api/challenges/letter")
+def challenge_letter(body: community.Challenge, request: Request):
+    """A draft letter to the editor as a Word file, assembled from the person's own answers."""
+    checked = _checked(body, request)
+    try:
+        data = community.letter_docx(checked)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="letter-draft-{checked["record"]["id"]}.docx"'})
+
+
+@app.post("/api/challenges")
+def send_challenge(body: community.Challenge, request: Request):
+    checked = _checked(body, request)
+    site = str(request.base_url).rstrip("/")
+    return _email_submission(request, "CH", "Challenge", lambda ref: community.challenge_text(checked, ref, site),
+                             checked["challenge"].email)
+
+
+@app.post("/api/reviewers/apply")
+def apply_to_review(body: community.Application, request: Request):
+    _not_automated(body.website)
+    ap = community.check_application(body)
+    return _email_submission(request, "RV", "Reviewer application", lambda ref: community.application_text(ap, ref), ap.email)
 
 
 @app.get("/api/dataset.jsonl")

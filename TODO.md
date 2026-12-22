@@ -19,10 +19,14 @@ These block the milestone. The tooling for each is in place.
 - [ ] **Cut the first dataset release** when the reviewed arrows are worth freezing: `python -m scripts.export_dataset`, then `python -m scripts.release 1.0.0 --notes "…"`, commit, tag `data-v1.0.0` and publish a GitHub release; with Zenodo's GitHub integration switched on, that mints the DOI.
 - [ ] **Turn automatic GitHub checks back on** when they stop being in the way: revert commit `0440ebb` (they run manually from the Actions tab until then).
 
+- [ ] **Set up the challenge inbox.** Set `RESEND_API_KEY` and `COMMUNITY_EMAIL` (or `ALERT_EMAIL`) on Render, then send one test challenge and one test application. E-mailing applicants from OpenDAG's own address needs a verified domain in Resend; until then, reply from your own inbox.
+- [ ] **Recruit the first reviewers** through **Apply to review**, check who they are, and assign two to each challenge by hand.
+
 ## Next to build
 
-The build lists are done apart from the benchmark, which needs reviewed arrows:
+The build lists are done apart from reviewer accounts, which need reviewers, and the benchmark, which needs reviewed arrows:
 
+- [ ] **Reviewer accounts (stage two of challenges).** Once about ten people have joined: a durable database, individual sign-in, a queue of challenges, automatic assignment that respects conflicts, and published decisions with reasons.
 - [ ] **Extraction benchmark.** Once arrows are reviewed, score extraction precision and recall for variables and arrow directions per model, with a reproducible script.
 
 ## Done

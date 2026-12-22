@@ -23,6 +23,7 @@ from . import budget, config
 RESEND_API_KEY = config._str("RESEND_API_KEY")
 ALERT_EMAIL = config._str("ALERT_EMAIL")
 ALERT_FROM = config._str("ALERT_FROM", "OpenDAG alerts <onboarding@resend.dev>")
+COMMUNITY_EMAIL = config._str("COMMUNITY_EMAIL")    # challenges and reviewer applications; falls back to ALERT_EMAIL
 SPIKE_FACTOR = 3.0
 SPIKE_FLOOR = {"papers": 10, "asks": 60, "spend_usd": 1.0}   # below these a "spike" isn't worth an e-mail
 BUDGET_STEPS = (0.25, 0.5, 0.8, 1.0)
@@ -92,17 +93,36 @@ def day_total(metric: str, offset: int = 0) -> float:
 
 # ---------- e-mail ----------
 
-def send(subject: str, text: str) -> bool:
-    print(f"[alert] {subject}\n{text}")
-    if not (RESEND_API_KEY and ALERT_EMAIL):
+def deliver(to: str, subject: str, text: str, reply_to: str = "") -> bool:
+    """Send one plain-text e-mail through Resend. True only when Resend accepted it."""
+    if not (RESEND_API_KEY and to):
         return False
+    message = {"from": ALERT_FROM, "to": [to], "subject": f"[OpenDAG] {subject}", "text": text}
+    if reply_to:
+        message["reply_to"] = reply_to
     try:
         r = httpx.post("https://api.resend.com/emails", timeout=15,
-                       headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-                       json={"from": ALERT_FROM, "to": [ALERT_EMAIL], "subject": f"[OpenDAG] {subject}", "text": text})
+                       headers={"Authorization": f"Bearer {RESEND_API_KEY}"}, json=message)
         return r.status_code < 300
     except httpx.HTTPError:
         return False
+
+
+def send(subject: str, text: str) -> bool:
+    print(f"[alert] {subject}\n{text}")
+    return deliver(ALERT_EMAIL, subject, text)
+
+
+def inbox_ready() -> bool:
+    """Whether challenges and applications can be e-mailed from this server."""
+    return bool(RESEND_API_KEY and (COMMUNITY_EMAIL or ALERT_EMAIL))
+
+
+def send_submission(reference: str, subject: str, text: str, reply_to: str) -> bool:
+    """E-mail something a person submitted. Only the reference is logged: the text holds personal details."""
+    ok = deliver(COMMUNITY_EMAIL or ALERT_EMAIL, subject, text, reply_to)
+    print(f"[community] {reference} {'e-mailed' if ok else 'NOT e-mailed'}")
+    return ok
 
 
 def alert(kind: str, subject: str, text: str, cooldown_s: int = 6 * 3600) -> bool:

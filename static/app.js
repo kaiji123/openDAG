@@ -75,6 +75,12 @@ async function route() {
     } else if (parts[0] === "review") {
       show("review");
       await loadReviewQueue();
+    } else if (parts[0] === "challenge") {
+      show("challenge");
+      await loadChallenge(parts[1] ? decodeURIComponent(parts[1]) : "");   // community.js
+    } else if (parts[0] === "apply") {
+      show("apply");
+      await loadApply();
     } else if (parts[0] === "quantum") {
       show("quantum");
       await loadQuantumPage(parts[1] || "");
@@ -564,6 +570,7 @@ function renderRecord({ entrance = false } = {}) {
   const r = state.rec;
   const p = r.paper, s = r.study;
   $("#r-title").textContent = p.title;
+  $("#r-challenge").href = `#/challenge/${encodeURIComponent(r.id)}`;
   $("#r-meta").innerHTML = `${esc(p.authors?.slice(0, 120))}${p.authors?.length > 120 ? "…" : ""}<br>
     <i>${esc(p.journal)}</i> ${esc(p.year || "")} ·
     ${p.doi ? `<a href="https://doi.org/${esc(p.doi)}" target="_blank" rel="noopener">doi:${esc(p.doi)}</a> · ` : ""}
@@ -1458,13 +1465,6 @@ function splitSphere(mesh, position, node) {
   // Return undefined to leave the native x/y/z position update enabled.
 }
 
-// Equal sectors indicate distinct roles. Paper counts belong in the detail view.
-function knownRoles(node) {
-  return Object.keys(node.role_counts).filter(r => r !== "unknown" && r !== "other");
-}
-
-function nodePerspectives(node, links) {
-  const roles = knownRoles(node);
 // A soft halo behind a Quantum Node: the far side of a larger shell, fading to nothing at its rim.
 // The node hides the middle, so its role colors stay unchanged.
 function addGlow(mesh, visible) {
@@ -1489,6 +1489,13 @@ function addGlow(mesh, visible) {
   halo.visible = visible;
 }
 
+// Equal sectors indicate distinct roles. Paper counts belong in the detail view.
+function knownRoles(node) {
+  return Object.keys(node.role_counts).filter(r => r !== "unknown" && r !== "other");
+}
+
+function nodePerspectives(node, links) {
+  const roles = knownRoles(node);
   const items = roles.length > 1 ? roles.map(role => ({
     name: role.replaceAll("_", " "), role, color: NET_COLORS[role] || NET_COLORS.other,
     papers: node.papers.filter(p => p.roles.includes(role)).map(p => ({...p, ai: p.ai_roles.includes(role)}))

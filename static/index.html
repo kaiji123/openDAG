@@ -18,6 +18,7 @@
     <a href="#/network" data-nav="network">Network</a>
     <a href="#/quantum" data-nav="quantum">Quantum Nodes</a>
     <a href="#/review" data-nav="review">Review</a>
+    <a href="#/challenge" data-nav="challenge">Challenge</a>
     <a href="#/add" data-nav="home">Add a paper</a>
     <a href="#/about" data-nav="about">About</a>
   </nav>
@@ -61,7 +62,10 @@
         <div id="r-headline" class="headline"></div>
         <div id="r-meta" class="muted"></div>
       </div>
-      <span id="r-status" class="badge"></span>
+      <div class="record-tools">
+        <span id="r-status" class="badge"></span>
+        <a id="r-challenge" class="small" href="#/challenge">Challenge this paper or record →</a>
+      </div>
     </div>
 
     <div id="keyfacts" class="keyfacts"></div>
@@ -532,10 +536,176 @@
         <p class="muted intro">Arrows in approved papers that nobody has checked against the paper yet, most useful first.
           Open one to see candidate passages and record what the paper says. Reviews never edit the published diagrams.</p>
       </div>
+      <a class="button secondary" href="#/apply">Apply to review</a>
     </div>
     <div id="rq-summary"></div>
     <div id="rq-trials"></div>
     <div id="rq-papers"></div>
+  </section>
+
+  <!-- CHALLENGE A PAPER OR RECORD (app/community.py) -->
+  <section id="view-challenge" class="view" hidden>
+    <div class="record-head">
+      <div>
+        <h1>Challenge a paper or our record of it</h1>
+        <p class="muted intro">Think a study got something wrong, or that OpenDAG misread it? Fill in one form. You can send it to
+          OpenDAG for review, turn it into a draft letter to the journal, or both.</p>
+      </div>
+      <a class="button secondary" href="#/apply">Apply to review</a>
+    </div>
+    <div class="community-grid">
+      <form id="challenge-form" class="community-form" novalidate>
+        <fieldset class="panel">
+          <legend>1. Where is the problem?</legend>
+          <div class="choices" id="c-where" role="radiogroup" aria-label="Where is the problem?">
+            <label class="choice"><input type="radio" name="where" value="paper"><span><b>The paper itself</b>
+              <span>Its design, analysis or conclusions. You can send this to a journal too.</span></span></label>
+            <label class="choice"><input type="radio" name="where" value="record"><span><b>OpenDAG’s record of it</b>
+              <span>The paper is fine, but we got a number, variable or arrow wrong.</span></span></label>
+            <label class="choice"><input type="radio" name="where" value="unsure"><span><b>Not sure</b>
+              <span>Send it to us and a reviewer will compare the record with the paper.</span></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="panel">
+          <legend>2. What are you challenging?</legend>
+          <label for="c-record_id">Paper<select id="c-record_id" name="record_id"></select></label>
+          <p class="hint">Not listed? <a href="#/add">Add the paper</a> first.</p>
+          <label for="c-part">Kind of problem<select id="c-part" name="part"></select></label>
+          <label for="c-statement">The point you’re challenging, in one sentence
+            <input id="c-statement" name="statement" maxlength="400" placeholder="e.g. The study concludes that the drug lowers the risk of diabetes."></label>
+          <label for="c-quote">Exact quote from the paper <span class="opt" id="c-quote-opt">optional</span>
+            <input id="c-quote" name="quote" maxlength="300" aria-describedby="c-quote-hint"></label>
+          <p class="hint" id="c-quote-hint">3 to 20 words, copied from the main text. We check that they’re really there.</p>
+        </fieldset>
+        <fieldset class="panel">
+          <legend>3. Your argument</legend>
+          <label for="c-problem">What’s wrong?<textarea id="c-problem" name="problem" rows="6" maxlength="3000"></textarea></label>
+          <div data-only="paper unsure">
+            <label for="c-impact">Why does it matter? <span class="opt" data-only="unsure">optional</span>
+              <textarea id="c-impact" name="impact" rows="3" maxlength="1500"></textarea></label>
+            <label for="c-direction">What could it do to the result? <span class="opt" data-only="unsure">optional</span>
+              <select id="c-direction" name="direction"></select></label>
+          </div>
+          <div data-only="record">
+            <label for="c-correction">What should the record say?<textarea id="c-correction" name="correction" rows="3" maxlength="1000"></textarea></label>
+          </div>
+          <label for="c-references">Supporting references <span class="opt">optional, one per line</span>
+            <textarea id="c-references" name="references" rows="3" maxlength="2500"></textarea></label>
+        </fieldset>
+        <fieldset class="panel">
+          <legend>4. About you</legend>
+          <div class="two">
+            <div><label for="c-name">Full name<input id="c-name" name="name" maxlength="120" autocomplete="name"></label></div>
+            <div><label for="c-email">Email<input id="c-email" name="email" type="email" maxlength="254" autocomplete="email"></label></div>
+            <div><label for="c-role">Role<input id="c-role" name="role" maxlength="120" placeholder="e.g. nephrologist, PhD student"></label></div>
+            <div><label for="c-institution">Institution <span class="opt">optional</span><input id="c-institution" name="institution" maxlength="200" autocomplete="organization"></label></div>
+          </div>
+          <label for="c-conflicts">Conflicts of interest<textarea id="c-conflicts" name="conflicts" rows="2" maxlength="1000"
+            placeholder="Include any link to the paper’s authors or funders, or write “None”"></textarea></label>
+          <label for="c-ai_use">Did you use AI tools to write this?<select id="c-ai_use" name="ai_use"></select></label>
+          <label class="tick"><input type="checkbox" id="c-confirm_read" name="confirm_read"><span>I’ve read the relevant part of the paper myself.</span></label>
+          <label class="tick"><input type="checkbox" id="c-confirm_privacy" name="confirm_privacy"><span>This contains no patient information.</span></label>
+          <label class="hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        </fieldset>
+        <div class="form-end">
+          <button type="submit">Check and preview</button>
+          <p class="hint">Nothing is sent yet.</p>
+        </div>
+        <p class="form-msg" id="c-msg" role="alert"></p>
+      </form>
+      <aside class="panel community-side">
+        <h3>What happens next</h3>
+        <ol>
+          <li>Your form goes to OpenDAG by email, with a reference number.</li>
+          <li>Two reviewers with the right expertise judge it separately. A third decides if they disagree.</li>
+          <li>We email you the decision and the reason.</li>
+        </ol>
+        <p>The reviewer group is just starting, so early challenges may take longer. <a href="#/apply">Apply to join</a>.</p>
+        <h3>Sending it to a journal</h3>
+        <p>You get a Word draft made from your own answers. You check it, finish it and submit it yourself. OpenDAG never
+          contacts a journal for you.</p>
+        <h3>Your details</h3>
+        <p>Your answers are emailed to OpenDAG’s maintainer and shared with the reviewers. This website doesn’t save them.</p>
+      </aside>
+    </div>
+    <section id="c-result" class="panel" aria-labelledby="c-result-title" tabindex="-1" hidden>
+      <h2 id="c-result-title"></h2>
+      <p id="c-result-note"></p>
+      <div class="result-actions">
+        <button type="button" id="c-send">Send to OpenDAG for review</button>
+        <button type="button" class="secondary" id="c-letter">Download letter draft (Word)</button>
+        <button type="button" class="secondary" id="c-copy">Download this form</button>
+        <button type="button" class="secondary" id="c-edit">Edit answers</button>
+      </div>
+      <p class="form-msg" id="c-send-msg" role="alert"></p>
+      <div class="previews">
+        <div><h3>What OpenDAG receives</h3><pre id="c-text"></pre></div>
+        <div id="c-letter-box"><h3>Letter draft <span id="c-words"></span></h3><div id="c-letter-text" class="letter"></div></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- APPLY TO REVIEW (app/community.py) -->
+  <section id="view-apply" class="view" hidden>
+    <a href="#/challenge" class="back">← Challenges</a>
+    <div class="record-head">
+      <div>
+        <h1>Apply to review challenges</h1>
+        <p class="muted intro">Reviewers judge whether a challenge to a paper, or to OpenDAG’s record of it, holds up. We’re looking
+          for clinicians, epidemiologists, statisticians and others who read observational studies.</p>
+      </div>
+    </div>
+    <div class="community-grid">
+      <form id="apply-form" class="community-form" novalidate>
+        <fieldset class="panel">
+          <legend>1. About you</legend>
+          <div class="two">
+            <div><label for="a-name">Full name<input id="a-name" name="name" maxlength="120" autocomplete="name"></label></div>
+            <div><label for="a-email">Email<input id="a-email" name="email" type="email" maxlength="254" autocomplete="email"></label></div>
+            <div><label for="a-role">Role<input id="a-role" name="role" maxlength="120" placeholder="e.g. nephrologist, PhD student"></label></div>
+            <div><label for="a-institution">Institution <span class="opt">optional</span><input id="a-institution" name="institution" maxlength="200" autocomplete="organization"></label></div>
+          </div>
+          <p class="hint">Use your institutional email if you have one. You don’t need an institution to apply.</p>
+          <div class="two">
+            <div><label for="a-orcid">ORCID iD <span class="opt">optional</span><input id="a-orcid" name="orcid" maxlength="60" placeholder="0000-0002-1825-0097"></label></div>
+            <div><label for="a-profile">Profile link <span class="opt">optional</span><input id="a-profile" name="profile" type="url" maxlength="300" placeholder="https://"></label></div>
+          </div>
+          <p class="hint">With a personal email address, add at least one of these so we can check who you are.</p>
+        </fieldset>
+        <fieldset class="panel">
+          <legend>2. Your expertise</legend>
+          <div class="checks" id="a-expertise" role="group" aria-label="Areas of expertise"></div>
+          <label for="a-specialty">Specialty or topics <span class="opt">optional</span><input id="a-specialty" name="specialty" maxlength="200" placeholder="e.g. gastroenterology, drug safety"></label>
+          <label for="a-experience">Experience with peer review, observational studies or causal diagrams <span class="opt">optional</span>
+            <textarea id="a-experience" name="experience" rows="4" maxlength="1500"></textarea></label>
+          <label for="a-capacity">How many challenges could you review?<select id="a-capacity" name="capacity"></select></label>
+        </fieldset>
+        <fieldset class="panel">
+          <legend>3. Fair review</legend>
+          <label for="a-conflicts">Conflicts of interest<textarea id="a-conflicts" name="conflicts" rows="2" maxlength="1000"
+            placeholder="e.g. industry funding, or write “None”"></textarea></label>
+          <label class="tick"><input type="checkbox" id="a-confirm" name="confirm"><span>I’ll declare conflicts, and I won’t review my own work, my own challenges or papers by close colleagues.</span></label>
+          <label class="tick"><input type="checkbox" id="a-public" name="public"><span>You can name me publicly as a reviewer once I’m approved. <span class="opt">optional</span></span></label>
+          <label class="hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        </fieldset>
+        <div class="form-end"><button type="submit">Send application</button></div>
+        <p class="form-msg" id="a-msg" role="alert"></p>
+      </form>
+      <aside class="panel community-side">
+        <h3>What reviewers do</h3>
+        <ul>
+          <li>Read a challenge and the part of the paper it’s about.</li>
+          <li>Accept it, decline it or ask for more, and give a reason.</li>
+          <li>Work separately from the other reviewer.</li>
+        </ul>
+        <h3>How we decide</h3>
+        <p>A person reads every application. We check who you are before listing your institution, and listing it doesn’t mean
+          it endorses OpenDAG.</p>
+        <h3>Your details</h3>
+        <p>Your answers are emailed to OpenDAG’s maintainer. This website doesn’t save them.</p>
+      </aside>
+    </div>
+    <section id="a-result" class="panel" tabindex="-1" hidden></section>
   </section>
 
   <!-- QUANTUM NODES -->
@@ -614,6 +784,9 @@
       <li><b>Validate</b>: the graph is checked to be acyclic and schema-valid.</li>
       <li><b>Review</b>: a person edits, accepts or rejects suggestions, and approves.</li>
     </ol>
+    <h2>Challenges and reviewers</h2>
+    <p>Anyone can <a href="#/challenge">challenge a paper or our record of it</a>, and <a href="#/apply">apply to review</a>
+      challenges. Forms are emailed to OpenDAG’s maintainer and aren’t saved by this website.</p>
     <h2>What we store</h2>
     <p>Bibliographic metadata, the DAG, AI critique, evidence links and short supporting phrases (≤20 words).
       Never the paper's full text.</p>
@@ -624,5 +797,6 @@
 <script src="/static/quantum.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/disagreement.js"></script>
+<script src="/static/community.js"></script>
 </body>
 </html>
