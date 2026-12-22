@@ -18,11 +18,11 @@
   "study": {
     "study_design": "cohort",
     "population": "Patients with upper gastrointestinal disease (UGID) diagnosed between 2000 and 2006 in Taiwan's National Health Insurance database",
-    "sample_size": "7384 (87,679 exposed)",
+    "sample_size": "22,152 (7,384 exposed, 14,768 matched unexposed)",
     "follow_up": "5 years",
     "exposure": {
       "name": "PPI use",
-      "definition": "ever filled PPI prescription after index date with at least 90 daily doses within first 180 days"
+      "definition": "ever filled a PPI prescription during the 5 years after the index date (first visit for upper gastrointestinal disease), with at least 90 daily doses within the first 180 days after the first PPI administration"
     },
     "outcome": {
       "name": "Diabetes mellitus (DM)",
