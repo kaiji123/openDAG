@@ -149,8 +149,9 @@ Two studies shaped the design:
   That gap is what OpenDAG fills.
 - **Huntington-Klein & Murray (2024)** ([arXiv 2412.10635](https://ideas.repec.org/p/arx/papers/2412.10635.html))
   found LLMs mediocre and inconsistent at identifying confounders. That is why OpenDAG labels every AI
-  suggestion, attaches literature evidence from Tavily, and requires a person to accept or reject each one
-  before a DAG enters the dataset.
+  suggestion, attaches literature evidence from Tavily, and records whether a person or the AI reviewer made
+  each decision. Most current records are AI-reviewed prototype examples; the goal is human review of every
+  record.
 
 ## Quick start
 
@@ -542,8 +543,8 @@ Two things to check before reading more into it:
 - A first review save keeps the pre-edit DAG as `original_dag`. Diagram history records subsequent revisions. Public JSONL includes
   only the current diagram. This snapshot has the same lifetime as the database, unless you keep a
   backup (`scripts/backup.py`, see Deployment).
-- AI-suggested confounders and bias risks can be wrong or generic; that's why approval requires a person to
-  accept or reject each one.
+- AI-suggested confounders and bias risks can be wrong or generic; each record therefore shows who reviewed it.
+  AI-reviewed records are prototype examples and should not be treated as expert-validated.
 - **Check adjustment for the total effect** tests d-separation after cutting outgoing exposure arrows.
   It flags adjusted mediators, exposure descendants, collider risks and measurements taken after exposure.
   AI suggestions are optional and excluded by default. The screen reports one inclusion-minimal set
