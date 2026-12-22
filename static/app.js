@@ -1436,7 +1436,9 @@ const net = { graph: null, data: null, selected: null, neighbours: new Set(), la
 // Shade the graph's own sphere so radius, occlusion and picking all use the
 // same geometry. View-space normals keep the sectors readable during orbit.
 function splitSphere(mesh, position, node) {
-  if (!node.quantum || mesh.material.userData.split) return;
+  if (!node.quantum) return;
+  addGlow(mesh, !node.contextOnly || Boolean(net.selected));
+  if (mesh.material.userData.split) return;
   const colors = [...new Set(node.perspectives.map(p => p.color))];
   // ForceGraph shares materials by color. Keep each palette local.
   const material = mesh.material.clone();
@@ -1463,6 +1465,30 @@ function knownRoles(node) {
 
 function nodePerspectives(node, links) {
   const roles = knownRoles(node);
+// A soft halo behind a Quantum Node: the far side of a larger shell, fading to nothing at its rim.
+// The node hides the middle, so its role colors stay unchanged.
+function addGlow(mesh, visible) {
+  let halo = mesh.userData.halo;
+  if (!halo) {
+    const material = mesh.material.clone();
+    Object.assign(material, { side: 1, blending: 2, transparent: true, depthWrite: false });   // BackSide, AdditiveBlending
+    material.customProgramCacheKey = () => "quantum-glow";
+    material.onBeforeCompile = shader => {
+      const marker = "#include <dithering_fragment>";
+      shader.fragmentShader = shader.fragmentShader.replace(marker, `${marker}
+        float facing = abs(dot(normalize(normal), normalize(vViewPosition)));
+        gl_FragColor = vec4(0.49, 0.69, 1.0, 0.85 * facing * facing);
+      `);
+    };
+    halo = mesh.userData.halo = new mesh.constructor(mesh.geometry, material);
+    halo.scale.setScalar(1.75);
+    halo.raycast = () => {};   // clicks and hover still use the node's own size
+    mesh.add(halo);
+  }
+  halo.geometry = mesh.geometry;
+  halo.visible = visible;
+}
+
   const items = roles.length > 1 ? roles.map(role => ({
     name: role.replaceAll("_", " "), role, color: NET_COLORS[role] || NET_COLORS.other,
     papers: node.papers.filter(p => p.roles.includes(role)).map(p => ({...p, ai: p.ai_roles.includes(role)}))

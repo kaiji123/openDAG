@@ -325,7 +325,7 @@ dd { overflow-wrap: anywhere; }  /* long DOIs and URLs wrap instead of widening 
 .role-row small { color:#755218; }
 .net-sources > details { margin:.7rem 0; font-size:.85rem; }
 .kind-n { font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
-.dot.quantum { background:linear-gradient(115deg,#2bb38a 50%,#5b8fd0 50%); }
+.dot.quantum { background:linear-gradient(115deg,#2bb38a 50%,#5b8fd0 50%); box-shadow:0 0 6px 1px rgba(125,176,255,.6); }
 .qn-ball {
   display:block; border-radius:50%;
   background:radial-gradient(circle at 35% 25%,transparent 20%,#06172e55 100%),var(--fill);
