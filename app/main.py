@@ -633,12 +633,22 @@ def health():
     return {"ok": True}
 
 
+FRESH = {"Cache-Control": "no-cache"}      # browsers keep a copy but check it on each visit, so a deploy shows at once
+
+
+class FreshStatic(StaticFiles):
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers.update(FRESH)
+        return response
+
+
 @app.get("/")
 def index():
-    return FileResponse(STATIC / "index.html")
+    return FileResponse(STATIC / "index.html", headers=FRESH)
 
 
-app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.mount("/static", FreshStatic(directory=STATIC), name="static")
 
 
 @app.get("/api/records/{rec_id}/perspectives")

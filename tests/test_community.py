@@ -156,3 +156,11 @@ def test_nothing_personal_is_stored(client):
     client.post("/api/reviewers/apply", json=APPLY)
     dump = "\n".join(db.conn().iterdump())
     assert "dana" not in dump.lower() and "City Hospital" not in dump
+
+
+def test_browsers_check_for_a_new_version_on_every_visit(client):
+    for path in ("/", "/static/app.js", "/static/community.js", "/static/style.css"):
+        res = client.get(path)
+        assert res.status_code == 200 and res.headers["cache-control"] == "no-cache", path
+    again = client.get("/static/app.js", headers={"if-none-match": client.get("/static/app.js").headers["etag"]})
+    assert again.status_code == 304 and again.headers["cache-control"] == "no-cache"      # unchanged files aren't resent
